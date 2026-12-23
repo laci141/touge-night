@@ -16,8 +16,8 @@ export const TIMES = {
     ground: '#6b5b48', ambient: 1.7, sky: '#b4c6ea', fog: '#e3bfa4', fogDensity: 0.0024, stars: 0.1, lamps: 0.3, exposure: 0.92, env: 0.95, rim: '#ffd2a6', rimPower: 0.3, paintGlow: 0.02, ridges: ['#64708f', '#928fae', '#cbaeb4'], city: 0.2, headlights: 0.4, land: '#ffd2ac', landPower: 1.9, mist: 0.22, storm: '#ffe6d6', stormPower: 2.7,
   },
   sunset: {
-    label: 'Sunset', top: '#26315c', horizon: '#ff9a5a', glow: '#ff5a2e', glowPower: 1.1, sun: '#ff9d5c', sunPower: 2.3, sunDir: [-0.86, 0.2, 0.3], disc: 2,
-    ground: '#4a3630', ambient: 2.1, sky: '#a88fb4', fog: '#8a5a58', fogDensity: 0.0024, stars: 0.12, lamps: 0.75, exposure: 0.98, env: 0.85, rim: '#ffb184', rimPower: 0.25, paintGlow: 0.05, ridges: ['#3a2c40', '#573a4c', '#7d4c55'], city: 0.7, headlights: 0.7, land: '#ff9f86', landPower: 0.95, mist: 0.12, storm: '#ffc2a8', stormPower: 1.8,
+    label: 'Sunset', top: '#3d5796', horizon: '#dfbba6', glow: '#ff8f62', glowPower: 0.7, sun: '#ffb98c', sunPower: 2.5, sunDir: [-0.86, 0.2, 0.3], disc: 2,
+    ground: '#6e6058', ambient: 3.8, sky: '#b2bde4', fog: '#a48e98', fogDensity: 0.0022, stars: 0.05, lamps: 0.75, foliage: 0.12, exposure: 1.0, env: 0.9, rim: '#ffc4a0', rimPower: 0.25, paintGlow: 0.05, ridges: ['#4a4a66', '#6d6680', '#988796'], city: 0.7, headlights: 0.7, land: '#ffc0a0', landPower: 1.3, mist: 0.12, storm: '#ffc2a8', stormPower: 1.8, fade: 0.42,
   },
   day: {
     label: 'Day', top: '#2f72c4', horizon: '#d3e2ea', glow: '#ffe2b4', glowPower: 0.5, sun: '#ffe6bd', sunPower: 3.9, sunDir: [0.62, 0.52, 0.42], disc: 2,
@@ -34,7 +34,7 @@ const CLOUD_SEA = {
 
 const SKY_VERTEX = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
 const SKY_FRAGMENT = `
-  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime, uPhoto, uFlash, uBolt, uStrike, uSeed, uHaze; uniform vec4 uFrame; uniform sampler2D uClouds; uniform vec3 uTint; varying vec3 vDir;
+  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime, uPhoto, uFlash, uBolt, uStrike, uSeed, uHaze, uFade; uniform vec4 uFrame; uniform sampler2D uClouds; uniform vec3 uTint; varying vec3 vDir;
   float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
@@ -87,6 +87,8 @@ const SKY_FRAGMENT = `
       vec3 photo = texture2D(uClouds, vec2(turn * uFrame.x + uFrame.y + (uHaze > 0. ? uTime * .0012 : 0.), clamp(high, .004, .995))).rgb * uTint;
       photo = mix(photo, texture2D(uClouds, vec2(.3, .97)).rgb * uTint, smoothstep(.82, 1.02, high));
       photo *= .82 + .5 * toSun * toSun;
+      // Softer colours, leaning to blue: strong orange tires the eyes and swallows the road.
+      photo = mix(photo, vec3(dot(photo, vec3(.3, .55, .15))) * vec3(.74, 1.02, 1.42), uFade) * mix(vec3(1.), vec3(.86, 1.04, 1.12), step(.01, uFade));
       c = mix(photo, c, exp(-up * 26.) * uHaze); cloud = 0.;
       if (uFlash > .002) { float beside = mod(turn - uStrike + 3.14159, 6.28318) - 3.14159; lit = photo * uFlash * (1.2 + 9. * exp(-beside * beside * 5. - up * 1.5)) + vec3(.75, .85, 1.) * bolt(beside, d.y) * uBolt * 6.; }
     }
@@ -111,7 +113,7 @@ export class Environment {
     this.skyUniforms = {
       uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Color() },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uGlowPower: { value: 0 }, uStars: { value: 1 }, uDisc: { value: 1 }, uCloud: { value: 0 }, uTime: shared.uTime,
-      uPhoto: { value: 0 }, uClouds: { value: null }, uTint: { value: new THREE.Color() }, uHaze: { value: 0.55 }, uFrame: { value: new THREE.Vector4() }, uFlash: { value: 0 }, uBolt: { value: 0 }, uStrike: { value: 0 }, uSeed: { value: 0 },
+      uPhoto: { value: 0 }, uClouds: { value: null }, uTint: { value: new THREE.Color() }, uHaze: { value: 0.55 }, uFade: { value: 0 }, uFrame: { value: new THREE.Vector4() }, uFlash: { value: 0 }, uBolt: { value: 0 }, uStrike: { value: 0 }, uSeed: { value: 0 },
     };
     const skyMaterial = new THREE.ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, uniforms: this.skyUniforms, side: THREE.BackSide, depthWrite: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMaterial);
@@ -304,6 +306,7 @@ export class Environment {
     const clouds = cloudSea || getTexture(rain ? 'sky-storm.webp' : timeId === 'sunset' ? 'sky-sunset.webp' : '');
     u.uPhoto.value = clouds ? 1 : 0;
     u.uClouds.value = clouds;
+    u.uFade.value = rain ? 0 : preset.fade ?? 0;
     u.uHaze.value = cloudSea ? 0 : 0.55;
     if (cloudSea) u.uFrame.value.set(0.5 / Math.PI, 0.291 - Math.atan2(u.uSunDir.value.x, u.uSunDir.value.z) / (Math.PI * 2), -0.502, 0.845);
     else u.uFrame.value.set(1 / Math.PI, 0, 0, 1.344);

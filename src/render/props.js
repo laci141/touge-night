@@ -12,6 +12,7 @@ import { groundMaterial } from './ground.js';
 import { buildLighthouse, LAMP_HEIGHT } from './lighthouse.js';
 import { withBakedLight } from './lighting.js';
 import { Nature } from './nature.js';
+import { buildPort, CRANES } from './port.js';
 import { buildCliff, scatterRocks } from './rocks.js';
 import { buildBridge, buildTunnel } from './structures.js';
 import { chevronTexture, checkerTexture, signTexture, vendingTexture } from './textures.js';
@@ -137,6 +138,8 @@ export function planLights(track, field) {
       field.add({ x: w.x, y: w.y + 2.4, z: w.z, color: '#ff8a4a', power: 5, range: 18, s: zone.s0, mirror: 1.4 });
     }
   }
+  // Floodlights on the cranes of the container port.
+  if (track.def.port) for (const z of CRANES) field.add({ x: track.def.port[0], y: 30, z: track.def.port[1] + z, color: '#ffe2b0', power: 110, range: 80, mirror: 0.2, pool: 0 });
   return plan;
 }
 
@@ -314,6 +317,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   if (plan.lighthouse) buildLighthouse(group, plan.lighthouse, lit, field, shared, lampSwitches);
   if (plan.torii) buildTorii(group, plan.torii, lit, field, lampSwitches);
   hangIvy(group, ivy, shared, field);
+  if (track.def.port) buildPort(group, track.def.port, lit, field, concrete, lampSwitches);
   if (track.def.scenery === 'coast') buildObservatory(group, track, terrain, lit, field, lampSwitches);
   const gantry = buildGantry(group, track, lit, field);
   lights?.buildLamps(group, field);
@@ -323,9 +327,10 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
 
   return {
     group, roofs, gantry, signs,
-    setNight(amount) {
+    /** @param foliage how dark the plants get; they still catch the light of the sky at sunset */
+    setNight(amount, foliage = amount) {
       led.uniforms.uGain.value = lerp(0.8, 1, amount);
-      nature.setNight(amount);
+      nature.setNight(foliage);
       for (const s of lampSwitches) {
         if (s.set) s.set(amount);
         else if (s.isInstancedMesh) s.material.color.copy(s.userData.base ??= s.material.color.clone()).multiplyScalar(lerp(0.12, 1, amount));

@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 ### Added
+- Container port in the bay of Shiomi Coast with cranes, a ship and floodlights, and an industrial skyline across the water that lights up at night.
 - Sea of clouds under Kurokami Pass at sunrise, with a sun pillar over it.
 - Old fishing village on Shiomi Coast with windows that glow at night, a photographed lighthouse, islands on the horizon, basalt cliffs, wind-bent pines and tunnel tiles.
 - Photographed sunset sky, and storm clouds in the rain with lightning and thunder. With reduced motion the clouds only glow softly.
@@ -17,7 +18,7 @@
 
 ### Changed
 - The live site is one page with all code inside.
-- Sunset is less dark in the shade; sea, haze and wet road take the colours of the storm clouds.
+- Sunset is bluer and paler, and plants and slopes in the shade are clearly visible; sea, haze and wet road take the colours of the storm clouds.
 - Roofs of the tunnel and the rock shed disappear in the top-down camera.
 - Circuits stand in two columns in the garage on short windows.
 

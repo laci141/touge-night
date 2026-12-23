@@ -73,6 +73,7 @@ export const TRACKS = [
     laps: 2,
     scenery: 'coast',
     stop: 'SHIOMI HARBOUR',
+    port: [486, 262],           // middle of the container quay
     vertices: [
       [318, -300, 7, 60],          // 0  onto the harbour straight
       [336, 110, 9, 110],          // 1  flat-out kink

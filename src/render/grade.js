@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const GRADES = {
   night: { shadows: [0.86, 0.97, 1.16], lights: [1.05, 1.0, 0.93], contrast: 1.07, saturation: 1.1, vignette: 0.42 },
   sunrise: { shadows: [0.95, 0.98, 1.1], lights: [1.09, 1.01, 0.9], contrast: 1.04, saturation: 1.12, vignette: 0.24 },
-  sunset: { shadows: [0.92, 0.94, 1.12], lights: [1.09, 1.0, 0.88], contrast: 1.06, saturation: 1.1, vignette: 0.34 },
+  sunset: { shadows: [0.96, 0.98, 1.1], lights: [1.04, 1.0, 0.95], contrast: 1.02, saturation: 1.02, vignette: 0.34 },
   day: { shadows: [0.95, 0.99, 1.07], lights: [1.05, 1.01, 0.95], contrast: 1.05, saturation: 1.1, vignette: 0.24 },
 };
 

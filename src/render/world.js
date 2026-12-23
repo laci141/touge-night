@@ -143,7 +143,7 @@ export class World {
     this.environment.apply(time, weather, { shadows: this.quality.sunShadows && time !== 'night' });
     this.lights.setConditions(preset.headlights, weather.rain);
     this.pipeline?.grade.setGrade(time);
-    this.props?.setNight(preset.lamps);
+    this.props?.setNight(preset.lamps, preset.foliage);
     RIM_LIGHT.value.set(preset.rim).multiplyScalar(preset.rimPower);
     this.effects.reset(time === 'night' ? 0.5 : time === 'day' ? 1 : 0.85);
     if (this.pipeline) this.pipeline.bloom.strength = { day: 0.14, sunrise: 0.24 }[time] ?? 0.4;

@@ -19,6 +19,7 @@ const LAYERS = [
 // Around a coastal circuit: open sea, with the mainland across the bay on one side.
 const COAST = [
   { file: 'range.webp', radius: 2700, turns: 4, eye: 122, offset: 0.1, haze: [0.5, 0.4], partial: { centre: 1.35, stands: 0.5, gone: 1.5 } },
+  { file: 'port.webp', radius: 2675, turns: 6, eye: 155, offset: 0.35, haze: [0.3, 0.3], partial: { centre: 0.95, stands: 0.5, gone: 1.1 }, lamps: true },
   { file: 'islands.webp', radius: 2650, turns: 4, eye: 84, offset: 0.2, haze: [0.34, 0.3], partial: { centre: 1.35 + Math.PI, stands: 1.8, gone: 2.5 } },
 ];
 
@@ -26,7 +27,7 @@ const VERTEX = `varying vec2 vUv; varying vec3 vDir;
   void main(){ vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 
 const FRAGMENT = `
-  uniform sampler2D uPhoto; uniform vec3 uLight, uAir, uHorizon, uGlow, uSunDir; uniform float uGlowPower, uRain, uMist, uSunk; uniform vec2 uHaze;
+  uniform sampler2D uPhoto; uniform vec3 uLight, uAir, uHorizon, uGlow, uSunDir; uniform float uGlowPower, uRain, uMist, uSunk, uLamps; uniform vec2 uHaze;
   varying vec2 vUv; varying vec3 vDir;
   void main(){
     vec4 photo = texture2D(uPhoto, vUv);
@@ -40,7 +41,9 @@ const FRAGMENT = `
     vec3 air = mix(uAir, uHorizon, .35) + uGlow * uGlowPower * .3 * pow(max(toSun, .0001), 4.);
     float haze = mix(uHaze.y, uHaze.x, exp(min(d.y, 0.) * 11.));
     haze = 1. - (1. - haze) * (1. - uMist);
-    gl_FragColor = vec4(mix(land, air, mix(haze, .88, uRain * .75)), photo.a);
+    // A town photographed at dusk keeps its lights on after dark.
+    vec3 glow = uLamps * max(photo.rgb - .16, 0.) * vec3(5., 4., 2.8);
+    gl_FragColor = vec4(mix(land, air, mix(haze, .88, uRain * .75)) + glow, photo.a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -85,7 +88,7 @@ export class Panorama {
       const material = new THREE.ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, depthWrite: false,
         uniforms: {
-          uPhoto: { value: photo }, uHaze: { value: new THREE.Vector2(...layer.haze) }, uAir: { value: new THREE.Color() }, ...this.shared,
+          uPhoto: { value: photo }, uHaze: { value: new THREE.Vector2(...layer.haze) }, uLamps: { value: 0 }, uAir: { value: new THREE.Color() }, ...this.shared,
           uHorizon: sky.uHorizon, uGlow: sky.uGlow, uGlowPower: sky.uGlowPower, uSunDir: sky.uSunDir,
         },
       });
@@ -112,9 +115,10 @@ export class Panorama {
   apply(preset, rain, fog) {
     this.shared.uLight.value.set(preset.land).multiplyScalar(preset.landPower * (1 - rain * 0.35));
     this.shared.uRain.value = rain;
+    COAST.forEach((layer, i) => { this.coast[i].material.uniforms.uLamps.value = layer.lamps ? preset.lamps : 0; });
     this.shared.uMist.value = preset.mist;
     // Nearer layers sit in darker air.
-    for (const layers of [this.land, this.coast]) layers.forEach((mesh, i) => mesh.material.uniforms.uAir.value.set(preset.ridges[[2, 1, 0][i]]).lerp(fog, rain * 0.6));
+    for (const layers of [this.land, this.coast]) layers.forEach((mesh, i) => mesh.material.uniforms.uAir.value.set(preset.ridges[Math.max(0, 2 - i)]).lerp(fog, rain * 0.6));
   }
 
   update(camera) {
