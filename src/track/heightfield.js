@@ -128,6 +128,7 @@ export class Heightfield {
     let y;
     if (inside) {
       y = land + Math.min(Math.max(0, d - 13), 80) * 0.4 + rough * 30 * smoothstep(13, 70, d);
+      if (track.inZone(s, 'village')) y = lerp(road - 0.4, y, smoothstep(19, 34, d));
     } else {
       // How far the ground goes on beyond the road before it breaks off.
       const reach = track.inZone(s, 'harbour') ? 10 : track.inZone(s, 'tunnel') ? 44 : track.inZone(s, 'lighthouse') ? 36 : track.inZone(s, 'shed') || track.inZone(s, 'seafront') ? 9 : 9 + 18 * fbm2(x * 0.011 + 3, z * 0.011 + 8, 2);

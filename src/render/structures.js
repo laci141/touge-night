@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { tunnelMaterial } from './concrete.js';
 import { extrudeAlong } from './trackMesh.js';
 
 const flat = (list) => mergeGeometries(list.map((g) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; }));
@@ -52,9 +53,21 @@ const arch = (half) => {
 };
 
 /** `roofs` holds what the top-down camera has to look through. */
-export function buildTunnel(group, roofs, track, zone, { from, to }, field, concrete, oldWall, earth, ivy) {
+export function buildTunnel(roofs, track, { from, to }, field, shared, oldWall, earth, ivy) {
   const base = track.def.half + track.railGap;
-  const lining = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, 1, arch(base + 0.05).map(([x, y]) => [x - base, y]), { from, to, step: 2 })), concrete);
+  const profile = arch(base + 0.05);
+  const tube = extrudeAlong(track, 1, profile.map(([x, y]) => [x - base, y]), { from, to, step: 2 });
+  // The photo starts at the foot of both walls. Above its tiles it runs back and forth over plain concrete.
+  const { uv: coords } = tube.attributes;
+  const climb = [0];
+  for (let i = 1; i < profile.length; i++) climb.push(climb[i - 1] + Math.hypot(profile[i][0] - profile[i - 1][0], profile[i][1] - profile[i - 1][1]));
+  for (let i = 0; i < coords.count; i++) {
+    const c = climb[i % profile.length];
+    const v = Math.min(c, climb.at(-1) - c) / 4.7;
+    const beyond = (v - 0.95) % 1.2;
+    coords.setY(i, v < 0.95 ? v : beyond < 0.6 ? 0.95 - beyond : beyond - 0.25);
+  }
+  const lining = new THREE.Mesh(field.bakeGeometry(tube), tunnelMaterial(shared));
   const hill = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, 1, [[-2 * base - 9, 8.4], [-2 * base - 3, 9.6], [-base, 10.4], [3, 9.6], [9, 8.4]], { from, to, step: 2 })), earth);
   lining.castShadow = hill.castShadow = true;
   roofs.add(lining, hill);

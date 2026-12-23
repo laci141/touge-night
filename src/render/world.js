@@ -319,7 +319,7 @@ export class World {
     this.#aimHeadlights(pose, preset.headlights * (session ? 1 : 0.1));
     this.#nearestLamps(pose);
     this.props.roofs.visible = !session || this.rig.mode !== 'top';
-    this.environment.update(camera, pose);
+    this.environment.update(camera, pose, options.paused ? 0 : dt, options.reducedMotion);
     const cameraS = this.track.project(pose.x, pose.z, session ? player.entry.car.proj.index : -1).s;
     this.reflections.update(camera.position, cameraS, carLights, this.quality.reflections);
 

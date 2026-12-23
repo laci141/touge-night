@@ -25,6 +25,13 @@ export function concreteMaterial(shared, { mossy = false } = {}) {
   } : null);
 }
 
+/** The inside of a tunnel: tiles at the bottom, sooty concrete above. */
+export function tunnelMaterial(shared) {
+  const map = getTexture('tunnel.webp');
+  if (!map) return concreteMaterial(shared);
+  return withBakedLight(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, color: '#a8a49a', roughness: 0.75, side: THREE.DoubleSide }), shared);
+}
+
 /** Ivy cards. Each spot is { x, y, z, yaw, width }: the middle of the top edge and the direction it faces. */
 export function hangIvy(group, spots, shared, field) {
   const map = getTexture('ivy.webp');

@@ -115,10 +115,10 @@ export function buildDriveIn(group, track, { s, side }, lit, field, switches) {
     const map = getTexture(`${name}.webp`);
     if (!model || !map) return;
     add(model.rotateY(turn).translate(x, 0.01, z).toNonIndexed(), lit({ map, color, roughness: 0.42, metalness: 0.1 })).castShadow = true;
-    add(new THREE.PlaneGeometry(3.6, name === 'truck' ? 9.4 : 7).rotateX(-Math.PI / 2).rotateY(turn).translate(x, 0.02, z), shade, false);
+    add(new THREE.PlaneGeometry(3.6, name === 'keitruck' ? 5.4 : 7).rotateX(-Math.PI / 2).rotateY(turn).translate(x, 0.02, z), shade, false);
   };
   park('sedan', -10.6, 1.4, 0.05, '#c9cdd0');
-  if (track.def.scenery === 'coast') park('truck', 11, 0.2, Math.PI - 0.04, '#8f9a92');
+  if (track.def.scenery === 'coast') park('keitruck', 10.6, 1.6, -0.04, '#e4e4e0');
   else park('sedan', 11, 0.8, Math.PI + 0.06, '#5d7894');
   group.add(root);
   return signs;

@@ -153,9 +153,9 @@ export class Track {
     return !!(this.inZone(s, 'shed') || this.inZone(s, 'tunnel'));
   }
 
-  /** True where nothing can grow right behind the guardrail: walls, cliffs, roofs, and the bridge. */
+  /** True where nothing can grow right behind the guardrail: walls, cliffs, roofs, houses, and the bridge. */
   walled(s, side) {
-    if (this.inZone(s, 'tunnel') || this.inZone(s, 'bridge')) return true;
+    if (this.inZone(s, 'tunnel') || this.inZone(s, 'bridge') || (side < 0 && this.inZone(s, 'village'))) return true;
     return ['wall', 'cliff', 'shed'].some((type) => {
       const zone = this.inZone(s, type);
       return zone && (type === 'shed' ? -1 : zone.side === 'left' ? 1 : -1) === side;

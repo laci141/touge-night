@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { smoothstep } from '../core/math.js';
 import { getTexture } from './assets.js';
+import { SEA_RADIUS } from './sea.js';
 
 // eye     row of the picture that lies level with the viewer
 // turns   how often the picture repeats around the circle
@@ -18,6 +19,7 @@ const LAYERS = [
 // Around a coastal circuit: open sea, with the mainland across the bay on one side.
 const COAST = [
   { file: 'range.webp', radius: 2700, turns: 4, eye: 122, offset: 0.1, haze: [0.5, 0.4], partial: { centre: 1.35, stands: 0.5, gone: 1.5 } },
+  { file: 'islands.webp', radius: 2650, turns: 4, eye: 84, offset: 0.2, haze: [0.34, 0.3], partial: { centre: 1.35 + Math.PI, stands: 1.8, gone: 2.5 } },
 ];
 
 const VERTEX = `varying vec2 vUv; varying vec3 vDir;
@@ -70,7 +72,7 @@ function ring({ radius, turns, eye, offset, partial }, { width, height }) {
 export class Panorama {
   /** Returns null when a picture is missing; the environment then draws its plain silhouettes. */
   static create(sky) {
-    return LAYERS.every(({ file }) => getTexture(file)) ? new Panorama(sky) : null;
+    return [...LAYERS, ...COAST].every(({ file }) => getTexture(file)) ? new Panorama(sky) : null;
   }
 
   constructor(sky) {
@@ -110,5 +112,7 @@ export class Panorama {
 
   update(camera) {
     this.group.position.copy(camera.position);
+    // The sea ends a little below eye level, the more the higher the road climbs. Its far shore has to meet it.
+    this.coast.forEach((mesh, i) => { mesh.position.y = -Math.max(0, camera.position.y) * (COAST[i].radius / SEA_RADIUS); });
   }
 }

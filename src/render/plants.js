@@ -5,10 +5,13 @@
 //           guardrail, 'grass' covers the strip right next to it
 //   weight  share within its zone      grove true: grows in patches, absent in between
 //   tint    how much the colour varies between plants
+//   root    where the trunk stands in the picture, 0 left to 1 right; the middle if left out
+//   turns   one card that follows the viewer, for trees too crooked for a star of cards
 
 export const PLANTS = [
   { file: 'cedar', height: 13, size: [0.62, 1.3], zone: 'forest', weight: { touge: 10, forest: 9, coast: 2 }, tint: 0.3 },
-  { file: 'pine', height: 10, size: [0.65, 1.2], zone: 'forest', weight: { touge: 2.6, forest: 5, coast: 10 }, tint: 0.25 },
+  { file: 'pine', root: 0.354, height: 10, size: [0.65, 1.2], zone: 'forest', weight: { touge: 2.6, forest: 5, coast: 6 }, tint: 0.25 },
+  { file: 'windpine', root: 0.168, turns: true, height: 8.5, size: [0.7, 1.25], zone: 'forest', weight: { touge: 0, forest: 0, coast: 6 }, tint: 0.25 },
   { file: 'beech', height: 12, size: [0.65, 1.2], zone: 'forest', weight: { touge: 2.4, forest: 4, coast: 1.2 }, tint: 0.3 },
   { file: 'momiji', height: 7, size: [0.65, 1.2], zone: 'edge', weight: { touge: 5, forest: 1.5, coast: 1.2 }, tint: 0.35 },
   { file: 'bamboo', height: 9.5, size: [0.75, 1.15], zone: 'edge', weight: { touge: 9, forest: 0, coast: 4 }, grove: true, tint: 0.2 },

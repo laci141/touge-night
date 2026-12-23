@@ -25,7 +25,7 @@ export class Terrain extends Heightfield {
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
     geometry.computeVertexNormals();
     field.bakeGeometry(geometry);
-    const mesh = new THREE.Mesh(geometry, groundMaterial(shared));
+    const mesh = new THREE.Mesh(geometry, groundMaterial(shared, this.track.def.scenery === 'coast'));
     mesh.receiveShadow = true;
     return mesh;
   }

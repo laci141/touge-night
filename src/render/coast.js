@@ -1,12 +1,10 @@
-// What stands along the sea: the lighthouse on the cape, fishing boats, wave breakers and shore rocks.
+// What stands along the sea: fishing boats, barrels, wave breakers and the radio telescope on the hill.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/math.js';
 import { getTexture } from './assets.js';
 import { barrelGeometry } from './models.js';
-
-const plain = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
 
 /** Bakes lamp light into geometry that is already in world space. */
 function place(group, field, geometry, matrix, material) {
@@ -16,41 +14,6 @@ function place(group, field, geometry, matrix, material) {
   mesh.castShadow = true;
   group.add(mesh);
   return mesh;
-}
-
-export function buildLighthouse(group, at, lit, field, shared, switches) {
-  const matrix = new THREE.Matrix4().makeRotationY(at.heading).setPosition(at.x, at.y, at.z);
-  const white = lit({ color: '#aeaca4', roughness: 0.8 });
-  const red = lit({ color: '#8c1c12', roughness: 0.55 });
-  const tube = (r1, r0, h, y, sides = 28) => new THREE.CylinderGeometry(r1, r0, h, sides).translate(0, y, 0);
-  place(group, field, plain([tube(4.6, 5, 7, -3), tube(1.75, 2.5, 13, 6.8), new THREE.BoxGeometry(6, 3, 4.4).translate(4.4, 1.7, 0)]), matrix, white);
-  place(group, field, plain([tube(2.35, 2.1, 0.5, 13.5), new THREE.TorusGeometry(2.25, 0.05, 6, 30).rotateX(Math.PI / 2).translate(0, 14.6, 0), tube(0.12, 1.65, 1.3, 17),
-    new THREE.CylinderGeometry(2.62, 2.62, 1.6, 28, 1, true).translate(0, 3.4, 0).scale(0.93, 1, 0.93), new THREE.BoxGeometry(6.4, 0.3, 4.8).translate(4.4, 3.3, 0)]), matrix, red);
-  const lamp = new THREE.MeshBasicMaterial({ color: '#fff0c8' });
-  switches.push({ material: lamp, night: 5, day: 0.7 });
-  const glass = new THREE.Mesh(tube(1.25, 1.25, 2.3, 15.1, 16), lamp);
-  glass.applyMatrix4(matrix);
-  group.add(glass);
-
-  // Two beams sweep the bay. They turn in the shader, so the mesh itself can stay frozen.
-  const cone = (turn) => new THREE.CylinderGeometry(0.5, 13, 190, 20, 1, true).rotateZ(Math.PI / 2).translate(95, 0, 0).rotateY(turn);
-  const beam = new THREE.Mesh(mergeGeometries([cone(0), cone(Math.PI)]), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: shared.uTime, uGain: shared.uLampGain },
-    vertexShader: `uniform float uTime; varying float vOut; varying vec3 vN, vV;
-      void main(){ float a = uTime * .55, c = cos(a), s = sin(a); mat3 turn = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
-        vec4 w = modelMatrix * vec4(turn * position, 1.); vOut = length(position.xz) / 190.; vN = turn * normal; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uGain; varying float vOut; varying vec3 vN, vV;
-      void main(){ float rim = abs(dot(normalize(vN), normalize(vV))); float a = rim * rim * (1. - vOut) * (1. - vOut) * smoothstep(4., 30., length(vV)) * uGain;
-        gl_FragColor = vec4(vec3(1., .93, .74) * a * .16, 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  }));
-  beam.position.set(at.x, at.y + 15.1, at.z);
-  beam.frustumCulled = false;
-  beam.renderOrder = 4;
-  group.add(beam);
 }
 
 /** Small fishing boat, about nine metres long, bow towards +Z. */

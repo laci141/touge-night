@@ -6,9 +6,9 @@ import { getTexture } from './assets.js';
 import { NOISE_GLSL } from './glsl.js';
 import { withBakedLight } from './lighting.js';
 
-export function groundMaterial(shared) {
+export function groundMaterial(shared, coast = false) {
   const photo = getTexture('ground.webp');
-  const cliff = getTexture('cliff.webp') ?? photo;
+  const cliff = getTexture(coast ? 'basalt.webp' : 'cliff.webp') ?? photo;
   return withBakedLight(new THREE.MeshLambertMaterial({ color: '#ffffff' }), shared, photo ? function photoGround(shader) {
     shader.uniforms.uGround = { value: photo };
     shader.uniforms.uCliff = { value: cliff };

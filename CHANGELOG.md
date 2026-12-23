@@ -3,9 +3,11 @@
 ## 2026-12-23
 
 ### Added
+- Old fishing village on Shiomi Coast with windows that glow at night, a photographed lighthouse, islands on the horizon, basalt cliffs, wind-bent pines and tunnel tiles.
+- Photographed sunset sky, and storm clouds in the rain with lightning and thunder. With reduced motion the clouds only glow softly.
 - Shiomi Coast, a fourth circuit along the sea: harbour straight, red arch bridge, tunnel, lighthouse cape, gallery above the water and a torii in the sea.
 - Sea with waves, foam at the shore and a glitter path under the sun; boats, wave breakers and a turning lighthouse beam.
-- Moss and ivy on old walls and tunnel mouths, parked cars and a truck at the rest stops, barrels in the harbour, and a radio telescope on the hill, made from pictures of Ashfall and Dark Frontier.
+- Moss and ivy on old walls and tunnel mouths, parked cars and a small Japanese truck at the rest stops, barrels in the harbour, and a radio telescope on the hill, made from pictures of Ashfall and Dark Frontier.
 - Tests that no terrain covers a road.
 - Public address on Cloudflare, linked in the README.
 - Build script, automatic tests on GitHub and settings for Cloudflare Workers.
@@ -13,10 +15,12 @@
 - Original pictures in `raw/`.
 
 ### Changed
+- Sunset is less dark in the shade; sea, haze and wet road take the colours of the storm clouds.
 - Roofs of the tunnel and the rock shed disappear in the top-down camera.
 - Circuits stand in two columns in the garage on short windows.
 
 ### Fixed
+- Red pines looked as if they had several trunks.
 - Ground covering the inner edge of the banked carousel on Nordwald Ring.
 
 ## 2026-12-22

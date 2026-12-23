@@ -60,7 +60,7 @@ export function buildCliff(track, zone, shared, field) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(index);
   g.computeVertexNormals();
-  const mesh = new THREE.Mesh(field.bakeGeometry(g), rockMaterial(shared, 'cliff.webp', 5));
+  const mesh = new THREE.Mesh(field.bakeGeometry(g), rockMaterial(shared, track.def.scenery === 'coast' ? 'basalt.webp' : 'cliff.webp', 5));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   return mesh;

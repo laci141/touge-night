@@ -286,6 +286,29 @@ export class AudioEngine {
     this.#tone(415, { length: 0.22, level: 0.07 * force, type: 'triangle', bus: this.bus });
   }
 
+  /** Rolls in after the lightning; further strikes are later, longer and duller. */
+  thunder(delay) {
+    if (!this.context || !this.active) return;
+    const start = this.context.currentTime + delay;
+    const near = clamp(1.3 - delay * 0.35, 0.25, 1);
+    const length = 2.6 + delay * 0.7;
+    const source = this.context.createBufferSource();
+    source.buffer = this.noise;
+    source.loop = true;
+    const filter = this.context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(140 + near * 520, start);
+    filter.frequency.exponentialRampToValueAtTime(60, start + length);
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.5 * near, start + 0.12);
+    for (let t = 0.35; t < length - 0.6; t += 0.32) gain.gain.linearRampToValueAtTime(near * (0.12 + Math.random() * 0.34) * (1 - t / length), start + t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.connect(filter).connect(gain).connect(this.bus);
+    source.start(start, Math.random());
+    source.stop(start + length + 0.05);
+  }
+
   cue(name) {
     switch (name) {
       case 'light': this.#tone(440, { type: 'triangle', length: 0.18, level: 0.4 }); break;

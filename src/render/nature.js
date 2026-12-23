@@ -34,13 +34,15 @@ function starGeometry(plant, image) {
     }
     index.push(at, at + 1, at + 2, at, at + 2, at + 3);
   };
-  const cards = tree ? 4 : low ? 2 : 3;
+  // The trunk stands on the axis, also when it is not in the middle of the picture.
+  const shift = (0.5 - (plant.root ?? 0.5)) * 2 * half;
+  const cards = plant.turns ? 1 : tree ? 4 : low ? 2 : 3;
   for (let i = 0; i < cards; i++) {
     const a = (i / cards) * Math.PI;
-    card([0, 0, 0], [Math.cos(a), 0, Math.sin(a)], [0, 1, 0], half, plant.height, [0.002, 0, share - 0.002, 1]);
+    card([Math.cos(a) * shift, 0, Math.sin(a) * shift], [Math.cos(a), 0, Math.sin(a)], [0, 1, 0], half, plant.height, [0.002, 0, share - 0.002, 1]);
   }
   const box = [share + 0.004, 0, 1, CANOPY / image.height - 0.002];
-  for (const [y, k] of tree ? [[0.3, 0.95], [0.52, 0.72], [0.74, 0.42]] : [[0.62, 0.85]]) {
+  for (const [y, k] of plant.turns ? [] : tree ? [[0.3, 0.95], [0.52, 0.72], [0.74, 0.42]] : [[0.62, 0.85]]) {
     const w = half * k;
     card([0, plant.height * y, w], [1, 0, 0], [0, 0, -1], w, w * 2, box);
   }
@@ -60,14 +62,25 @@ function plantMaterial(plant, map, normals, shared) {
     shader.uniforms.uNormals = { value: normals };
     shader.uniforms.uPicture = { value: new THREE.Vector2(width, height) };
     shader.uniforms.uTall = { value: plant.height };
+    shader.uniforms.uTurns = { value: plant.turns ? 1 : 0 };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aRight, aUp; uniform float uTall; uniform float uTime; varying vec3 vCardN, vCardR, vCardU, vPlant;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aRight, aUp; uniform float uTall, uTurns; uniform float uTime; varying vec3 vCardN, vCardR, vCardU, vPlant;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float bend = position.y / uTall; bend *= bend * uTall * .012;
         transformed.x += bend * sin(uTime * 1.1 + instanceMatrix[3].x * .7);
         transformed.z += bend * sin(uTime * .83 + instanceMatrix[3].z * .7);
         mat3 turn = mat3(instanceMatrix);
         vCardN = normalize(turn * normal); vCardR = normalize(turn * aRight); vCardU = normalize(turn * aUp);
+        if (uTurns > .5) {
+          // A crooked tree cannot be a star of cards. It is one card that turns to the viewer, and leans
+          // away when seen from high above.
+          vec3 toEye = cameraPosition - instanceMatrix[3].xyz; float level = length(toEye.xz); vec3 ahead = vec3(toEye.x, 0., toEye.z) / max(level, .01);
+          vCardR = vec3(ahead.z, 0., -ahead.x) * (instanceMatrix[0].x < 0. ? -1. : 1.);
+          vCardU = normalize(mix(vec3(0., 1., 0.), -ahead, smoothstep(1., 3., toEye.y / max(level, .01))));
+          vCardN = normalize(cross(vCardR, vCardU));
+          float size = length(turn[0]);
+          transformed = transpose(turn) * ((vCardR * transformed.x + vCardU * transformed.y) * size) / (size * size);
+        }
         vPlant = (instanceMatrix * vec4(transformed, 1.)).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uNormals; uniform vec2 uPicture; varying vec3 vCardN, vCardR, vCardU, vPlant;')
@@ -140,6 +153,7 @@ export class Nature {
       const s = rng() * track.length;
       const side = rng() < 0.5 ? -1 : 1;
       const p = track.toWorld(s, side * (edge(s) + 4.4 + rng() ** 1.7 * 110));
+      if (scenery === 'coast' && side < 0 && track.inZone(s, 'village') && terrain.distanceAt(p.x, p.z) < 24) continue;
       if (scenery === 'coast' && side > 0 && ['shed', 'seafront', 'harbour'].some((type) => track.inZone(s, type))) continue; // keep the view
       if (!clear(p, s, 4, 19) || fbm2(p.x * 0.021 + 9, p.z * 0.021, 2) < (scenery === 'forest' ? 0.3 : 0.38)) continue;
       const near = terrain.distanceAt(p.x, p.z);

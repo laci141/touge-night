@@ -87,6 +87,7 @@ class Game {
     document.body.dataset.quality = this.settings.quality;
     this.world = new World($('view'), this.settings.quality);
     this.world.rig.mode = this.settings.camera;
+    this.world.environment.storm.onStrike = (delay) => this.audio.thunder(delay);
     this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
     this.world.setTrack(this.getTrack(this.settings.track));
     this.hud = new Hud();

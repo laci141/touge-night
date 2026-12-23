@@ -5,16 +5,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../core/math.js';
-import { buildHarbour, buildLighthouse, buildObservatory } from './coast.js';
+import { buildHarbour, buildObservatory } from './coast.js';
 import { concreteMaterial, hangIvy } from './concrete.js';
 import { buildDriveIn } from './driveIn.js';
 import { groundMaterial } from './ground.js';
+import { buildLighthouse, LAMP_HEIGHT } from './lighthouse.js';
 import { withBakedLight } from './lighting.js';
 import { Nature } from './nature.js';
 import { buildCliff, scatterRocks } from './rocks.js';
 import { buildBridge, buildTunnel } from './structures.js';
 import { chevronTexture, checkerTexture, signTexture, vendingTexture } from './textures.js';
 import { extrudeAlong } from './trackMesh.js';
+import { buildVillage } from './village.js';
 
 const SODIUM = '#ffa347';
 const COOL = '#cfe4ff';
@@ -117,8 +119,8 @@ export function planLights(track, field) {
       const side = sideSign(zone.side);
       track.toWorld(zone.s0, 0, p);
       const w = track.toWorld(zone.s0, side * (p.rail + 14), {});
-      plan.lighthouse = { ...w, y: p.y };
-      field.add({ x: w.x, y: p.y + 15.1, z: w.z, color: '#ffe9bd', power: 9, range: 30, s: zone.s0, mirror: 0.6 });
+      plan.lighthouse = { ...w, y: p.y, yaw: w.heading - side * Math.PI / 2 };
+      field.add({ x: w.x, y: p.y + LAMP_HEIGHT, z: w.z, color: '#ffe9bd', power: 9, range: 30, s: zone.s0, mirror: 0.6 });
     }
     if (zone.type === 'seatorii') {
       const side = sideSign(zone.side);
@@ -255,7 +257,8 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
         (o, item) => { o.rotation.order = 'YXZ'; o.rotation.y = item.heading; o.rotation.z = side * -0.13; }, field, { height: 1.5 });
     }
     if (zone.type === 'bridge') buildBridge(group, track, zone, sectionRange(zone), lit, field, concrete);
-    if (zone.type === 'tunnel') buildTunnel(group, roofs, track, zone, sectionRange(zone), field, concrete, oldWall, groundMaterial(shared), ivy);
+    if (zone.type === 'tunnel') buildTunnel(roofs, track, sectionRange(zone), field, shared, oldWall, groundMaterial(shared, true), ivy);
+    if (zone.type === 'village') buildVillage(group, track, zone, sideSign(zone.side), lit, field, concrete, lampSwitches);
     if (zone.type === 'harbour') buildHarbour(group, track, zone, sideSign(zone.side), lit, field, concrete, lampSwitches);
     if (zone.type === 'shed') {
       const { from, to } = sectionRange(zone);

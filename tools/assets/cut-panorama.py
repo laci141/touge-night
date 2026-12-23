@@ -11,6 +11,8 @@ im = (im - (1 - alpha)[..., None] * np.array([255, 0, 255])) / np.maximum(alpha,
 spill = np.clip(np.minimum(im[..., 0], im[..., 2]) - im[..., 1] * .97, 0, None)
 im[..., 0] -= spill; im[..., 2] -= spill
 im = np.clip(im, 0, 255)
+# Fine twigs in front of the backdrop come out too green: hold them to the green of ordinary leaves.
+im[..., 1] = np.minimum(im[..., 1], np.maximum(im[..., 0], im[..., 2]) * 1.12 + 6)
 h, w = alpha.shape
 # Below the skyline everything is land; above it the land's colour goes on, so edges stay clean when shrunk.
 top = (alpha > .5).argmax(0)

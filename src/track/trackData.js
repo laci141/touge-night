@@ -113,6 +113,7 @@ export const TRACKS = [
       { type: 'wall', side: 'right', from: 17.2, to: 17.9 },
       { type: 'seafront', side: 'left', from: 19.5, to: 21.3 },
       { type: 'seatorii', side: 'left', from: 20.55, to: 20.6 },
+      { type: 'village', side: 'right', from: 21.15, to: 24.97 },
       { type: 'vending', side: 'right', from: 22.45, to: 22.55 },
       { type: 'poles', side: 'right', from: 21.3, to: 24.6 },
     ],

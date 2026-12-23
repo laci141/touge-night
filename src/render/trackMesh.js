@@ -320,7 +320,7 @@ export function buildTrackMeshes(track, shared, field) {
   group.add(road);
 
   const rail = withBakedLight(new THREE.MeshStandardMaterial({ color: '#7f8486', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), shared);
-  const earth = groundMaterial(shared);
+  const earth = groundMaterial(shared, track.def.scenery === 'coast');
   const blocked = (i, side) => !!track.inZone(i * track.ds, 'tunnel') || track.zones.some((z) => (z.type === 'wall' && (z.side === 'left' ? 1 : -1) === side && track.inZone(i * track.ds, 'wall') === z));
   const bridge = track.zones.find((z) => z.type === 'bridge');
   const banks = bridge ? [[Math.round(bridge.s1 / track.ds), Math.round(bridge.s0 / track.ds) + track.n]] : [[0, track.n]];

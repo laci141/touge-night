@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { SEA_LEVEL } from '../track/heightfield.js';
 import { NOISE_GLSL } from './glsl.js';
 
-const RADIUS = 2600;
+export const SEA_RADIUS = 2600;
 
 export function buildSea(terrain, sky, shared) {
   // Ground heights as a picture, so the shader knows how deep the water is.
@@ -62,7 +62,7 @@ export function buildSea(terrain, sky, shared) {
         #include <colorspace_fragment>
       }`,
   });
-  const mesh = new THREE.Mesh(new THREE.CircleGeometry(RADIUS, 96).rotateX(-Math.PI / 2), material);
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(SEA_RADIUS, 96).rotateX(-Math.PI / 2), material);
   mesh.position.set(centre[0], SEA_LEVEL, centre[1]);
   mesh.frustumCulled = false;
   mesh.renderOrder = -5;
