@@ -1,0 +1,413 @@
+// Everything beside the road: lamps, vending machines, LED chevrons, curve mirrors, the rock shed,
+// retaining walls, utility poles, a drive-in, a torii gate, trees and the start gantry.
+// Repeated objects are instanced. Lamps must be planned before any geometry is baked.
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clamp, lerp } from '../core/math.js';
+import { getTexture } from './assets.js';
+import { buildDriveIn } from './driveIn.js';
+import { withBakedLight } from './lighting.js';
+import { Nature } from './nature.js';
+import { buildCliff, scatterRocks } from './rocks.js';
+import { chevronTexture, checkerTexture, signTexture, vendingTexture } from './textures.js';
+import { extrudeAlong } from './trackMesh.js';
+
+const SODIUM = '#ffa347';
+const COOL = '#cfe4ff';
+const SHED = '#ffb35c';
+
+const flat = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
+const boxAt = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const sideSign = (side) => (side === 'left' ? 1 : -1);
+
+/** Decides where every light source goes; returns placement lists reused by buildProps. */
+export function planLights(track, field) {
+  const plan = { poles: [], vending: [], chevrons: [], mirrors: [], shedLamps: [] };
+  const touge = track.def.scenery === 'touge';
+  const p = {};
+  const corners = track.corners();
+  const inside = (s) => track.inZone(s, 'shed') || track.inZone(s, 'wall') || track.inZone(s, 'cliff');
+
+  const addPole = (s, side, color, power) => {
+    if (track.inZone(s, 'shed')) return;
+    track.toWorld(s, 0, p);
+    const d = side * (p.rail + (inside(s) ? 0.35 : 0.9));
+    track.toWorld(s, d, p);
+    const reach = 2.6;
+    const head = track.toWorld(s, side * (Math.abs(d) - reach), {});
+    plan.poles.push({ x: p.x, y: head.y, z: p.z, heading: head.heading, side, color, s });
+    field.add({ x: head.x, y: head.y + 6.6, z: head.z, color, power, range: 34, s, mirror: 1 });
+  };
+
+  for (const c of corners) {
+    const outside = -c.side;
+    if (c.hairpin) {
+      addPole(c.apexS, outside, COOL, 7.5);
+      addPole(c.s0 - 26, outside, SODIUM, 5.5);
+    } else if (touge && c.radius < 46) {
+      addPole(c.apexS, outside, SODIUM, 5.5);
+    }
+    if (c.radius < (touge ? 50 : 70)) {
+      const span = track.deltaS(c.s0, c.s1);
+      const count = clamp(Math.round(span / 9), 3, 7);
+      for (let i = 0; i < count; i++) {
+        const s = c.s0 + ((i + 0.6) / count) * span;
+        if (track.inZone(s, 'shed')) continue;
+        track.toWorld(s, 0, p);
+        track.toWorld(s, outside * (p.rail + 0.45), p);
+        plan.chevrons.push({ x: p.x, y: p.y + 1.35, z: p.z, heading: track.sample(s - 9).heading, turn: c.side, order: i, s });
+        if (i % 2 === 0) field.add({ x: p.x, y: p.y + 1.35, z: p.z, color: '#ffb02e', power: 0.55, range: 7, s, mirror: 1.5 });
+      }
+    }
+    if (touge && c.radius < 38) {
+      track.toWorld(c.apexS, 0, p);
+      track.toWorld(c.apexS, outside * (p.rail + 1.5), p);
+      plan.mirrors.push({ x: p.x, y: p.y, z: p.z, heading: p.heading, outside });
+    }
+  }
+  // Regular lamps along the village section and the start straight.
+  const runs = touge ? [[-330, 300, 46], [300, track.length - 330, 118]] : [[-150, 210, 52], [210, track.length - 150, 190]];
+  for (const [from, to, gap] of runs) {
+    let side = 1;
+    for (let lap = from; lap < to; lap += gap) {
+      const s = track.fromLapS(lap);
+      side = -side;
+      if (corners.some((c) => Math.abs(track.deltaS(c.apexS, s)) < 20)) continue;
+      addPole(s, side, gap < 60 ? SODIUM : COOL, 5);
+    }
+  }
+  for (const zone of track.zones) {
+    if (zone.type === 'vending') {
+      const side = sideSign(zone.side);
+      for (let i = 0; i < 3; i++) {
+        const s = zone.s0 + i * 1.25;
+        track.toWorld(s, 0, p);
+        track.toWorld(s, side * (p.rail + 1.1), p);
+        plan.vending.push({ x: p.x, y: p.y, z: p.z, yaw: p.heading - side * Math.PI / 2 });
+      }
+      track.toWorld(zone.s0 + 1.25, 0, p);
+      const front = track.toWorld(zone.s0 + 1.25, side * (p.rail + 0.3), {});
+      field.add({ x: front.x, y: front.y + 1.2, z: front.z, color: '#d8f6ff', power: 6, range: 20, s: zone.s0, mirror: 2 });
+    }
+    if (zone.type === 'shed') {
+      const span = track.deltaS(zone.s0, zone.s1);
+      for (let u = 5; u < span; u += 10) {
+        const s = track.fromLapS(track.lapS(zone.s0) + u);
+        track.toWorld(s, 0, p);
+        const right = track.toWorld(s, -(p.half - 0.7), {});
+        plan.shedLamps.push({ ...right });
+        field.add({ x: right.x, y: right.y + 4.7, z: right.z, color: SHED, power: 3.4, range: 17, s, mirror: 1.5 });
+      }
+    }
+    if (zone.type === 'drivein') {
+      const s = (zone.s0 + track.deltaS(zone.s0, zone.s1) / 2);
+      const side = sideSign(zone.side);
+      track.toWorld(s, 0, p);
+      for (const [ds, color] of [[-7, '#ff4f6d'], [0, '#fff1d6'], [7, '#58e0d0']]) {
+        const w = track.toWorld(s + ds, side * (p.rail + 4), {});
+        field.add({ x: w.x, y: w.y + (ds ? 4.4 : 1.8), z: w.z, color, power: ds ? 3.6 : 2.6, pool: ds ? 1 : 0.2, range: 24, s, mirror: ds ? 2 : 0.5, halo: false });
+      }
+      plan.drivein = { s, side };
+    }
+    if (zone.type === 'torii') {
+      const side = sideSign(zone.side);
+      track.toWorld(zone.s0, 0, p);
+      const w = track.toWorld(zone.s0, side * (p.rail + 7), {});
+      plan.torii = { ...w, side };
+      field.add({ x: w.x, y: w.y + 2.4, z: w.z, color: '#ff8a4a', power: 5, range: 18, s: zone.s0, mirror: 1.4 });
+    }
+  }
+  return plan;
+}
+
+function instanced(group, geometry, material, items, place, field = null, sample = null) {
+  if (!items.length) return null;
+  const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+  const object = new THREE.Object3D();
+  const light = field ? new Float32Array(items.length * 3) : null;
+  items.forEach((item, i) => {
+    object.position.set(item.x, item.y, item.z);
+    object.rotation.set(0, 0, 0);
+    object.scale.set(1, 1, 1);
+    place(object, item, i);
+    object.updateMatrix();
+    mesh.setMatrixAt(i, object.matrix);
+    if (field) {
+      const h = sample?.height ?? 1;
+      field.bake(object.position.x, object.position.y + h, object.position.z, 0, sample?.up ?? 0.4, 0, light, i * 3);
+    }
+  });
+  if (field) mesh.geometry = geometry.clone().setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 3));
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+  return mesh;
+}
+
+export function buildProps(track, terrain, shared, field, plan, { trees = 2400, grass = 2, lights } = {}) {
+  const group = new THREE.Group();
+  const lit = (options) => withBakedLight(new THREE.MeshStandardMaterial({ roughness: 0.8, ...options }), shared);
+  const animated = [];
+
+  // Street lamps.
+  const pole = flat([
+    new THREE.CylinderGeometry(0.07, 0.11, 6.9, 8).translate(0, 3.3, 0),
+    boxAt(3.3, 0.08, 0.08, 1.55, 6.78, 0),
+    boxAt(0.8, 0.1, 0.26, 2.9, 6.76, 0),
+  ]);
+  const placePole = (o, item) => { o.rotation.y = item.heading + (item.side > 0 ? Math.PI : 0); };
+  const poleMesh = instanced(group, pole, lit({ color: '#565d62', metalness: 0.4, roughness: 0.55 }), plan.poles, placePole, field, { height: 3 });
+  if (poleMesh) poleMesh.castShadow = false;
+  const head = boxAt(0.66, 0.03, 0.2, 2.9, 6.7, 0);
+  const heads = instanced(group, head, new THREE.MeshBasicMaterial({ color: '#fff' }), plan.poles, placePole);
+  plan.poles.forEach((item, i) => heads?.setColorAt(i, new THREE.Color(item.color).multiplyScalar(7)));
+  const lampSwitches = heads ? [heads] : [];
+
+  // LED chevrons: a sweep runs through each corner in the direction of the turn.
+  const board = new THREE.PlaneGeometry(0.78, 0.78);
+  const led = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uMap: { value: chevronTexture() }, uTime: shared.uTime, uGain: { value: 1 } },
+    vertexShader: `attribute float aOrder; attribute float aTurn; varying vec2 vUv; varying float vOrder;
+      void main(){ vUv = vec2(aTurn > 0. ? 1. - uv.x : uv.x, uv.y); vOrder = aOrder; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D uMap; uniform float uTime, uGain; varying vec2 vUv; varying float vOrder;
+      void main(){ float m = texture2D(uMap, vUv).r; float dots = .7 + .3 * step(.3, fract(vUv.x * 18.)) * step(.3, fract(vUv.y * 18.));
+        float sweep = .55 + 1.5 * pow(max(.0001, cos((uTime * 1.1 - vOrder * .16) * 6.2832)), 6.);
+        gl_FragColor = vec4(vec3(1., .56, .08) * m * dots * sweep * uGain * 1.7 + vec3(.012), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const boards = instanced(group, board, led, plan.chevrons, (o, item) => { o.rotation.y = item.heading + Math.PI; });
+  if (boards) {
+    boards.geometry = board.clone();
+    boards.geometry.setAttribute('aOrder', new THREE.InstancedBufferAttribute(new Float32Array(plan.chevrons.map((c) => c.order)), 1));
+    boards.geometry.setAttribute('aTurn', new THREE.InstancedBufferAttribute(new Float32Array(plan.chevrons.map((c) => c.turn)), 1));
+    animated.push(led);
+    instanced(group, flat([boxAt(0.84, 0.84, 0.04, 0, 0, 0.03), boxAt(0.07, 1.6, 0.07, 0, -0.9, 0.05)]), lit({ color: '#1b1d1f' }), plan.chevrons,
+      (o, item) => { o.rotation.y = item.heading + Math.PI; o.translateZ(-0.07); }, field, { height: 0 });
+  }
+
+  // Orange convex curve mirrors, a fixture of every Japanese mountain road.
+  const mirrorPost = flat([new THREE.CylinderGeometry(0.05, 0.05, 3, 8).translate(0, 1.5, 0), new THREE.TorusGeometry(0.44, 0.05, 8, 28).translate(0, 2.7, 0.1)]);
+  const face = (o, item) => { o.rotation.y = item.heading + (item.outside > 0 ? -Math.PI / 2 : Math.PI / 2); };
+  instanced(group, mirrorPost, lit({ color: '#d9601a', roughness: 0.45 }), plan.mirrors, face, field, { height: 2 });
+  const glass = new THREE.SphereGeometry(0.9, 24, 10, 0, Math.PI * 2, 0, 0.5).rotateX(Math.PI / 2).translate(0, 2.7, -0.68);
+  instanced(group, glass, new THREE.MeshStandardMaterial({ color: '#dfe8ee', metalness: 1, roughness: 0.04 }), plan.mirrors, face);
+
+  // Vending machines.
+  if (plan.vending.length) {
+    const cabinet = boxAt(1.12, 1.9, 0.72, 0, 0.98, 0);
+    instanced(group, cabinet, lit({ color: '#d9dde0', roughness: 0.4 }), plan.vending, (o, item) => { o.rotation.y = item.yaw; o.position.y -= 0.05; }, field);
+    const front = new THREE.PlaneGeometry(1.06, 1.78).translate(0, 0.98, 0.37);
+    const glow = new THREE.MeshBasicMaterial({ map: vendingTexture() });
+    glow.color.setScalar(1.9);
+    instanced(group, front, glow, plan.vending, (o, item) => { o.rotation.y = item.yaw; o.position.y -= 0.05; });
+    lampSwitches.push({ material: glow, night: 1.9, day: 0.8 });
+  }
+
+  const sectionRange = (zone) => {
+    const from = Math.round(zone.s0 / track.ds);
+    const to = from + Math.round(track.deltaS(zone.s0, zone.s1) / track.ds);
+    return { from, to };
+  };
+  const cast = getTexture('concrete.webp');
+  const concrete = lit({ color: cast ? '#a9a69d' : '#6b6a64', map: cast, bumpMap: cast, bumpScale: 3, roughness: 0.92, side: THREE.DoubleSide });
+
+  for (const zone of track.zones) {
+    if (zone.type === 'cliff') group.add(buildCliff(track, zone, shared, field));
+    if (zone.type === 'wall') {
+      const { from, to } = sectionRange(zone);
+      const side = sideSign(zone.side);
+      const wall = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, [[0.02, -0.4], [0.02, 0.8], [0.12, 0.84], [0.55, 4.2], [0.62, 4.35], [1.1, 4.4], [6, 5.4]], { from, to, step: 2 })), concrete);
+      wall.receiveShadow = true;
+      group.add(wall);
+      // Precast ribs give the wall scale and make speed readable in the headlights.
+      const ribs = [];
+      for (let i = from; i < to; i += cast ? 8 : 4) {
+        const p = track.toWorld(i * track.ds, 0);
+        const w = track.toWorld(i * track.ds, side * (p.rail + 0.3));
+        ribs.push({ x: w.x, y: w.y, z: w.z, heading: w.heading });
+      }
+      instanced(group, new THREE.BoxGeometry(0.42, 3.5, 0.3).translate(0, 2.4, 0), lit({ color: '#77756e', roughness: 0.95 }), ribs,
+        (o, item) => { o.rotation.order = 'YXZ'; o.rotation.y = item.heading; o.rotation.z = side * -0.13; }, field, { height: 1.5 });
+    }
+    if (zone.type === 'shed') {
+      const { from, to } = sectionRange(zone);
+      group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, -1, [[0.02, -0.4], [0.02, 5.1]], { from, to, step: 2 })), concrete));
+      const roof = extrudeAlong(track, -1, [[0.4, 5.75], [0.02, 5.1], [-13.6, 5.1], [-13.9, 5.1], [-13.9, 5.75], [0.4, 5.75]], { from, to, step: 2 });
+      group.add(new THREE.Mesh(field.bakeGeometry(roof), concrete));
+      const pillars = [];
+      for (let i = from + 1; i < to; i += 4) {
+        const p = track.toWorld(i * track.ds, 0);
+        const w = track.toWorld(i * track.ds, p.rail + 0.4);
+        pillars.push({ x: w.x, y: w.y, z: w.z, heading: w.heading });
+      }
+      instanced(group, new THREE.BoxGeometry(0.5, 5.4, 0.55).translate(0, 2.5, 0), lit({ color: '#74736c', roughness: 0.95 }), pillars,
+        (o, item) => { o.rotation.y = item.heading; }, field, { height: 2 });
+      const tubes = instanced(group, new THREE.BoxGeometry(0.16, 0.07, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(SHED).multiplyScalar(5) }), plan.shedLamps,
+        (o, item) => { o.position.y += 4.95; o.rotation.y = item.heading; });
+      if (tubes) lampSwitches.push(tubes);
+    }
+    if (zone.type === 'poles') {
+      const { from, to } = sectionRange(zone);
+      const side = sideSign(zone.side);
+      const items = [];
+      for (let i = from; i < to; i += Math.round(34 / track.ds)) {
+        const p = track.toWorld(i * track.ds, 0);
+        const w = track.toWorld(i * track.ds, side * (p.rail + 2.6));
+        items.push({ ...w });
+      }
+      const utility = flat([
+        new THREE.CylinderGeometry(0.13, 0.2, 10.5, 8).translate(0, 4.6, 0), boxAt(2.2, 0.1, 0.12, 0, 9.3, 0), boxAt(1.7, 0.1, 0.12, 0, 8.5, 0),
+        new THREE.CylinderGeometry(0.27, 0.27, 0.9, 10).translate(0.42, 7.4, 0),
+      ]);
+      instanced(group, utility, lit({ color: '#5d5a54' }), items, (o, item) => { o.rotation.y = item.heading; }, field, { height: 3 });
+      const wires = [];
+      for (let i = 0; i < items.length - 1; i++) {
+        for (const [lateral, h] of [[-1, 9.4], [0.1, 9.4], [1, 9.4], [-0.7, 8.6], [0.7, 8.6]]) {
+          const at = (q) => new THREE.Vector3(q.x + Math.cos(q.heading) * lateral, q.y + h, q.z - Math.sin(q.heading) * lateral);
+          const a = at(items[i]);
+          const b = at(items[i + 1]);
+          for (let k = 0; k < 8; k++) {
+            for (const u of [k / 8, (k + 1) / 8]) {
+              const v = a.clone().lerp(b, u);
+              wires.push(v.x, v.y - Math.sin(u * Math.PI) * 0.7, v.z);
+            }
+          }
+        }
+      }
+      const wire = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
+      group.add(new THREE.LineSegments(wire, new THREE.LineBasicMaterial({ color: '#0b0c0e' })));
+    }
+  }
+
+  const signs = plan.drivein ? buildDriveIn(group, track, plan.drivein, lit, field, lampSwitches) : null;
+  if (plan.torii) buildTorii(group, plan.torii, lit, field, lampSwitches);
+  const gantry = buildGantry(group, track, lit, field);
+  lights?.buildLamps(group, field);
+  const keepOut = track.zones.filter((z) => z.type === 'drivein' || z.type === 'torii').map((z) => track.toWorld(z.s0 + track.deltaS(z.s0, z.s1) / 2, sideSign(z.side) * 12));
+  scatterRocks(group, track, terrain, shared, field, keepOut, Math.round(trees / 14));
+  const nature = new Nature(group, track, terrain, shared, field, { trees, grass }, keepOut);
+
+  return {
+    group, gantry, signs,
+    setNight(amount) {
+      led.uniforms.uGain.value = lerp(0.8, 1, amount);
+      nature.setNight(amount);
+      for (const s of lampSwitches) {
+        if (s.set) s.set(amount);
+        else if (s.isInstancedMesh) s.material.color.copy(s.userData.base ??= s.material.color.clone()).multiplyScalar(lerp(0.12, 1, amount));
+        else s.material.color.setScalar(lerp(s.day, s.night, amount));
+      }
+    },
+  };
+}
+
+function buildTorii(group, at, lit, field, switches) {
+  const root = new THREE.Group();
+  root.position.set(at.x, at.y - 0.1, at.z);
+  root.rotation.y = at.heading + Math.PI / 2;
+  const red = flat([
+    new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(-2.1, 2.6, 0), new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(2.1, 2.6, 0),
+    boxAt(5.6, 0.32, 0.3, 0, 4.1, 0), boxAt(0.3, 0.7, 0.2, 0, 4.6, 0),
+  ]);
+  const beam = new THREE.BoxGeometry(6.9, 0.42, 0.5, 12, 1, 1).translate(0, 5.25, 0);
+  for (let i = 0; i < beam.attributes.position.count; i++) {
+    const x = beam.attributes.position.getX(i);
+    beam.attributes.position.setY(i, beam.attributes.position.getY(i) + (x / 3.45) ** 2 * 0.34);
+  }
+  const bake = (g) => {
+    root.updateMatrixWorld(true);
+    const world = g.clone().applyMatrix4(root.matrixWorld);
+    world.computeVertexNormals();
+    field.bakeGeometry(world);
+    return g.setAttribute('aLight', world.attributes.aLight);
+  };
+  red.computeVertexNormals();
+  root.add(new THREE.Mesh(bake(red), lit({ color: '#b3261a', roughness: 0.55 })));
+  root.add(new THREE.Mesh(bake(flat([beam])), lit({ color: '#8f1d14', roughness: 0.55 })));
+  const stone = flat([-3.6, 3.6].flatMap((x) => [boxAt(0.6, 0.3, 0.6, x, 0.15, 0.6), boxAt(0.22, 1, 0.22, x, 0.8, 0.6), boxAt(0.9, 0.16, 0.9, x, 1.86, 0.6)]));
+  root.add(new THREE.Mesh(bake(stone), lit({ color: '#6d6c66' })));
+  const lantern = new THREE.MeshBasicMaterial({ color: '#ffb066' });
+  lantern.color.multiplyScalar(3);
+  root.add(new THREE.Mesh(flat([-3.6, 3.6].map((x) => boxAt(0.42, 0.46, 0.42, x, 1.54, 0.6))), lantern));
+  group.add(root);
+  return switches;
+}
+
+function buildGantry(group, track, lit, field) {
+  const p = track.toWorld(track.startS + 1.4, 0);
+  const root = new THREE.Group();
+  root.position.set(p.x, p.y, p.z);
+  root.rotation.y = p.heading;
+  const span = p.rail + 0.9;
+  const frame = flat([
+    boxAt(0.3, 6.3, 0.3, -span, 3, 0), boxAt(0.3, 6.3, 0.3, span, 3, 0),
+    boxAt(span * 2 + 0.3, 0.16, 0.5, 0, 6.05, 0), boxAt(span * 2 + 0.3, 0.12, 0.5, 0, 4.95, 0),
+  ]);
+  root.updateMatrixWorld(true);
+  const world = frame.clone().applyMatrix4(root.matrixWorld);
+  world.computeVertexNormals();
+  field.bakeGeometry(world);
+  frame.setAttribute('aLight', world.attributes.aLight);
+  root.add(new THREE.Mesh(frame, lit({ color: '#30353a', metalness: 0.4 })));
+  const banner = signTexture(track.name.toUpperCase(), { width: 1024, height: 96, bg: '#0b0e11', fg: '#f3efe6', border: false });
+  const bannerMaterial = new THREE.MeshBasicMaterial({ map: banner });
+  bannerMaterial.color.setScalar(1.15);
+  for (const turn of [0, Math.PI]) {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(span * 1.96, 0.94), bannerMaterial);
+    face.position.set(0, 5.5, turn ? -0.26 : 0.26);
+    face.rotation.y = turn;
+    root.add(face);
+  }
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(span * 1.96, 0.24), new THREE.MeshBasicMaterial({ map: checkerTexture() }));
+  strip.position.set(0, 4.72, -0.05);
+  strip.rotation.y = Math.PI;
+  root.add(strip);
+  // Five start lights hang below the banner, facing the grid.
+  const lights = [];
+  for (let i = 0; i < 5; i++) {
+    const material = new THREE.MeshBasicMaterial({ color: '#160303' });
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24).rotateX(Math.PI / 2), material);
+    lamp.position.set((2 - i) * 0.62, 4.3, -0.3);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.14), new THREE.MeshStandardMaterial({ color: '#0a0b0c', roughness: 0.7 }));
+    hood.position.set(lamp.position.x, 4.3, -0.2);
+    root.add(hood, lamp);
+    lights.push(material);
+  }
+  group.add(root);
+  return {
+    setLights(count, go) {
+      lights.forEach((m, i) => {
+        if (go) m.color.setRGB(0.1, 3.4, 0.9);
+        else if (i < count) m.color.setRGB(5.5, 0.15, 0.08);
+        else m.color.setRGB(0.05, 0.01, 0.01);
+      });
+    },
+  };
+}
+
+/** Glowing arches used only in Checkpoint mode; repositioned as the player advances. */
+export class CheckpointArch {
+  constructor(track) {
+    this.track = track;
+    this.root = new THREE.Group();
+    this.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.1, 2.6) });
+    this.veil = new THREE.MeshBasicMaterial({ color: '#7fe3ff', transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    this.s = NaN;
+  }
+
+  moveTo(s) {
+    if (s === this.s) return;
+    this.s = s;
+    this.root.children.forEach((mesh) => mesh.geometry.dispose());
+    this.root.clear();
+    const p = this.track.toWorld(s, 0);
+    this.root.position.set(p.x, p.y, p.z);
+    this.root.rotation.y = p.heading;
+    const w = p.rail + 0.1;
+    this.root.add(new THREE.Mesh(flat([boxAt(0.14, 5.4, 0.14, -w, 2.7, 0), boxAt(0.14, 5.4, 0.14, w, 2.7, 0), boxAt(w * 2, 0.14, 0.14, 0, 5.4, 0)]), this.material));
+    this.root.add(new THREE.Mesh(new THREE.PlaneGeometry(w * 2, 5.4).translate(0, 2.7, 0), this.veil));
+  }
+}

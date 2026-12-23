@@ -1,0 +1,287 @@
+// Sky, sun, fog, distant ridges and the city in the valley, plus the time-of-day presets.
+
+import * as THREE from 'three';
+import { createRng, fbm2, lerp } from '../core/math.js';
+import { Panorama } from './panorama.js';
+
+export const TIMES = {
+  night: {
+    label: 'Night', top: '#04060c', horizon: '#141c2c', glow: '#3a2a26', glowPower: 0.5, sun: '#a9bfe8', sunPower: 0.8, sunDir: [-0.5, 0.42, -0.62], disc: 0,
+    ground: '#1c2229', ambient: 1.7, sky: '#647fba', fog: '#0a0f18', fogDensity: 0.0042, stars: 1, lamps: 1, exposure: 1.3, env: 0.6, rim: '#a4b8dc', rimPower: 0.42, paintGlow: 0.16, ridges: ['#0a0f18', '#0d1420', '#121b2a'], city: 1, headlights: 1, land: '#6f86bd', landPower: 0.34, mist: 0,
+  },
+  sunrise: {
+    label: 'Sunrise', top: '#3f74bd', horizon: '#ffd3a6', glow: '#ff9d5c', glowPower: 1.25, sun: '#ffc48c', sunPower: 3.1, sunDir: [0.84, 0.17, -0.38], disc: 2,
+    ground: '#6b5b48', ambient: 1.7, sky: '#b4c6ea', fog: '#e3bfa4', fogDensity: 0.0024, stars: 0.1, lamps: 0.3, exposure: 0.92, env: 0.95, rim: '#ffd2a6', rimPower: 0.3, paintGlow: 0.02, ridges: ['#64708f', '#928fae', '#cbaeb4'], city: 0.2, headlights: 0.4, land: '#ffd2ac', landPower: 1.9, mist: 0.22,
+  },
+  sunset: {
+    label: 'Sunset', top: '#26315c', horizon: '#ff9a5a', glow: '#ff5a2e', glowPower: 1.1, sun: '#ff9d5c', sunPower: 2.3, sunDir: [-0.86, 0.2, 0.3], disc: 2,
+    ground: '#3a2c28', ambient: 1.5, sky: '#a88fb4', fog: '#8a5a58', fogDensity: 0.0024, stars: 0.12, lamps: 0.75, exposure: 0.98, env: 0.85, rim: '#ffb184', rimPower: 0.25, paintGlow: 0.05, ridges: ['#3a2c40', '#573a4c', '#7d4c55'], city: 0.7, headlights: 0.7, land: '#ff9f86', landPower: 0.95, mist: 0.12,
+  },
+  day: {
+    label: 'Day', top: '#2f72c4', horizon: '#d3e2ea', glow: '#ffe2b4', glowPower: 0.5, sun: '#ffe6bd', sunPower: 3.9, sunDir: [0.62, 0.52, 0.42], disc: 2,
+    ground: '#5a5a48', ambient: 1.9, sky: '#b6cfe6', fog: '#b4cad8', fogDensity: 0.0016, stars: 0, lamps: 0, exposure: 0.86, env: 1, rim: '#ffffff', rimPower: 0, paintGlow: 0, ridges: ['#5d7a7c', '#7f9ba4', '#a3bac4'], city: 0, headlights: 0.15, land: '#fff2dc', landPower: 2.6, mist: 0,
+  },
+};
+
+const SKY_VERTEX = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
+const SKY_FRAGMENT = `
+  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime; varying vec3 vDir;
+  float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+  float fb(vec2 p){ return vn(p)*.5 + vn(p*2.1+3.)*.27 + vn(p*4.3+7.)*.15 + vn(p*8.7)*.08; }
+  // One layer of stars: a random few cells of a grid around the viewer hold a soft point with its own colour.
+  vec3 stars(vec3 d, float scale, float amount, float size, float seed){
+    vec3 p = d * scale, cell = floor(p); float r = h31(cell + seed); if (r > amount) return vec3(0.);
+    float tint = h31(cell + seed + 7.), point = smoothstep(size, size * .15, length(p - cell - .5));
+    float twinkle = .68 + .32 * sin(uTime * (1.5 + tint * 3.) + tint * 60.);
+    return mix(vec3(.62, .76, 1.), vec3(1., .86, .66), tint * tint) * point * twinkle * (.35 + 1.1 * h31(cell + seed + 13.));
+  }
+  // The Milky Way: a band of haze, broken by dark dust, where the small stars crowd together.
+  vec3 galaxy(vec3 d, out float band){
+    const vec3 pole = vec3(.42, .5, -.757); float off = dot(d, pole);
+    band = exp(-off * off * 22.); vec2 q = vec2(dot(d, vec3(.874, 0., .485)), dot(d, vec3(-.243, .866, .437))) * 4.;
+    float haze = fb(q * 1.6 + 4.), dust = smoothstep(.42, .68, fb(q * 2.7 + 11.)) * exp(-off * off * 90.);
+    return mix(vec3(.11, .15, .3), vec3(.3, .22, .24), haze) * band * haze * (1. - .75 * dust);
+  }
+  // Now and then one falls.
+  float meteor(vec3 d){
+    float turn = uTime / 7.; float id = floor(turn), f = fract(turn) * 9.; if (f > 1.4) return 0.;
+    vec3 from = normalize(vec3(h21(vec2(id, 1.)) * 2. - 1., .45 + .4 * h21(vec2(id, 2.)), h21(vec2(id, 3.)) * 2. - 1.));
+    vec3 way = normalize(vec3(h21(vec2(id, 4.)) - .5, -.35, h21(vec2(id, 5.)) - .5)) * .42;
+    vec3 a = from + way * max(f - .28, 0.), b = from + way * min(f, 1.); vec3 ab = b - a; float k = clamp(dot(d - a, ab) / max(dot(ab, ab), 1e-5), 0., 1.);
+    return smoothstep(.0035, .0006, length(d - a - ab * k)) * k * smoothstep(1.4, .9, f);
+  }
+  void main(){
+    vec3 d = normalize(vDir); float up = max(d.y, 0.);
+    vec3 c = mix(uHorizon, uTop, pow(max(up, .0001), .48));
+    float toSun = max(dot(d, uSunDir), 0.);
+    c += uGlow * uGlowPower * (pow(max(toSun, .0001), 5.) * .45 + .4 * exp(-up * 9.) * (.35 + .65 * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)), 0.), 2.)));
+    vec2 cp = d.xz / (d.y + .12); float cloud = smoothstep(.5 - uCloud * .32, .92 - uCloud * .3, fb(cp * 1.3 + uTime * .004)) * smoothstep(.02, .2, d.y);
+    if (uStars > .02) {
+      float band; vec3 haze = galaxy(d, band);
+      vec3 sky = haze + stars(d, 260., .012 + .03 * band, .42, 0.) * .8 + stars(d, 150., .006, .4, 31.) * 1.7 + stars(d, 62., .0035, .2, 57.) * 3.2 + vec3(.9, .95, 1.) * meteor(d) * 2.5;
+      c += sky * uStars * smoothstep(.0, .22, d.y) * (1. - cloud);
+    }
+    float disc = smoothstep(.99935, .9996, dot(d, uSunDir)) * step(.5, uDisc);
+    c += uSun * disc * (uDisc > 1.5 ? 9. : 1.7) * (1. - cloud * .8);
+    c = mix(c, mix(uHorizon, uSun * .6 + uHorizon * .5, .3) * (.55 + .5 * toSun), cloud * .62);
+    gl_FragColor = vec4(c, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+export class Environment {
+  constructor(scene, renderer, shared) {
+    this.scene = scene;
+    this.renderer = renderer;
+    this.shared = shared;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+
+    this.skyUniforms = {
+      uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Color() },
+      uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uGlowPower: { value: 0 }, uStars: { value: 1 }, uDisc: { value: 1 }, uCloud: { value: 0 }, uTime: shared.uTime,
+    };
+    const skyMaterial = new THREE.ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, uniforms: this.skyUniforms, side: THREE.BackSide, depthWrite: false });
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMaterial);
+    this.sky.frustumCulled = false;
+    this.sky.renderOrder = -10;
+    this.group.add(this.sky);
+
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#000000', 1);
+    this.sun = new THREE.DirectionalLight('#ffffff', 1);
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const cam = this.sun.shadow.camera;
+    cam.left = cam.bottom = -46;
+    cam.right = cam.top = 46;
+    cam.near = 1;
+    cam.far = 260;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.05;
+    scene.add(this.hemi, this.sun, this.sun.target);
+    scene.fog = new THREE.FogExp2('#000000', 0.004);
+    this.#buildDistance();
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+  }
+
+  #buildDistance() {
+    this.panorama = Panorama.create(this.skyUniforms);
+    if (this.panorama) this.group.add(this.panorama.group);
+    this.ridges = [];
+    if (!this.panorama) this.#buildSilhouettes();
+    this.#buildCity();
+  }
+
+  /** Plain mountains for when the photographs are missing. */
+  #buildSilhouettes() {
+    [[1500, 90, 210, 3], [2100, 150, 330, 17], [2800, 230, 470, 31]].forEach(([radius, low, high, seed], layer) => {
+      const segments = 220;
+      const position = [];
+      const color = [];
+      const index = [];
+      for (let i = 0; i <= segments; i++) {
+        const a = (i / segments) * Math.PI * 2;
+        const wrap = Math.min(i, segments - i) / segments;
+        const n = fbm2(Math.cos(a) * 5 + seed, Math.sin(a) * 5 + seed * 2, 5);
+        const y = lerp(low, high, Math.max(0, n * 1.7 - 0.45)) + Math.sin(wrap) * 0;
+        position.push(Math.cos(a) * radius, -170, Math.sin(a) * radius, Math.cos(a) * radius, y, Math.sin(a) * radius);
+        color.push(1.5, 1.5, 1.5, 1, 1, 1);
+        if (i < segments) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+      geometry.setIndex(index);
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+      mesh.renderOrder = -9 - layer * 0.1;
+      this.ridges.push(mesh);
+      this.group.add(mesh);
+    });
+    this.basin = new THREE.Mesh(new THREE.CircleGeometry(2900, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false }));
+    this.basin.position.y = -112;
+    this.group.add(this.basin);
+    this.ridges.push(this.basin);
+  }
+
+  /** City lights: districts of warm, white and a few coloured points on the valley floor. */
+  #buildCity() {
+    const rng = createRng(77);
+    const position = [];
+    const color = [];
+    const size = [];
+    const tones = ['#ffb266', '#ffb266', '#ffd9a8', '#fff3df', '#cfe6ff', '#ff6b5e', '#6fe0d2'].map((c) => new THREE.Color(c));
+    for (let district = 0; district < 26; district++) {
+      const a = rng() * Math.PI * 2;
+      const r = 720 + rng() ** 0.8 * 1500;
+      const cx = Math.cos(a) * r;
+      const cz = Math.sin(a) * r;
+      const grid = rng() * 1.57;
+      const spread = 90 + rng() * 210;
+      for (let i = 0; i < 130; i++) {
+        let u = (rng() + rng() - 1) * spread;
+        let v = (rng() + rng() - 1) * spread;
+        if (rng() < 0.7) { if (rng() < 0.5) u = Math.round(u / 34) * 34; else v = Math.round(v / 34) * 34; }
+        position.push(cx + u * Math.cos(grid) - v * Math.sin(grid), -108 + rng() ** 5 * 34, cz + u * Math.sin(grid) + v * Math.cos(grid));
+        const t = tones[Math.floor(rng() ** 1.4 * tones.length)];
+        const power = 0.5 + rng() * 1.3;
+        color.push(t.r * power, t.g * power, t.b * power);
+        size.push(1.1 + rng() ** 3 * 2.3);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
+    this.cityUniforms = { uGain: { value: 1 }, uTime: this.shared.uTime, uScale: { value: 1 } };
+    this.city = new THREE.Points(geometry, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.cityUniforms, vertexColors: true,
+      vertexShader: `attribute float aSize; uniform float uTime, uScale; varying vec3 vC; void main(){ float tw = .82 + .18 * sin(uTime * 3. + position.x); vC = color * tw; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale; }`,
+      fragmentShader: `uniform float uGain; varying vec3 vC; void main(){ float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vC * uGain * smoothstep(.5, .15, r), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    }));
+    this.city.frustumCulled = false;
+    this.group.add(this.city);
+  }
+
+  /** Small studio for car reflections: sky gradient plus soft lamp strips, matched to the time of day. */
+  #buildEnvMap(preset, wet) {
+    const scene = new THREE.Scene();
+    const geometry = new THREE.SphereGeometry(20, 32, 16);
+    const top = new THREE.Color(preset.top).multiplyScalar(2.2);
+    const horizon = new THREE.Color(preset.horizon).multiplyScalar(2.4);
+    const ground = new THREE.Color(preset.ground).multiplyScalar(wet ? 1.5 : 1.1);
+    const color = [];
+    const c = new THREE.Color();
+    for (let i = 0; i < geometry.attributes.position.count; i++) {
+      const y = geometry.attributes.position.getY(i) / 20;
+      if (y >= 0) c.lerpColors(horizon, top, Math.sqrt(y)); else c.lerpColors(horizon, ground, Math.min(1, -y * 5));
+      color.push(c.r, c.g, c.b);
+    }
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    const strip = (x, y, z, w, h, tint, power) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(power), side: THREE.DoubleSide }));
+      mesh.position.set(x, y, z);
+      mesh.lookAt(0, 0, 0);
+      scene.add(mesh);
+    };
+    if (preset.lamps > 0.3) {
+      strip(-9, 9, 3, 1.4, 14, '#ffb468', 9 * preset.lamps);
+      strip(9, 10, -2, 1.2, 14, '#dbe9ff', 8 * preset.lamps);
+      strip(0, 12, 9, 10, 1, '#ffe4c2', 5 * preset.lamps);
+      strip(-14, 1.5, -6, 6, 0.8, '#ff6b7f', 3 * preset.lamps);
+      strip(14, 1.5, 7, 6, 0.8, '#63e0d4', 3 * preset.lamps);
+    }
+    const [sx, sy, sz] = preset.sunDir;
+    strip(sx * 17, sy * 17, sz * 17, 3, 3, preset.sun, preset.sunPower * 9);
+    this.envTarget?.dispose();
+    this.envTarget = this.pmrem.fromScene(scene, 0.03);
+    this.scene.environment = this.envTarget.texture;
+    this.scene.environmentIntensity = preset.env;
+    scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  }
+
+  apply(timeId, weather, { shadows = false } = {}) {
+    const preset = TIMES[timeId];
+    const { rain, wet } = weather;
+    this.preset = preset;
+    const u = this.skyUniforms;
+    const grey = new THREE.Color(preset.horizon).lerp(new THREE.Color(preset.top), 0.5);
+    u.uTop.value.set(preset.top).lerp(grey, rain * 0.6);
+    u.uHorizon.value.set(preset.horizon).lerp(grey, rain * 0.45);
+    u.uGlow.value.set(preset.glow);
+    u.uGlowPower.value = preset.glowPower * (1 - rain * 0.6);
+    u.uSun.value.set(preset.sun);
+    u.uSunDir.value.set(...preset.sunDir).normalize();
+    u.uStars.value = preset.stars * (1 - rain);
+    u.uDisc.value = rain ? 0 : preset.disc;
+    u.uCloud.value = rain ? 1 : { night: 0.02, sunrise: 0.34, day: 0.2 }[timeId] ?? 0.42;
+
+    this.hemi.color.set(preset.sky);
+    this.hemi.groundColor.set(preset.ground);
+    this.hemi.intensity = preset.ambient * (1 - rain * 0.12);
+    this.sun.color.set(preset.sun);
+    this.sun.intensity = preset.sunPower * (1 - rain * 0.65);
+    this.sun.castShadow = shadows;
+    this.sunDir = u.uSunDir.value;
+
+    this.scene.fog.color.set(preset.fog).lerp(grey, rain * 0.35);
+    this.scene.fog.density = preset.fogDensity * (1 + rain * 0.75);
+    this.renderer.toneMappingExposure = preset.exposure;
+    this.panorama?.apply(preset, rain, this.scene.fog.color);
+    this.ridges.slice(0, 3).forEach((mesh, i) => mesh.material.color.set(preset.ridges[i]).lerp(this.scene.fog.color, rain * 0.6));
+    this.basin?.material.color.set(preset.fog).lerp(new THREE.Color(preset.ridges[0]), 0.6);
+    this.cityUniforms.uGain.value = preset.city * (1 - rain * 0.55);
+    this.city.visible = preset.city > 0;
+
+    this.shared.uSkyTop.value.copy(u.uTop.value);
+    this.shared.uSkyHorizon.value.copy(u.uHorizon.value);
+    this.shared.uWet.value = wet;
+    this.shared.uRain.value = rain;
+    this.shared.uLampGain.value = preset.lamps;
+    this.shared.uPaintGlow.value = preset.paintGlow;
+    this.#buildEnvMap(preset, wet > 0.5);
+  }
+
+  centerOn(track) {
+    const cx = (Math.min(...track.x) + Math.max(...track.x)) / 2;
+    const cz = (Math.min(...track.z) + Math.max(...track.z)) / 2;
+    for (const mesh of [...this.ridges, this.city]) { mesh.position.x = cx; mesh.position.z = cz; }
+  }
+
+  update(camera, focus) {
+    this.sky.position.copy(camera.position);
+    this.panorama?.update(camera);
+    if (this.sun.castShadow || this.sun.intensity > 0) {
+      // Snap the shadow frustum to whole texels so shadow edges do not crawl.
+      const texel = 92 / this.sun.shadow.mapSize.x;
+      const x = Math.round(focus.x / texel) * texel;
+      const z = Math.round(focus.z / texel) * texel;
+      this.sun.target.position.set(x, focus.y, z);
+      this.sun.position.set(x, focus.y, z).addScaledVector(this.sunDir, 120);
+    }
+  }
+}

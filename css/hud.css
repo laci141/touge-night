@@ -1,0 +1,138 @@
+/* In-race display. Panels keep to the four corners; the middle of the picture belongs to the road.
+   Two layouts: desktop, and body.touch for phones and tablets with buttons on the screen. */
+kbd { font: 600 14px/1 var(--text); color: var(--ink); background: rgba(255,255,255,.13); border-radius: 5px; padding: 2px 6px; }
+#hud { position: fixed; inset: 0; pointer-events: none; font-family: var(--num); font-variant-numeric: tabular-nums; }
+#hud > .glass { position: absolute; padding: 9px 12px; border-radius: 14px; }
+body[data-screen=paused] #hud, body[data-screen=results] #hud { opacity: 0; }
+
+/* The small minus in a panel corner. A folded panel keeps only its most important line. */
+.fold { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 8px; border-color: transparent; background: rgba(255,255,255,.09); font: 700 17px/1 var(--text); color: var(--dim); pointer-events: auto; touch-action: manipulation; z-index: 1; }
+.fold::after { content: ""; position: absolute; inset: -9px; }
+
+/* Top left: place, time, standings */
+#hud-status { left: 16px; top: 16px; width: 180px; }
+.big { display: flex; gap: 10px; align-items: baseline; font: italic 700 20px/1.1 var(--num); padding-right: 26px; }
+#hud-lap { margin-left: auto; }
+#hud-time { display: block; font: 600 32px/1.1 var(--num); }
+#hud-time.low { color: var(--accent); }
+#hud-delta { font: 600 18px/1.2 var(--num); color: var(--dim); }
+#hud-delta:empty { display: none; }
+#hud-delta.up { color: var(--accent); } #hud-delta.down { color: var(--green); }
+#hud-delta.hint { font: 500 14px/1.2 var(--num); }
+#hud-board { list-style: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.12); font-size: 14.5px; line-height: 1.38; font-weight: 500; }
+#hud-board:empty { display: none; }
+#hud-board li { display: grid; grid-template-columns: 16px 1fr auto; gap: 5px; color: var(--dim); }
+#hud-board li.me { color: var(--ink); font-weight: 700; }
+#hud-board i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: 6px; background: var(--c); border: 1px solid rgba(255,255,255,.35); }
+#hud-status.folded #hud-board, #hud-status.folded #hud-delta.hint { display: none; }
+
+/* Top right: sectors above the map */
+#hud-side { right: 16px; top: 16px; width: 184px; }
+#hud-sectors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-right: 24px; }
+#hud-sectors div { text-align: center; border-radius: 7px; padding: 3px 1px; background: rgba(255,255,255,.06); font-size: 15px; font-weight: 600; line-height: 1.15; }
+#hud-sectors small { display: block; font-size: 11.5px; font-weight: 500; color: var(--dim); }
+#hud-sectors .now { box-shadow: inset 0 -2px 0 var(--ink); }
+#hud-sectors .yellow { background: rgba(243,198,74,.2); color: var(--yellow); }
+#hud-sectors .green { background: rgba(67,224,139,.22); color: var(--green); }
+#hud-sectors .purple { background: rgba(189,147,255,.26); color: #d5bbff; }
+#hud-sectors .yellow small, #hud-sectors .green small, #hud-sectors .purple small { color: inherit; }
+#map { width: 100%; height: 146px; display: block; margin-top: 8px; }
+#hud-side.folded { width: 34px; height: 34px; padding: 0 !important; }
+#hud-side.folded #hud-sectors, #hud-side.folded #map { display: none; }
+
+/* Bottom right: rev counter and nitro */
+#hud-tacho { right: 16px; bottom: 16px; width: 165px; }
+#tacho { width: 141px; height: 122px; display: block; margin: auto; }
+#hud-boost { position: relative; height: 17px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; }
+#hud-boost i { position: absolute; inset: 0; background: linear-gradient(90deg, #2f9fd6, var(--ice)); transform-origin: 0 50%; transform: scaleX(0); }
+#hud-boost b { position: relative; display: block; font: 600 12.5px/17px var(--num); padding-left: 8px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+#hud-boost.full i { background: linear-gradient(90deg, var(--ice), #e2f7ff); }
+
+/* Short-lived notes stay along the top edge */
+#hud-lights { left: 50%; top: 16px; transform: translateX(-50%); display: flex; gap: 9px; padding: 9px 12px !important; transition: opacity .4s; }
+#hud-lights i { width: 28px; height: 28px; border-radius: 50%; background: #1a0b0a; border: 1px solid rgba(255,255,255,.12); }
+#hud-lights i.on { background: radial-gradient(circle at 40% 35%, #ff9c8d, #ff2a14 58%); box-shadow: 0 0 20px rgba(255,50,24,.75); }
+#hud-lights i.go { background: radial-gradient(circle at 40% 35%, #d6ffe6, #22d671 58%); box-shadow: 0 0 20px rgba(40,224,120,.7); }
+#hud-message { position: absolute; left: 210px; right: 214px; top: 66px; text-align: center; font: italic 800 34px/1.05 var(--num); text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.8); opacity: 0; transition: opacity .25s; }
+#hud-message.show { opacity: 1; }
+#hud-message small { display: block; font: 600 19px/1.25 var(--num); }
+#hud-message.purple { color: #d5bbff; } #hud-message.green { color: var(--green); } #hud-message.warn { color: var(--accent); }
+#hud-tip { left: 50%; top: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 430px); text-align: center; font: 600 18px/1.2 var(--num); padding: 7px 16px !important; border-color: rgba(127,220,255,.45); }
+/* While the start lights use that place, the other notes move down. */
+body[data-lights] #hud-tip { top: 72px; } body[data-lights] #hud-message { top: 116px; }
+#hud-drift { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font: italic 800 27px/1 var(--num); color: var(--ice); text-shadow: 0 2px 12px rgba(0,0,0,.85); opacity: 0; transition: opacity .2s; }
+#hud-drift.show { opacity: 1; }
+#hud-drift small { font: 600 17px var(--num); color: var(--ink); }
+#hud-fps { position: absolute; left: 20px; bottom: 2px; font: 500 12px/1 var(--num); color: var(--dim); text-shadow: 0 1px 2px #000; }
+#hud-keys { left: 16px; bottom: 18px; width: 268px; font: 500 13px/1.75 var(--text); color: var(--dim); transition: opacity .8s; }
+#hud-keys kbd { font-size: 12px; }
+#hud-keys.gone { opacity: 0; }
+
+/* Small desktop windows */
+@media (max-width: 760px), (max-height: 540px) {
+  #hud-status { left: 8px; top: 8px; width: 150px; } .big { font-size: 16px; } #hud-time { font-size: 24px; } #hud-board { font-size: 13px; }
+  #hud-side { right: 8px; top: 8px; width: 140px; } #map { height: 100px; } #hud-sectors div { font-size: 13px; } #hud-sectors small { display: none; }
+  #hud-side.folded { width: 34px; }
+  #hud-keys { display: none; }
+  #hud-lights { top: 8px; gap: 5px; padding: 6px 8px !important; } #hud-lights i { width: 18px; height: 18px; }
+  #hud-message { left: 160px; right: 150px; top: 46px; font-size: 22px; } #hud-message small { font-size: 14px; }
+  #hud-tip { top: 8px; font-size: 14px; max-width: calc(100% - 320px); }
+  body[data-lights] #hud-tip { top: 44px; } body[data-lights] #hud-message { top: 80px; }
+}
+
+/* Touch */
+#touch { display: none; }
+body.touch[data-screen=race] { touch-action: none; overscroll-behavior: none; }
+body.touch[data-screen=race] #touch { display: block; }
+#touch { position: absolute; inset: 0; -webkit-touch-callout: none; }
+#touch button { position: absolute; width: 58px; height: 48px; min-height: 0; padding: 0; border-radius: 13px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: 13.5px; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
+#touch button.held { background: rgba(244,240,231,.3); border-color: rgba(255,255,255,.5); }
+#touch [data-key=left] { left: 8px; bottom: 8px; } #touch [data-key=right] { left: 72px; bottom: 8px; }
+#touch [data-key=up] { right: 8px; bottom: 8px; } #touch [data-key=down] { right: 72px; bottom: 8px; }
+#touch [data-key=handbrake] { right: 8px; bottom: 62px; height: 42px; } #touch [data-key=nitro] { right: 72px; bottom: 62px; height: 42px; }
+#touch [data-key=reset], #touch [data-press] { height: 32px; font-size: 12px; background: rgba(12,16,20,.28); color: var(--dim); }
+#touch [data-key=reset] { left: 8px; bottom: 62px; } #touch [data-press=camera] { left: 72px; bottom: 62px; }
+#touch [data-press=pause] { right: 124px; top: 8px; width: 34px; height: 34px; }
+#touch [data-press=pause]::before { content: ""; display: block; width: 11px; height: 12px; margin: auto; border: solid var(--ink); border-width: 0 4px; }
+/* The nitro button fills up with the charge that is left. */
+#touch [data-key=nitro]::before { content: ""; position: absolute; inset: 0; background: rgba(63,170,222,.62); transform-origin: 50% 100%; transform: scaleY(var(--nitro, 0)); }
+#touch [data-key=nitro] span { position: relative; }
+#touch [data-key=nitro].empty { color: var(--dim); }
+
+body.touch #hud > .glass { padding: 6px 9px; border-radius: 12px; }
+body.touch #hud-status { left: 8px; top: 8px; width: 128px; }
+body.touch .big { font-size: 14px; gap: 6px; padding-right: 22px; }
+body.touch #hud-time { font-size: 19px; }
+body.touch #hud-delta { font-size: 13px; } body.touch #hud-delta.hint { font-size: 11.5px; }
+body.touch #hud-board { font-size: 12px; line-height: 1.32; margin-top: 4px; padding-top: 4px; }
+body.touch #hud-board li { grid-template-columns: 11px 1fr auto; gap: 3px; } body.touch #hud-board i { width: 7px; height: 7px; margin-right: 4px; }
+body.touch #hud-side { right: 8px; top: 8px; width: 110px; }
+body.touch #hud-side.folded { width: 34px; }
+body.touch #hud-sectors { gap: 2px; margin-right: 22px; } body.touch #hud-sectors div { font-size: 10.5px; padding: 3px 0; border-radius: 5px; } body.touch #hud-sectors small { display: none; }
+body.touch #map { height: 76px; margin-top: 5px; }
+body.touch #hud-side.folded ~ #touch [data-press=pause] { right: 48px; }
+body.touch #hud-tacho { right: auto; left: 50%; bottom: 8px; transform: translateX(-50%); width: 96px; padding: 4px 8px !important; }
+body.touch #tacho { width: 80px; height: 40px; }
+body.touch #hud-boost, body.touch #hud-keys { display: none; }
+body.touch #hud-lights { top: 8px; gap: 4px; padding: 6px 7px !important; } body.touch #hud-lights i { width: 14px; height: 14px; }
+body.touch #hud-message { left: 142px; right: 164px; top: 40px; font-size: 18px; } body.touch #hud-message small { font-size: 12.5px; }
+body.touch #hud-tip { top: auto; bottom: 114px; max-width: calc(100% - 16px); font-size: 14px; padding: 5px 11px !important; }
+body.touch #hud-drift { bottom: 116px; font-size: 18px; } body.touch #hud-drift small { font-size: 13px; }
+body.touch #hud-fps { left: 50%; bottom: 58px; transform: translateX(-50%); font-size: 10.5px; white-space: nowrap; }
+@media (max-width: 560px) {
+  /* Too narrow for notes between the panels: they go right under them, in one line. */
+  body.touch #hud-lights { top: 150px; } body.touch #hud-message { left: 8px; right: 8px; top: 136px; font-size: 19px; }
+  body.touch[data-lights] #hud-message { top: 184px; }
+}
+@media (max-height: 460px) {
+  /* Sideways there is room between the panels, and none above the buttons. */
+  body.touch #hud-tip { top: 8px; bottom: auto; max-width: calc(100% - 330px); }
+  body.touch[data-lights] #hud-tip { top: 42px; } body.touch #hud-message { top: 44px; } body.touch[data-lights] #hud-message { top: 76px; }
+}
+@media (min-width: 761px) and (min-height: 600px) {
+  body.touch #touch button { width: 76px; height: 60px; font-size: 15px; }
+  body.touch #touch [data-key=right] { left: 90px; } body.touch #touch [data-key=down] { right: 90px; }
+  body.touch #touch [data-key=handbrake] { bottom: 74px; height: 52px; } body.touch #touch [data-key=nitro] { right: 90px; bottom: 74px; height: 52px; }
+  body.touch #touch [data-key=reset], body.touch #touch [data-press=camera] { bottom: 74px; height: 38px; } body.touch #touch [data-press=camera] { left: 90px; }
+  body.touch #touch [data-press=pause] { width: 40px; height: 40px; font-size: 13px; }
+}

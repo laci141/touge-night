@@ -1,0 +1,440 @@
+// Composition root: owns the screen state machine and wires input → session → world, audio and HUD.
+
+import { AudioEngine } from './audio/audio.js';
+import { FixedLoop } from './core/loop.js';
+import { Input } from './core/input.js';
+import { load, save } from './core/storage.js';
+import { CARS, getCar } from './physics/carSpecs.js';
+import { decodeGhost, encodeGhost } from './race/ghost.js';
+import { Coach } from './race/coach.js';
+import { Records } from './race/records.js';
+import { DIFFICULTY, MODES, RaceSession, WEATHER } from './race/session.js';
+import { TIMES } from './render/environment.js';
+import { loadAssets } from './render/assets.js';
+import { CAMERA_LABELS } from './render/cameraRig.js';
+import { PLANTS } from './render/plants.js';
+import { QUALITY, World } from './render/world.js';
+import { Track } from './track/track.js';
+import { getTrackDef, TRACKS } from './track/trackData.js';
+import { Hud } from './ui/hud.js';
+import { Menu } from './ui/menu.js';
+
+const $ = (id) => document.getElementById(id);
+const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); });
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const DEFAULTS = {
+  mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
+  opponents: 4, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
+  assist: false, tips: true, fps: false, folded: {},
+};
+
+function loadSettings() {
+  const settings = { ...DEFAULTS, ...load('settings', {}) };
+  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, quality: QUALITY, camera: CAMERA_LABELS };
+  for (const [key, map] of Object.entries(allowed)) if (!Object.hasOwn(map, settings[key])) settings[key] = DEFAULTS[key];
+  if (!TRACKS.some((t) => t.id === settings.track)) settings.track = DEFAULTS.track;
+  if (!CARS.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
+  settings.colors = { ...settings.colors };
+  settings.folded = { ...settings.folded };
+  return settings;
+}
+
+/** Discrete GPUs start on High, everything else on Medium, software drawing on Low. */
+function inspectGpu() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return { quality: 'low', software: true };
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return { quality: 'low', software: true };
+  return { quality: /nvidia|geforce|rtx|radeon (rx|pro)|apple m\d/i.test(name) ? 'high' : 'medium', software: false };
+}
+
+class Game {
+  constructor() {
+    this.settings = loadSettings();
+    const gpu = inspectGpu();
+    this.settings.quality ??= gpu.quality;
+    $('quality-note').hidden = !gpu.software;
+    this.records = new Records();
+    this.tracks = new Map();
+    this.screen = 'loading';
+    this.audio = new AudioEngine();
+    this.input = new Input();
+    this.session = null;
+    this.frameTimes = [];
+  }
+
+  getTrack = (id) => {
+    if (!this.tracks.has(id)) this.tracks.set(id, new Track(getTrackDef(id)));
+    return this.tracks.get(id);
+  };
+
+  async boot() {
+    const progress = async (text, percent) => {
+      $('load-status').textContent = text;
+      $('load-bar').style.width = `${percent}%`;
+      await nextFrame();
+    };
+    const assets = loadAssets(PLANTS); // downloads while the circuits are computed
+    await progress('Surveying the circuits', 25);
+    for (const def of TRACKS) this.getTrack(def.id);
+    await progress('Unloading the cars', 40);
+    await assets;
+    await Promise.race([document.fonts?.load('700 20px "Barlow Condensed"') ?? null, new Promise((r) => { setTimeout(r, 1500); })]).catch(() => {});
+    await progress('Planting the forest', 55);
+    document.body.dataset.quality = this.settings.quality;
+    this.world = new World($('view'), this.settings.quality);
+    this.world.rig.mode = this.settings.camera;
+    this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
+    this.world.setTrack(this.getTrack(this.settings.track));
+    this.hud = new Hud();
+    this.menu = new Menu(this.settings, this.getTrack, this.records, {
+      change: (key) => this.onSetting(key),
+      start: () => this.startRace(), resume: () => this.resume(), restart: () => this.startRace(), quit: () => this.showMenu(),
+      finish: () => { this.session.finishTrial(); this.resume(); },
+      exportGhost: () => {
+        const ghost = this.records.loadGhost(this.settings.track, this.settings.weather);
+        return ghost && encodeGhost(ghost);
+      },
+      importGhost: (code) => this.importGhost(code),
+    });
+    this.#bindInput();
+    this.#watchSize();
+    await progress('Warming up the engine', 80);
+    this.#showCar();
+    await this.world.warmUp();
+    this.world.render(1, 0, { showroomShift: { x: 0, y: 0.1 } });
+    this.showMenu();
+    this.loop = new FixedLoop({ step: (dt) => this.step(dt), render: (alpha, dt) => this.render(alpha, dt) });
+    this.loop.start();
+  }
+
+  #bindInput() {
+    const { input } = this;
+    input.on('pause', () => {
+      if (!$('ghosts').hidden) $('ghost-close').click();
+      else if (this.screen === 'race') this.pause();
+      else if (this.screen === 'paused') this.resume();
+    });
+    input.on('blur', () => { if (this.screen === 'race') this.pause(); });
+    input.on('camera', () => {
+      if (this.screen !== 'race') return;
+      this.settings.camera = this.world.rig.cycle();
+      this.menu.syncRadios();
+      this.saveSettings();
+      this.hud.camera(this.settings.camera);
+    });
+    input.on('line', () => {
+      if (this.screen !== 'race') return;
+      this.settings.line = !this.settings.line;
+      this.menu.syncRadios();
+      this.saveSettings();
+    });
+    input.on('mute', () => {
+      this.settings.muted = !this.settings.muted;
+      this.audio.setVolume(this.settings.volume / 100, this.settings.muted);
+      this.saveSettings();
+      if (this.screen === 'race') this.hud.message(this.settings.muted ? 'Sound off' : 'Sound on', '', '', 0.9);
+    });
+    this.#bindTouch();
+    this.#bindFullscreen();
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.screen === 'race') this.pause(); });
+    // Safari only accepts the end of a touch as permission to play sound, and pauses it after a call.
+    for (const type of ['pointerdown', 'touchend', 'keydown']) addEventListener(type, () => { if (this.audio.context && this.audio.context.state !== 'running') this.audio.unlock(); }, { passive: true });
+  }
+
+  /** Buttons appear on phones at once, and on touch laptops after the first tap until a key is used. */
+  #bindTouch() {
+    const { classList } = document.body;
+    const coarse = matchMedia('(pointer: coarse)');
+    classList.toggle('touch', coarse.matches);
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') classList.add('touch'); }, { capture: true });
+    this.input.on('keyboard', () => { if (!coarse.matches) classList.remove('touch'); });
+    this.#bindButtons($('touch'));
+    this.#bindFolds();
+  }
+
+  /**
+   * Driving buttons. Each finger is followed on its own, so a thumb can slide from Left to Right, and a
+   * finger that lifts anywhere always releases its button. Nitro and Drift also hold the gas: on a phone
+   * the same thumb cannot press two buttons.
+   */
+  #bindButtons(pad) {
+    const fingers = new Map();
+    const hold = (button, active) => {
+      if (!button) return;
+      const { key } = button.dataset;
+      button.classList.toggle('held', active);
+      this.input.virtual(key, active);
+      if (key === 'handbrake' || key === 'nitro') this.input.virtual('up', active, key);
+    };
+    const move = (id, button) => {
+      const before = fingers.get(id);
+      if (before === button) return;
+      // Two fingers on one button count once: let go only when the last one leaves.
+      if (button) fingers.set(id, button); else fingers.delete(id);
+      const used = [...fingers.values()];
+      if (before && !used.includes(before)) hold(before, false);
+      if (button) hold(button, true);
+    };
+    const under = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#touch [data-key]') ?? null;
+    pad.addEventListener('pointerdown', (e) => {
+      const button = e.target.closest('[data-key]');
+      if (!button) return;
+      e.preventDefault();
+      // Without this a touch stays tied to the first button on some browsers.
+      if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+      move(e.pointerId, button);
+    });
+    addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) move(e.pointerId, under(e) ?? fingers.get(e.pointerId)); });
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => move(e.pointerId, null));
+    // Long presses must not open menus, select text or zoom (Safari, Samsung Internet, Firefox).
+    for (const type of ['touchstart', 'contextmenu', 'dblclick', 'gesturestart']) {
+      $('hud').addEventListener(type, (e) => { if (e.target.closest('[data-key]')) e.preventDefault(); }, { passive: false });
+    }
+    for (const button of pad.querySelectorAll('[data-press]')) button.addEventListener('click', () => this.input.press(button.dataset.press));
+    this.releaseButtons = () => { for (const id of [...fingers.keys()]) move(id, null); };
+  }
+
+  /** Minus folds a panel, plus opens it. Phones start with the standings folded, until the player decides. */
+  #bindFolds() {
+    const { folded } = this.settings;
+    const small = () => document.body.classList.contains('touch') && Math.min(innerWidth, innerHeight) < 600;
+    const show = () => {
+      for (const button of document.querySelectorAll('[data-fold]')) {
+        const id = button.dataset.fold;
+        const shut = folded[id] ?? (id === 'status' && small());
+        $(`hud-${id}`).classList.toggle('folded', shut);
+        button.textContent = shut ? '+' : '\u2013';
+        button.setAttribute('aria-label', `${shut ? 'Open' : 'Fold'} ${id === 'status' ? 'standings' : 'map and sectors'}`);
+      }
+    };
+    for (const button of document.querySelectorAll('[data-fold]')) {
+      button.addEventListener('click', () => {
+        folded[button.dataset.fold] = !$(`hud-${button.dataset.fold}`).classList.contains('folded');
+        button.blur(); // or Enter and Space, which drive, would fold it again
+        show();
+        this.saveSettings();
+      });
+    }
+    this.showFolds = show;
+    addEventListener('resize', show);
+    show();
+  }
+
+  #bindFullscreen() {
+    const buttons = document.querySelectorAll('[data-fullscreen]');
+    const toggle = () => Promise.resolve(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    for (const button of buttons) {
+      button.hidden = !document.fullscreenEnabled;
+      button.addEventListener('click', toggle);
+    }
+    this.input.on('fullscreen', () => { if (document.fullscreenEnabled) toggle(); });
+    document.addEventListener('fullscreenchange', () => {
+      for (const button of buttons) button.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+      // The browser keeps Esc for itself in full screen, so leaving it has to pause as Esc would.
+      if (!document.fullscreenElement && this.screen === 'race') this.pause();
+    });
+  }
+
+  #watchSize() {
+    const apply = () => {
+      const { clientWidth, clientHeight } = $('view');
+      if (clientWidth && clientHeight) this.world.resize(clientWidth, clientHeight);
+    };
+    this.applySize = apply;
+    new ResizeObserver(apply).observe($('view'));
+    apply();
+  }
+
+  setScreen(screen) {
+    this.screen = screen;
+    this.frameTimes = [];
+    this.settle = 1.5; // seconds after a change of screen that do not count as slow frames
+    document.body.dataset.screen = screen;
+    $('loading').hidden = true;
+    $('menu').hidden = screen !== 'menu';
+    $('hud').hidden = screen === 'menu';
+    $('pause').hidden = screen !== 'paused';
+    $('results').hidden = screen !== 'results';
+    this.input.enabled = screen === 'race';
+    if (screen !== 'race') { this.releaseButtons?.(); this.input.release(); } else this.showFolds?.();
+    this.audio.setActive(screen === 'race');
+  }
+
+  saveSettings() {
+    save('settings', this.settings);
+  }
+
+  onSetting(key) {
+    const { settings, world } = this;
+    this.saveSettings();
+    if (key === 'track') world.setTrack(this.getTrack(settings.track));
+    if (key === 'time' || key === 'weather') world.setConditions(settings.time, WEATHER[settings.weather]);
+    if (key === 'quality') {
+      document.body.dataset.quality = settings.quality;
+      world.renderScale = 1;
+      world.setQuality(settings.quality);
+      this.applySize();
+    }
+    if (key === 'camera') world.rig.mode = settings.camera;
+    if (key === 'volume') this.audio.setVolume(settings.volume / 100, settings.muted);
+    if (['track', 'car', 'color', 'finish'].includes(key)) this.#showCar();
+  }
+
+  #showCar() {
+    const { settings } = this;
+    const track = this.getTrack(settings.track);
+    const spec = getCar(settings.car);
+    // Parked by the drive-in on the hero circuit, near the line elsewhere.
+    const zone = track.zones.find((z) => z.type === 'drivein' || z.type === 'vending');
+    const s = zone ? zone.s0 + track.deltaS(zone.s0, zone.s1) / 2 : track.startS;
+    const p = track.toWorld(s, -1.6);
+    this.world.setShowcase(spec, settings.colors[spec.id] ?? spec.body.colors[0], settings.finish, {
+      x: p.x, y: p.y, z: p.z, yaw: p.heading + 0.12, pitch: Math.atan(p.slope), roll: p.bank, bodyRoll: 0, bodyPitch: 0, wheelSpin: 0.4, steerAngle: 0.3,
+    });
+  }
+
+  showMenu() {
+    this.session = null;
+    this.setScreen('menu');
+    this.menu.refresh();
+    this.#showCar();
+    $('start').focus({ preventScroll: true });
+  }
+
+  importGhost(code) {
+    const ghost = decodeGhost(code, TRACKS);
+    const { settings } = this;
+    this.records.saveGhost(ghost, true);
+    Object.assign(settings, { track: ghost.trackId, weather: ghost.weather, mode: 'trial', ghost: true });
+    this.imported = ghost;
+    this.onSetting('track');
+    this.onSetting('weather');
+    return ghost;
+  }
+
+  startRace() {
+    const { settings } = this;
+    this.audio.unlock();
+    const track = this.getTrack(settings.track);
+    this.world.setTrack(track);
+    const spec = getCar(settings.car);
+    let ghost = settings.mode === 'trial' ? this.records.loadGhost(settings.track, settings.weather) : null;
+    // Storage can be unavailable; an imported ghost still works for this visit.
+    if (!ghost && settings.mode === 'trial' && this.imported?.trackId === settings.track && this.imported.weather === settings.weather) ghost = this.imported;
+    this.session = new RaceSession({
+      track, mode: settings.mode, carId: spec.id, color: settings.colors[spec.id], finish: settings.finish, weather: settings.weather,
+      difficulty: settings.difficulty, opponents: settings.opponents, ghost, records: this.records, seed: (Date.now() & 0xffff) + 1,
+      assist: settings.assist,
+    });
+    this.world.setSession(this.session);
+    this.hud.start(this.session, this.records);
+    this.lastClock = Infinity;
+    this.coach = settings.tips ? new Coach(this.session, { touch: document.body.classList.contains('touch') }) : null;
+    this.hud.guided = !!this.coach;
+    this.setScreen('race');
+    document.activeElement?.blur?.();
+  }
+
+  pause() {
+    this.setScreen('paused');
+    $('finish').hidden = !(this.session.mode === 'trial' && this.session.lapLog.length);
+    $('resume').focus();
+  }
+
+  resume() {
+    this.setScreen('race');
+    document.activeElement?.blur?.();
+  }
+
+  step(dt) {
+    if (this.session && (this.screen === 'race' || this.screen === 'results')) this.session.step(dt, this.input.keys);
+  }
+
+  render(alpha, dt) {
+    const { session, settings, world, screen } = this;
+    const running = screen === 'race' || screen === 'results';
+    if (session) for (const event of session.drainEvents()) this.#onEvent(event);
+    world.render(running ? alpha : 1, dt, {
+      showLine: settings.line, showGhost: settings.ghost, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
+      showroomShift: innerWidth > 1180 ? { x: 0, y: 0.1 } : { x: 0, y: 0.26 },
+    });
+    if (session && running) {
+      this.hud.update(dt, { ghostOn: settings.ghost });
+      this.#updateCoach(dt);
+      this.audio.update(session, WEATHER[session.weather].rain, WEATHER[session.weather].wet);
+      if (session.mode === 'checkpoint' && session.phase === 'racing') {
+        const second = Math.ceil(session.clock);
+        if (second <= 5 && second < this.lastClock) this.audio.cue('low');
+        this.lastClock = second;
+      }
+    }
+    if (settings.fps && session) this.hud.countFrame(dt, world.renderScale);
+    $('hud-fps').hidden = !settings.fps;
+    this.#adaptResolution(dt);
+  }
+
+  /** Tips switch themselves off after one full lap; the garage can turn them back on. */
+  #updateCoach(dt) {
+    if (!this.coach) return;
+    this.coach.touch = document.body.classList.contains('touch');
+    this.hud.tip(this.coach.update(dt));
+    if (!this.coach.done) return;
+    this.coach = null;
+    this.settings.tips = false;
+    this.menu.syncRadios();
+    this.saveSettings();
+  }
+
+  #onEvent(event) {
+    const { audio, hud, world } = this;
+    hud.handle(event);
+    switch (event.type) {
+      case 'light': audio.cue('light'); break;
+      case 'go': audio.cue('go'); break;
+      case 'gate': audio.cue('gate'); break;
+      case 'sector': if (event.color !== 'yellow') audio.cue(event.color); break;
+      case 'impact': {
+        audio.impact(event.strength);
+        this.coach?.hit(event.strength);
+        world.rig.kick(event.strength);
+        world.effects.impact(this.session.player.car, event.strength, event.side || 1);
+        break;
+      }
+      case 'finish':
+        audio.cue(event.outcome === 'eliminated' ? 'out' : 'purple');
+        this.setScreen('results');
+        this.audio.setActive(true);
+        this.menu.results(this.session, event.results);
+        // Enter is also nitro: focus late, so a tap at the finish line does not restart the race.
+        setTimeout(() => { if (this.screen === 'results' && document.activeElement === document.body) $('again').focus(); }, 1200);
+        break;
+      default:
+    }
+  }
+
+  /** Lowers the internal resolution when the GPU cannot hold ~55 fps. Never raises it mid-race. */
+  #adaptResolution(dt) {
+    if (document.hidden || dt <= 0) return;
+    if (this.settle > 0) { this.settle -= dt; return; }
+    this.frameTimes.push(dt);
+    if (this.frameTimes.length < 90) return;
+    const sorted = this.frameTimes.sort((a, b) => a - b);
+    const median = sorted[45];
+    this.frameTimes = [];
+    if (median > 1 / 52 && this.world.renderScale > 0.55) {
+      this.world.renderScale = Math.max(0.55, this.world.renderScale * (median > 1 / 35 ? 0.78 : 0.88));
+      this.applySize();
+    }
+  }
+}
+
+const game = new Game();
+globalThis.tougeNight = game; // handy in the console and used by the browser smoke test
+game.boot().catch((error) => {
+  console.error(error);
+  $('load-status').textContent = 'WebGL 2 could not start. Turn on hardware acceleration in Chrome settings, then reload.';
+});

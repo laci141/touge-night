@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Touge Night</title>
+<meta name="claude:search" content="A playable 3D racing game set on a Japanese mountain pass at night. The player drives a 1990s-style drift coupe, a mid-engine GT or a hypercar with the keyboard through wet hairpins, drifts to refill nitro, and races a ghost, AI rivals or a checkpoint clock. Dark, wet asphalt with lamp and tail-light reflections, light beams, rock faces, cedars, bamboo and red maples, and frosted-glass panels. Also known as a touge, drift or arcade driving game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://claude.ai/artifact/Sectj6z3HhCeTLnmx85Z3B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/hud.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<!-- Every module at once, so the browser does not discover them one level at a time. -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="src/ai/aiDriver.js">
+<link rel="modulepreload" href="src/audio/audio.js">
+<link rel="modulepreload" href="src/core/input.js">
+<link rel="modulepreload" href="src/core/loop.js">
+<link rel="modulepreload" href="src/core/math.js">
+<link rel="modulepreload" href="src/core/storage.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/physics/carSpecs.js">
+<link rel="modulepreload" href="src/physics/collision.js">
+<link rel="modulepreload" href="src/physics/keyboardDriver.js">
+<link rel="modulepreload" href="src/physics/vehicle.js">
+<link rel="modulepreload" href="src/race/coach.js">
+<link rel="modulepreload" href="src/race/ghost.js">
+<link rel="modulepreload" href="src/race/records.js">
+<link rel="modulepreload" href="src/race/session.js">
+<link rel="modulepreload" href="src/render/assets.js">
+<link rel="modulepreload" href="src/render/cameraRig.js">
+<link rel="modulepreload" href="src/render/carBody.js">
+<link rel="modulepreload" href="src/render/carMesh.js">
+<link rel="modulepreload" href="src/render/carSheets.js">
+<link rel="modulepreload" href="src/render/effects.js">
+<link rel="modulepreload" href="src/render/environment.js">
+<link rel="modulepreload" href="src/render/panorama.js">
+<link rel="modulepreload" href="src/render/driveIn.js">
+<link rel="modulepreload" href="src/render/glsl.js">
+<link rel="modulepreload" href="src/render/grade.js">
+<link rel="modulepreload" href="src/render/ground.js">
+<link rel="modulepreload" href="src/render/lightEffects.js">
+<link rel="modulepreload" href="src/render/lighting.js">
+<link rel="modulepreload" href="src/render/nature.js">
+<link rel="modulepreload" href="src/render/photoCar.js">
+<link rel="modulepreload" href="src/render/pipeline.js">
+<link rel="modulepreload" href="src/render/plants.js">
+<link rel="modulepreload" href="src/render/props.js">
+<link rel="modulepreload" href="src/render/rocks.js">
+<link rel="modulepreload" href="src/render/terrain.js">
+<link rel="modulepreload" href="src/render/textures.js">
+<link rel="modulepreload" href="src/render/trackMesh.js">
+<link rel="modulepreload" href="src/render/world.js">
+<link rel="modulepreload" href="src/track/centerline.js">
+<link rel="modulepreload" href="src/track/racingLine.js">
+<link rel="modulepreload" href="src/track/track.js">
+<link rel="modulepreload" href="src/track/trackData.js">
+<link rel="modulepreload" href="src/ui/hud.js">
+<link rel="modulepreload" href="src/ui/menu.js">
+</head>
+<body data-screen="loading">
+<canvas id="view" aria-label="3D race view"></canvas>
+
+<section id="loading">
+  <div class="glass">
+    <h1>Touge Night</h1>
+    <p id="load-status" role="status">Loading the 3D engine</p>
+    <div class="meter"><i id="load-bar"></i></div>
+  </div>
+</section>
+
+<main id="menu" hidden>
+  <section class="glass" id="panel-mode" aria-label="Race setup">
+    <h1>Touge Night</h1>
+    <fieldset class="rows" id="opt-mode"><legend>Mode</legend></fieldset>
+    <div id="mode-extra">
+      <fieldset class="segments" id="opt-difficulty"><legend>Pace</legend></fieldset>
+      <fieldset class="segments" id="opt-opponents"><legend>Rivals</legend></fieldset>
+    </div>
+    <dl id="best"></dl>
+    <div class="launch">
+      <button type="button" class="primary" id="start">Start driving</button>
+      <div class="links">
+        <button type="button" class="quiet" id="ghost-open">Ghost codes</button>
+        <button type="button" class="quiet" data-fullscreen>Full screen</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="glass" id="panel-world" aria-label="Circuit and conditions">
+    <fieldset class="tracks" id="opt-track"><legend>Circuit</legend></fieldset>
+    <fieldset class="segments" id="opt-time"><legend>Time of day</legend></fieldset>
+    <fieldset class="segments" id="opt-weather"><legend>Road</legend></fieldset>
+    <fieldset class="segments" id="opt-camera"><legend>Camera</legend></fieldset>
+    <fieldset class="segments" id="opt-quality"><legend>Graphics</legend></fieldset>
+    <p id="quality-note" hidden>No graphics card in use. Turn on hardware acceleration in the browser for a smoother, better picture.</p>
+    <div class="toggles">
+      <label><input type="checkbox" id="opt-line"> <span>Racing line</span></label>
+      <label><input type="checkbox" id="opt-ghost"> <span>Ghost car</span></label>
+      <label><input type="checkbox" id="opt-assist"> <span>Brake assist</span></label>
+      <label><input type="checkbox" id="opt-tips"> <span>Driving tips</span></label>
+      <label><input type="checkbox" id="opt-fps"> <span>Show FPS</span></label>
+    </div>
+    <label class="slider">Volume <input type="range" id="opt-volume" min="0" max="100" step="5"></label>
+    <p class="credit">Hypercar and wheels based on <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Car Concept</a> by Eric Chadwick, DGG, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified.</p>
+  </section>
+
+  <section class="glass" id="panel-car" aria-label="Car">
+    <div class="car-pick">
+      <button type="button" class="step" id="car-prev" aria-label="Previous car"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div>
+        <h2 id="car-name"></h2>
+        <p id="car-type"></p>
+      </div>
+      <button type="button" class="step" id="car-next" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p id="car-blurb"></p>
+    <div id="car-stats"></div>
+    <div class="paint">
+      <fieldset class="swatches" id="opt-color"><legend>Colour</legend></fieldset>
+      <fieldset class="segments" id="opt-finish"><legend>Finish</legend></fieldset>
+    </div>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <section class="glass" id="hud-status">
+    <button type="button" class="fold" data-fold="status" tabindex="-1"></button>
+    <div class="big"><span id="hud-place"></span><span id="hud-lap"></span></div>
+    <output id="hud-time">0:00.000</output>
+    <div id="hud-delta"></div>
+    <ol id="hud-board"></ol>
+  </section>
+  <section class="glass" id="hud-side">
+    <button type="button" class="fold" data-fold="side" tabindex="-1"></button>
+    <div id="hud-sectors" aria-label="Sector times"></div>
+    <canvas id="map"></canvas>
+  </section>
+  <section class="glass" id="hud-tacho">
+    <canvas id="tacho"></canvas>
+    <div id="hud-boost" aria-label="Nitro"><i></i><b>Nitro</b></div>
+  </section>
+  <div id="hud-lights" class="glass"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="hud-message" role="status"></div>
+  <p id="hud-tip" class="glass" role="status" hidden></p>
+  <div id="hud-drift"></div>
+  <p id="hud-keys" class="glass"></p>
+  <output id="hud-fps" hidden></output>
+  <div id="touch">
+    <button type="button" data-key="left">Left</button><button type="button" data-key="right">Right</button>
+    <button type="button" data-key="handbrake">Drift</button><button type="button" data-key="nitro"><span>Nitro</span></button>
+    <button type="button" data-key="down">Brake</button><button type="button" data-key="up">Gas</button>
+    <button type="button" data-key="reset">Reset</button><button type="button" data-press="camera">Camera</button>
+    <button type="button" data-press="pause" aria-label="Pause"></button>
+  </div>
+</div>
+
+<section class="overlay" id="pause" hidden>
+  <div class="glass">
+    <h2>Paused</h2>
+    <button type="button" class="primary" id="resume">Resume</button>
+    <button type="button" id="finish" hidden>Finish and see results</button>
+    <button type="button" id="restart">Restart</button>
+    <button type="button" id="quit">Back to garage</button>
+    <button type="button" class="quiet" data-fullscreen>Full screen</button>
+    <dl id="key-list"></dl>
+  </div>
+</section>
+
+<section class="overlay" id="results" hidden>
+  <div class="glass">
+    <h2 id="result-title"></h2>
+    <p id="result-note"></p>
+    <div class="scroll"><table id="result-table"></table></div>
+    <div id="challenge" hidden>
+      <p id="challenge-text"></p>
+      <button type="button" id="challenge-copy">Copy challenge</button>
+    </div>
+    <figure id="trace" hidden><figcaption id="trace-label"></figcaption><canvas id="trace-canvas"></canvas></figure>
+    <div class="actions">
+      <button type="button" class="primary" id="again">Race again</button>
+      <button type="button" id="result-quit">Back to garage</button>
+    </div>
+  </div>
+</section>
+
+<section class="overlay" id="ghosts" hidden>
+  <div class="glass">
+    <h2>Ghost data</h2>
+    <label for="ghost-export">Your best ghost on this circuit</label>
+    <textarea id="ghost-export" rows="3" readonly></textarea>
+    <button type="button" id="ghost-copy">Copy ghost code</button>
+    <label for="ghost-import">Paste a ghost code to race against it</label>
+    <textarea id="ghost-import" rows="3" spellcheck="false" autocomplete="off"></textarea>
+    <p id="ghost-status" role="status"></p>
+    <div class="actions">
+      <button type="button" class="primary" id="ghost-load">Load ghost</button>
+      <button type="button" id="ghost-close">Close</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="src/main.js" onerror="document.getElementById('load-status').textContent='The game could not load. Check your connection and reload the page.'"></script>
+</body>
+</html>

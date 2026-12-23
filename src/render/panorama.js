@@ -1,0 +1,103 @@
+// The far view: photographs on rings around the camera. Mountains stand at the back, a valley with a town
+// lies in front of them, and a wooded ridge closes the view on one side. The rings travel with the camera,
+// so they behave like something many kilometres away. One set of pictures, taken under a grey sky, serves
+// every time of day: light, haze and the glow around the sun are added here.
+
+import * as THREE from 'three';
+import { smoothstep } from '../core/math.js';
+import { getTexture } from './assets.js';
+
+// eye     row of the picture that lies level with the viewer
+// turns   how often the picture repeats around the circle
+// haze    [at eye level, further down]
+const LAYERS = [
+  { file: 'range.webp', radius: 2700, turns: 4, eye: 122, offset: 0.1, haze: [0.42, 0.3] },
+  { file: 'valley.webp', radius: 2400, turns: 4, eye: 28, offset: 0.55, haze: [0.62, 0.16] },
+  { file: 'ridge.webp', radius: 2100, turns: 4, eye: 142, offset: 0.3, haze: [0.3, 0.2], partial: true },
+];
+
+const VERTEX = `varying vec2 vUv; varying vec3 vDir;
+  void main(){ vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+
+const FRAGMENT = `
+  uniform sampler2D uPhoto; uniform vec3 uLight, uAir, uHorizon, uGlow, uSunDir; uniform float uGlowPower, uRain, uMist; uniform vec2 uHaze;
+  varying vec2 vUv; varying vec3 vDir;
+  void main(){
+    vec4 photo = texture2D(uPhoto, vUv);
+    if (photo.a < .02) discard;
+    vec3 d = normalize(vDir);
+    float toSun = dot(normalize(d.xz), normalize(uSunDir.xz));
+    // Slopes across from the sun are lit from the front, those below it stand in their own shade.
+    vec3 land = photo.rgb * uLight * (.95 - .4 * toSun);
+    vec3 air = mix(uAir, uHorizon, .35) + uGlow * uGlowPower * .3 * pow(max(toSun, .0001), 4.);
+    float haze = mix(uHaze.y, uHaze.x, exp(min(d.y, 0.) * 11.));
+    haze = 1. - (1. - haze) * (1. - uMist);
+    gl_FragColor = vec4(mix(land, air, mix(haze, .88, uRain * .75)), photo.a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+/** How far the wooded ridge has sunk at an angle: 0 stands fully, 1 is out of sight. */
+const sunk = (a) => smoothstep(0.7, 2.5, Math.abs(((a - 2.2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI));
+
+function ring({ radius, turns, eye, offset, partial }, { width, height }) {
+  const metres = (Math.PI * 2 * radius) / (turns * width);
+  const columns = 192;
+  const position = [];
+  const uv = [];
+  const index = [];
+  for (let i = 0; i <= columns; i++) {
+    const a = (i / columns) * Math.PI * 2;
+    const drop = partial ? sunk(a) * radius * 0.62 : 0;
+    // The last row stretches the foot of the picture far down, below anything the terrain leaves open.
+    for (const [row, extra] of [[0, 0], [height, 0], [height, radius * 2]]) {
+      position.push(Math.cos(a) * radius, (eye - row) * metres - drop - extra, Math.sin(a) * radius);
+      uv.push((i / columns) * turns + offset, 1 - Math.min(row, height - 1) / height);
+    }
+    if (i < columns) for (const k of [0, 1]) { const q = i * 3 + k; index.push(q, q + 1, q + 3, q + 3, q + 1, q + 4); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  return g;
+}
+
+export class Panorama {
+  /** Returns null when a picture is missing; the environment then draws its plain silhouettes. */
+  static create(sky) {
+    return LAYERS.every(({ file }) => getTexture(file)) ? new Panorama(sky) : null;
+  }
+
+  constructor(sky) {
+    this.group = new THREE.Group();
+    this.shared = { uLight: { value: new THREE.Color() }, uRain: { value: 0 }, uMist: { value: 0 } };
+    this.layers = LAYERS.map((layer, i) => {
+      const photo = getTexture(layer.file);
+      const material = new THREE.ShaderMaterial({
+        vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+        uniforms: {
+          uPhoto: { value: photo }, uHaze: { value: new THREE.Vector2(...layer.haze) }, uAir: { value: new THREE.Color() }, ...this.shared,
+          uHorizon: sky.uHorizon, uGlow: sky.uGlow, uGlowPower: sky.uGlowPower, uSunDir: sky.uSunDir,
+        },
+      });
+      const mesh = new THREE.Mesh(ring(layer, photo.image), material);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = -9 + i; // back to front, before every other see-through thing
+      this.group.add(mesh);
+      return mesh;
+    });
+  }
+
+  apply(preset, rain, fog) {
+    this.shared.uLight.value.set(preset.land).multiplyScalar(preset.landPower * (1 - rain * 0.35));
+    this.shared.uRain.value = rain;
+    this.shared.uMist.value = preset.mist;
+    // Nearer layers sit in darker air.
+    this.layers.forEach((mesh, i) => mesh.material.uniforms.uAir.value.set(preset.ridges[[2, 1, 0][i]]).lerp(fog, rain * 0.6));
+  }
+
+  update(camera) {
+    this.group.position.copy(camera.position);
+  }
+}

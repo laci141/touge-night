@@ -1,0 +1,44 @@
+// Hillside surface: a tiled photo of the forest floor, broken up so the tiling never shows, and rock on
+// steep faces. Used by the terrain and by the bank beside the road.
+
+import * as THREE from 'three';
+import { getTexture } from './assets.js';
+import { NOISE_GLSL } from './glsl.js';
+import { withBakedLight } from './lighting.js';
+
+export function groundMaterial(shared) {
+  const photo = getTexture('ground.webp');
+  const cliff = getTexture('cliff.webp') ?? photo;
+  return withBakedLight(new THREE.MeshLambertMaterial({ color: '#ffffff' }), shared, photo ? function photoGround(shader) {
+    shader.uniforms.uGround = { value: photo };
+    shader.uniforms.uCliff = { value: cliff };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround; varying vec3 vGroundN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position; vGroundN = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${NOISE_GLSL}\nuniform sampler2D uGround, uCliff; varying vec3 vGround; varying vec3 vGroundN;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 g = vGround.xz;
+        float broad = vnoise(g * .035) * .6 + vnoise(g * .17) * .4;
+        vec3 a = texture2D(uGround, g / 3.6).rgb;
+        vec3 b = texture2D(uGround, mat2(.8, .6, -.6, .8) * g / 9.7 + .37).rgb;
+        vec3 floorColor = mix(a, b, smoothstep(.35, .65, vnoise(g * .31))) * (.62 + .75 * broad);
+        float steep = 1. - smoothstep(.7, .84, normalize(vGroundN).y + (broad - .5) * .12);
+        vec3 n = abs(normalize(vGroundN));
+        vec3 rock = (texture2D(uCliff, vec2(g.x, vGround.y) / 7.).rgb * n.z + texture2D(uCliff, vec2(g.y, vGround.y) / 7.).rgb * n.x + texture2D(uCliff, g / 7.).rgb * n.y) / (n.x + n.y + n.z);
+        // Far slopes carry more trees than the game can draw: they turn into mottled treetops.
+        float crowns = vnoise(g * .19) * .55 + vnoise(g * .47 + 5.) * .45;
+        vec3 woods = mix(vec3(.018, .03, .012), mix(vec3(.05, .07, .024), vec3(.13, .062, .022), smoothstep(.55, .75, vnoise(g * .06 + 9.))), crowns);
+        diffuseColor.rgb = mix(mix(floorColor, rock, steep), woods, smoothstep(38., 170., distance(vGround, cameraPosition)) * .85);`);
+  } : function plainGround(shader) {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround; varying vec3 vGroundN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position; vGroundN = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${NOISE_GLSL}\nvarying vec3 vGround; varying vec3 vGroundN;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float broad = vnoise(vGround.xz * .09) * .6 + vnoise(vGround.xz * .41) * .4;
+        float steep = 1. - smoothstep(.62, .86, normalize(vGroundN).y);
+        diffuseColor.rgb = mix(mix(vec3(.035, .055, .02), vec3(.07, .052, .026), smoothstep(.45, .7, broad)), vec3(.082, .078, .07), steep);`);
+  });
+}

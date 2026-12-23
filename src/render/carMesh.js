@@ -1,0 +1,252 @@
+// Puts a drivable car together: body, wheels, lights, flames, shadow. The coupe and the GT are built
+// from photographs (photoCar.js); the hypercar uses a simplified CC BY model (carBody.js).
+// Local axes: +Z forward, +Y up, +X left. Origin on the ground in the middle of the car.
+
+import * as THREE from 'three';
+import { getTexture } from './assets.js';
+import { carParts } from './carBody.js';
+import { photoPaint } from './photoCar.js';
+import { stripeTexture } from './textures.js';
+
+export function applyFinish(material, color, finish, { ownStripes = false } = {}) {
+  material.map?.dispose();
+  material.map = null;
+  const isLight = new THREE.Color(color).getHSL({}).l > 0.55;
+  if (finish === 'stripes' && !ownStripes) {
+    material.map = stripeTexture(color, isLight ? '#16181c' : '#f1efe9');
+    material.color.set('#ffffff');
+  } else {
+    material.color.set(color);
+  }
+  const matte = finish === 'matte';
+  material.metalness = matte ? 0.1 : finish === 'metallic' ? 0.62 : 0.25;
+  material.roughness = matte ? 0.62 : finish === 'metallic' ? 0.34 : 0.4;
+  material.clearcoat = matte ? 0 : 1;
+  material.clearcoatRoughness = 0.06;
+  material.envMapIntensity = matte ? 0.7 : 1.15;
+}
+
+/** Sky light catching the edges of the bodywork. Shared by all cars and set from the time of day. */
+export const RIM_LIGHT = { value: new THREE.Color(0, 0, 0) };
+
+/** Adds the rim light on top of whatever the material already does to its shader. */
+function withRimLight(material, name = '') {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.uRimLight = RIM_LIGHT;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimLight;')
+      .replace('#include <opaque_fragment>', `
+        float rimEdge = 1. - saturate(dot(normal, normalize(vViewPosition))); rimEdge *= rimEdge * rimEdge;
+        outgoingLight += uRimLight * rimEdge * smoothstep(-.35, .7, normal.y);
+        #include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => `rim${name}`;
+  return material;
+}
+
+const FLAME_SHADER = {
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform float uPower; uniform float uTime; varying vec2 vUv;
+    void main(){
+      float along = 1.0 - vUv.y;                 // 0 at the pipe, 1 at the tip
+      float flick = 0.82 + 0.18 * sin(uTime * 91.0 + along * 21.0) * sin(uTime * 53.0);
+      float body = smoothstep(1.0, 0.0, along / max(0.05, uPower * flick));
+      vec3 hot = mix(vec3(0.35, 0.62, 2.4), vec3(2.6, 1.0, 0.28), smoothstep(0.12, 0.7, along));
+      gl_FragColor = vec4(hot * body * (1.6 + 1.4 * (1.0 - along)), body);
+    }`,
+};
+
+const RIMS = { coupe: '#c9ccd0', gt: '#d5d8dc', hyper: '#8b9097' };
+
+export class CarModel {
+  constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false } = {}) {
+    this.spec = spec;
+    this.isGhost = ghost;
+    this.geometry = carParts(spec);
+    this.root = new THREE.Group();   // follows the road surface
+    this.sprung = new THREE.Group(); // adds body roll and pitch
+    this.root.add(this.sprung);
+    this.materials = [];
+    this.ownGeometry = [];
+    this.wheels = [];
+    // On Low the lacquer layer goes: it is the most expensive part of the paint.
+    this.simple = simple;
+    if (ghost) this.#buildGhost();
+    else this.#build(color ?? spec.body.colors[0], finish, shadowTexture);
+  }
+
+  #make(Type, options) {
+    if (this.simple && Type === THREE.MeshPhysicalMaterial) options = { ...options, clearcoat: 0 };
+    const material = new Type(options);
+    this.materials.push(material);
+    return material;
+  }
+
+  #add(geometry, material, parent = this.sprung, cast = true) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = cast && !this.isGhost;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  #buildGhost() {
+    const veil = this.#make(THREE.ShaderMaterial, {
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color('#8fdcff') }, uFade: { value: 1 } },
+      vertexShader: `varying vec3 vN; varying vec3 vV;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uFade; varying vec3 vN; varying vec3 vV;
+        void main(){ float rim = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.001, 1.0), 2.2); gl_FragColor = vec4(uColor * (0.05 + rim * 0.75), 1.0) * uFade; }`,
+    });
+    this.veil = veil;
+    this.tail = this.#make(THREE.MeshBasicMaterial, { color: '#ff5a4a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+    const { body, tail } = this.geometry;
+    for (const key of ['paint', 'trim', 'glass']) if (body[key]) this.#add(body[key], veil);
+    if (tail) this.#add(tail, this.tail);
+    this.#addWheels({ tyre: veil, rim: veil });
+  }
+
+  #build(color, finish, shadowTexture) {
+    const { spec, geometry: g } = this;
+    const make = (Type, options) => this.#make(Type, options);
+    this.brake = { value: 0 };
+    this.lamps = { value: 0 };
+    const map = getTexture(`car-${g.photo}.webp`);
+    const mask = getTexture(`car-${g.photo}-mask.webp`);
+    const photo = g.photo && map && mask;
+
+    const paint = make(THREE.MeshPhysicalMaterial, {});
+    applyFinish(paint, color, finish, { ownStripes: !!photo });
+    if (photo) {
+      const uniforms = photoPaint(paint, { id: g.photo, map, mask, width: spec.width, brake: this.brake, lamps: this.lamps });
+      uniforms.uStripe.value = finish === 'stripes' ? 1 : 0;
+    }
+    withRimLight(paint, photo ? '-photo' : '');
+    const trim = withRimLight(make(THREE.MeshPhysicalMaterial, { color: '#15171a', metalness: 0.4, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12 }));
+    const dark = withRimLight(make(THREE.MeshStandardMaterial, { color: '#121416', roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide }));
+    const metal = make(THREE.MeshStandardMaterial, { color: '#a9adb3', metalness: 1, roughness: 0.25, side: THREE.DoubleSide });
+    this.tail = make(THREE.MeshStandardMaterial, { color: '#2a0303', emissive: '#ff1a10', roughness: 0.3, side: THREE.DoubleSide });
+    this.head = make(THREE.MeshStandardMaterial, { color: '#20242a', emissive: '#e9f2ff', roughness: 0.2 });
+    const materials = {
+      paint, trim, dark,
+      interior: () => make(THREE.MeshStandardMaterial, { color: '#17181b', roughness: 0.85 }),
+      seats: () => make(THREE.MeshStandardMaterial, { color: '#6d1418', roughness: 0.75 }),
+      glass: () => make(THREE.MeshPhysicalMaterial, { color: '#0a0e13', roughness: 0.03, transparent: true, opacity: 0.62, clearcoat: 1, envMapIntensity: 1.7, side: THREE.DoubleSide, depthWrite: false }),
+      head: this.head,
+    };
+    for (const [key, geometry] of Object.entries(g.body)) {
+      const material = typeof materials[key] === 'function' ? materials[key]() : materials[key];
+      const mesh = this.#add(geometry, material, this.sprung, ['paint', 'trim', 'dark'].includes(key));
+      if (key === 'glass') mesh.renderOrder = 4;
+    }
+    // Bolt-on painted parts share the colour but not the photo or the stripes.
+    if (g.painted) {
+      const plain = withRimLight(make(THREE.MeshPhysicalMaterial, {}));
+      applyFinish(plain, color, finish === 'stripes' ? 'solid' : finish);
+      this.#add(g.painted, plain);
+    }
+    if (g.tail) this.#add(g.tail, this.tail, this.sprung, false);
+    if (g.pipes) this.#add(g.pipes, metal, this.sprung, false);
+    if (g.fittings) this.#add(g.fittings, dark);
+
+    this.disc = make(THREE.MeshStandardMaterial, { color: '#7a7f85', metalness: 0.9, roughness: 0.4, emissive: '#ff3a08', emissiveIntensity: 0 });
+    if (this.simple) for (const m of this.materials) if (m.clearcoat) m.clearcoat = 0;
+    this.#addWheels({
+      tyre: make(THREE.MeshStandardMaterial, { color: '#0b0b0c', roughness: 0.86 }),
+      rim: make(THREE.MeshStandardMaterial, { color: RIMS[spec.body.shape], metalness: 0.95, roughness: 0.24 }),
+      rimDark: make(THREE.MeshStandardMaterial, { color: '#1b1d20', metalness: 0.8, roughness: 0.35 }),
+      disc: this.disc,
+      caliper: make(THREE.MeshStandardMaterial, { color: '#c4212b', roughness: 0.4 }),
+    });
+    this.#addFlames();
+    if (shadowTexture) this.#addShadow(shadowTexture);
+  }
+
+  #addWheels(materials) {
+    const { wheel, wheelX, axleZ, radius } = this.geometry;
+    for (const [front, side] of [[1, 1], [1, -1], [0, 1], [0, -1]]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * wheelX[front], radius, axleZ[front]);
+      const spin = new THREE.Group();
+      const turning = new THREE.Group();
+      const fixed = new THREE.Group();
+      turning.rotation.y = fixed.rotation.y = side > 0 ? 0 : Math.PI;
+      spin.add(turning);
+      pivot.add(spin, fixed);
+      for (const [key, geometry] of Object.entries(wheel)) {
+        if (materials[key]) this.#add(geometry, materials[key], key === 'caliper' ? fixed : turning, key === 'tyre');
+      }
+      this.root.add(pivot);
+      this.wheels.push({ pivot, spin, front: !!front });
+    }
+  }
+
+  #addFlames() {
+    this.flameUniforms = { uPower: { value: 0 }, uTime: { value: 0 } };
+    const material = this.#make(THREE.ShaderMaterial, {
+      ...FLAME_SHADER, uniforms: this.flameUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const geometry = new THREE.ConeGeometry(0.075, 1.05, 12, 6, true).translate(0, 0.525, 0).rotateX(-Math.PI / 2);
+    this.ownGeometry.push(geometry);
+    this.flames = this.geometry.exhausts.map((p) => {
+      const mesh = this.#add(geometry, material, this.sprung, false);
+      mesh.position.copy(p);
+      mesh.visible = false;
+      return mesh;
+    });
+    this.flamePower = 0;
+  }
+
+  #addShadow(map) {
+    const { width, length } = this.spec;
+    const geometry = new THREE.PlaneGeometry(width * 1.5, length * 1.22).rotateX(-Math.PI / 2);
+    this.ownGeometry.push(geometry);
+    const material = this.#make(THREE.MeshBasicMaterial, { map, color: '#000', transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const blob = this.#add(geometry, material, this.root, false);
+    blob.position.y = 0.025;
+    blob.renderOrder = 1;
+  }
+
+  setPose(p) {
+    this.root.position.set(p.x, p.y, p.z);
+    this.root.rotation.set(-p.pitch, p.yaw, -p.roll, 'YXZ');
+    this.sprung.rotation.set(-p.bodyPitch, 0, p.bodyRoll);
+    for (const wheel of this.wheels) {
+      wheel.pivot.rotation.y = wheel.front ? p.steerAngle : 0;
+      wheel.spin.rotation.x = p.wheelSpin;
+    }
+  }
+
+  setLights({ brake = 0, nitro = false, lampsOn = true, heat = 0 }, dt, time) {
+    if (this.isGhost) {
+      this.tail.opacity = brake ? 0.9 : 0.35;
+      return;
+    }
+    const red = brake > 0.05 ? 9 : lampsOn ? 1.7 : 0.35;
+    const white = lampsOn ? 5 : 1.2;
+    this.tail.emissiveIntensity = red;
+    this.head.emissiveIntensity = white;
+    this.brake.value = red;
+    this.lamps.value = white * 0.8;
+    if (this.glare) this.glare.value = brake > 0.05 ? 1 : lampsOn ? 0.4 : 0;
+    if (this.beam) this.beam.visible = lampsOn;
+    this.disc.emissiveIntensity = heat * 1.6;
+    this.flamePower += ((nitro ? 1 : 0) - this.flamePower) * Math.min(1, dt * 14);
+    this.flameUniforms.uPower.value = this.flamePower;
+    this.flameUniforms.uTime.value = time;
+    for (const flame of this.flames) flame.visible = this.flamePower > 0.03;
+  }
+
+  /** Body geometry is cached per car type and shared; only per-instance resources are freed here. */
+  dispose() {
+    this.root.removeFromParent();
+    this.ownGeometry.forEach((geometry) => geometry.dispose());
+    for (const m of this.materials) {
+      if (m.map && m.map.isCanvasTexture) m.map.dispose();
+      m.dispose();
+    }
+  }
+}

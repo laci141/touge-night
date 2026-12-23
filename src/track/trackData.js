@@ -1,0 +1,146 @@
+// Authored circuits. Vertex format: [x, z, height, cornerRadius, { half, bank }?] in metres.
+// `half` is half the asphalt width, `bank` adds banking (radians) toward the inside of that corner.
+// Zone and start positions are fractional vertex indices (2.5 = halfway between vertices 2 and 3).
+
+export const TRACKS = [
+  {
+    id: 'kurokami',
+    name: 'Kurokami Pass',
+    tagline: 'Five stacked hairpins down a wet mountain at night',
+    hero: true,
+    half: 5.2,
+    railGap: 1.3,
+    transition: 4,
+    bankGain: 1.6,
+    bankMax: 0.06,
+    start: 0.42,
+    laps: 3,
+    scenery: 'touge',
+    vertices: [
+      [0, 300, 4, 30],            // 0  final corner, onto the start straight
+      [0, 66, 12, 70],            // 1  flat-out kink left
+      [-74, -26, 19, 48],         // 2  climb begins
+      [-58, -122, 26, 42],        // 3
+      [-150, -182, 34, 34],       // 4  tightening left-right
+      [-146, -278, 42, 36],       // 5
+      [-52, -318, 49, 42],        // 6
+      [26, -250, 55, 44],         // 7
+      [112, -284, 60, 60],        // 8
+      [204, -262, 64, 70],        // 9  rock shed
+      [288, -318, 69, 42],        // 10
+      [384, -300, 74, 17],        // 11 hairpin 1 in
+      [388, -262, 74, 17],        // 12 hairpin 1 out
+      [226, -246, 62, 17],        // 13 hairpin 2 in
+      [222, -207, 60, 17],        // 14 hairpin 2 out
+      [382, -212, 48, 17],        // 15 hairpin 3 in
+      [386, -171, 46, 17],        // 16 hairpin 3 out
+      [212, -158, 33, 17],        // 17 hairpin 4 in
+      [208, -118, 31, 17],        // 18 hairpin 4 out
+      [352, -107, 20, 18],        // 19 hairpin 5 in
+      [356, -71, 18, 18],         // 20 hairpin 5 out
+      [254, -34, 12, 48],         // 21 valley esses
+      [226, 62, 9, 46],           // 22
+      [292, 138, 7, 46],          // 23
+      [262, 236, 5, 42],          // 24
+      [166, 258, 4, 44],          // 25
+      [108, 190, 3, 32],          // 26
+      [58, 298, 3, 34],           // 27
+    ],
+    zones: [
+      { type: 'shed', from: 8.55, to: 9.75 },
+      { type: 'cliff', side: 'left', from: 4.6, to: 6.6 },
+      { type: 'cliff', side: 'right', from: 22.2, to: 23.25 },
+      { type: 'wall', side: 'right', from: 1.7, to: 2.7 },
+      { type: 'drivein', side: 'right', from: 0.5, to: 0.72 },
+      { type: 'torii', side: 'left', from: 21.45, to: 21.55 },
+      { type: 'vending', side: 'left', from: 12.4, to: 12.5 },
+      { type: 'vending', side: 'right', from: 23.45, to: 23.55 },
+      { type: 'poles', side: 'left', from: 24.4, to: 27.6 },
+      { type: 'poles', side: 'left', from: 0.12, to: 0.95 },
+    ],
+  },
+  {
+    id: 'nordwald',
+    name: 'Nordwald Ring',
+    tagline: 'Fast wooded sweepers and a banked carousel',
+    half: 5.6,
+    railGap: 1.8,
+    transition: 7,
+    bankGain: 5,
+    bankMax: 0.09,
+    start: 0.5,
+    laps: 2,
+    scenery: 'forest',
+    kerbs: true,
+    vertices: [
+      [0, 470, 20, 99],            // 0
+      [0, -45, 26, 165],           // 1
+      [123, -258, 36, 143],        // 2
+      [78, -482, 30, 132],         // 3
+      [213, -672, 16, 121],        // 4
+      [448, -717, 8, 132],         // 5  compression
+      [627, -605, 24, 77],         // 6
+      [784, -683, 34, 88],         // 7
+      [896, -582, 38, 38, { bank: 0.22 }], // 8 carousel in
+      [842, -493, 36, 38, { bank: 0.22 }], // 9 carousel out
+      [683, -470, 32, 121],        // 10
+      [560, -325, 40, 110],        // 11
+      [694, -146, 48, 121],        // 12
+      [627, 67, 40, 143],          // 13
+      [717, 291, 30, 121],         // 14
+      [605, 470, 20, 77],          // 15
+      [426, 403, 16, 88],          // 16
+      [280, 526, 17, 77],          // 17
+      [146, 448, 19, 51],          // 18
+      [74, 582, 20, 51],           // 19
+    ],
+    zones: [
+      { type: 'vending', side: 'right', from: 0.6, to: 0.7 },
+    ],
+  },
+  {
+    id: 'ardenne',
+    name: 'Ardenne GT',
+    tagline: 'Wide asphalt, a compression climb and one long straight',
+    half: 7,
+    railGap: 3,
+    transition: 7,
+    bankGain: 3,
+    bankMax: 0.06,
+    start: 0.55,
+    laps: 2,
+    scenery: 'forest',
+    kerbs: true,
+    vertices: [
+      [0, 0, 12, 50],              // 0  onto the pit straight
+      [0, -330, 14, 20],           // 1  tight right hairpin
+      [62, -316, 12, 24],          // 2
+      [92, 20, -10, 120],          // 3  downhill to the compression
+      [150, 150, -12, 75],         // 4  left
+      [130, 260, 8, 80],           // 5  right, climbing
+      [190, 400, 26, 160],         // 6
+      [260, 960, 38, 48],          // 7  end of the long straight
+      [330, 1000, 38, 46],         // 8
+      [352, 1110, 36, 52],         // 9
+      [470, 1140, 32, 60],         // 10
+      [545, 1010, 20, 62],         // 11 long right
+      [440, 850, 10, 120],         // 12
+      [500, 640, 0, 90],           // 13 double apex
+      [400, 480, -6, 95],          // 14
+      [440, 280, -8, 120],         // 15
+      [330, 40, -4, 160],          // 16 flat-out left
+      [250, -330, 6, 90],          // 17
+      [120, -470, 11, 70],         // 18
+      [-60, -440, 13, 50],         // 19
+      [-90, -250, 13, 60],         // 20
+      [-60, -110, 12, 30],         // 21 last chicane
+      [-92, -40, 12, 26],          // 22
+      [-70, 70, 12, 40],           // 23
+    ],
+    zones: [
+      { type: 'vending', side: 'left', from: 0.3, to: 0.4 },
+    ],
+  },
+];
+
+export const getTrackDef = (id) => TRACKS.find((t) => t.id === id) ?? TRACKS[0];

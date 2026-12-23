@@ -1,0 +1,10 @@
+# Credits
+
+| What | Source | Licence |
+| --- | --- | --- |
+| Vanta X1 body and the wheels of all cars (`assets/car-hyper.json`) | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group GmbH, after a public domain model by Unity Fan. Simplified, resized, logos removed, lights added. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Kaze R and Meridian GT photo sheets, all plants, boulder, cliff, forest floor, asphalt, concrete, drive-in, mountains and valley (the `.webp` files in `assets/`) | Generated with Google Gemini by the project owner, then cut out and calibrated with the scripts in `tools/assets/` | |
+| 3D engine | [Three.js](https://threejs.org) | MIT |
+| Barlow and Barlow Condensed | [Google Fonts](https://fonts.google.com/specimen/Barlow) | OFL 1.1 |
+
+The cars are fictional and carry no brand names or logos.

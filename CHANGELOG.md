@@ -1,0 +1,62 @@
+# Changelog
+
+## 2026-12-23
+
+### Added
+- Build script, automatic tests on GitHub and settings for Cloudflare Workers.
+- License: MIT for the code, a separate one for the pictures and the car model.
+- Original pictures in `raw/`.
+
+## 2026-12-22
+
+### Added
+- Three circuits: Kurokami Pass (night touge), Nordwald Ring and Ardenne GT.
+- Three cars with metallic, matte and striped finishes.
+- Keyboard driving with speed-sensitive steering, slip recovery, handbrake drift and nitro.
+- Time trial with ghost sharing, race against 3 to 5 rivals, and checkpoint mode.
+- Night, sunset and daylight, each with a dry, wet or rain surface.
+- Synthesised engine, tire, wind, rain and impact sounds.
+- Glass-panel garage, HUD, pause and results screens for desktop and mobile.
+- Tests for track geometry, physics and race rules.
+- Touch buttons for pause, camera and reset.
+- Guided first lap with short tips, and a brake assist for beginners.
+- Results screen for time trials, with a challenge line to copy.
+- Full screen button and F key, camera choice in the garage, FPS readout.
+- Photo-based Kaze R (1990s-style coupe) and Meridian GT (mid-engine), each built from a four-view picture sheet.
+- Detailed body for the Vanta X1 and detailed wheels for all cars.
+- Photographic cedars, red pines, maples, bamboo groves, bushes, azaleas, ferns, pampas grass and roadside grass.
+- Rock faces beside the road, boulders on the slopes, and a photographic forest floor.
+- Visible headlight beams, lamp cones and halos, tail-light glare.
+- Sun shafts, lens flare, speed blur and colour grading.
+- Sun shadows on Medium.
+- Photographed far view: mountain range, valley with a town and a wooded ridge, lit for every time of day.
+- Photographed asphalt with relief, concrete walls and drive-in building with windows that glow at night; beech trees.
+- Sunrise as a time of day; stars in many sizes, the Milky Way and shooting stars at night.
+- Fold buttons on the standings and on the map panel; phones start with the standings folded.
+- Credits for the models and pictures.
+- Note in the garage when the browser draws without a graphics card.
+
+### Changed
+- Night is brighter: stronger headlights, lit car edges, reflective road markings.
+- The HUD says whose ghost you race and explains the warm-up to the start line.
+- The key list includes pause, and switching the camera names the new view.
+- More trees and thicker roadside growth.
+- Distant slopes turn into treetops instead of bare soil; the ground around the drive-in is level.
+- No moon in the night sky; starlight stays.
+- The gear display shows 1 instead of N when standing.
+- The garage fits short windows and no longer crops the drive-in sign.
+- The chase camera sits further back on portrait screens.
+- Touch controls and HUD panels no longer overlap on small phones.
+- Shaders for every car are compiled once while loading; changing cars no longer compiles anything.
+- Only the scene is multisampled, and bloom runs at half resolution. High renders at up to 1.5x pixel density.
+- Smaller HUD that keeps to the corners: standings 20 % and rev counter 30 % smaller, sectors above the map, notes along the top edge.
+- Phones: smaller, lower buttons, a compact speed display, and the charge shown on the Nitro button.
+- Nitro presses the gas as well and refills slowly by itself.
+- All files download at once instead of one level at a time.
+
+### Fixed
+- Hard vertical line down the middle of dense trees in sunlight.
+- Phone layout: panels overlapped and the sector panel stretched across the road in low windows.
+- Nitro on phones needed two buttons under the same thumb.
+- Sound start on Safari, and a fallback for phones without floating-point render targets.
+- Black band over half the screen on some graphics cards: a single invalid pixel was spread by the bloom blur. The formulas behind it are guarded, and invalid pixels are now replaced before the blur.

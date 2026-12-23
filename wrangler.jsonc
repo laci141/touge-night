@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers, static files only: serves the finished build, no server code.
+  "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
+  "name": "touge-night",
+  "compatibility_date": "2026-12-01",
+  // Public address: https://touge-night.laszlokasa6.workers.dev
+  "workers_dev": true,
+  "assets": { "directory": "./dist" }
+}
