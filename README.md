@@ -1,5 +1,7 @@
 # Touge Night
 
+**Play it live: https://touge-night.laszlokasa6.workers.dev**
+
 A 3D racing game for the browser, set on a wet Japanese mountain pass at night. Tuned for the keyboard, with buttons for phones.
 Plain ES modules and Three.js: no build step, no installs. The road, props and all sounds are generated in code; cars, plants, surfaces and the far view come from a few small files in `assets/`.
 
@@ -69,7 +71,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works and where to t
 
 ## Deploy
 
-Cloudflare Workers can be connected to this GitHub repository (Git integration), so every push to `main` is built and deployed. `wrangler.jsonc` says that only the static files in `dist` are served.
+Cloudflare Workers is connected to this GitHub repository (Git integration): every push to `main` is built and deployed automatically. `wrangler.jsonc` says that only the static files in `dist` are served.
 
 | Setting | Value |
 | --- | --- |

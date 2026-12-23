@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 ### Added
+- Public address on Cloudflare, linked in the README.
 - Build script, automatic tests on GitHub and settings for Cloudflare Workers.
 - License: MIT for the code, a separate one for the pictures and the car model.
 - Original pictures in `raw/`.
