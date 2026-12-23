@@ -8,7 +8,7 @@ Copyright (c) 2026 laci141. All rights reserved for the pictures in `raw`, the `
 
 You may load them by playing the game and keep them in a fork of this repository. Any other use, such as in another game, a video for sale or a picture collection, needs permission first.
 
-The pictures were generated with Google Gemini, the sunset sky with Muse, and prepared by the scripts in `tools/assets`.
+The pictures were generated with Google Gemini, two skies with other AI picture tools, and prepared by the scripts in `tools/assets`.
 
 ## Car model
 

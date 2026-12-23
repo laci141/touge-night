@@ -16,7 +16,7 @@ async function fetchFile(name, load) {
   const pauses = built ? [600, 1500, 3000, 5000] : [];
   for (let attempt = 0; ; attempt++) {
     try {
-      return await load(url(name) + (attempt ? `?retry=${attempt}` : ''));
+      return await load(url(name) + (attempt ? `?retry=${Date.now()}` : ''));
     } catch {
       if (attempt >= pauses.length) break;
       await new Promise((resolve) => { setTimeout(resolve, pauses[attempt]); });
@@ -56,7 +56,7 @@ export async function loadAssets(plants) {
     texture('asphalt.webp', { repeat: true }), texture('concrete.webp', { repeat: true }), texture('moss.webp', { repeat: true }),
     ...['ivy', 'sedan', 'keitruck', 'barrel', 'dish', 'lighthouse', 'houses', 'houses-glow'].map((name) => texture(`${name}.webp`)), texture('drivein.webp'), texture('drivein-glow.webp'),
     ...['basalt', 'tunnel'].map((name) => texture(`${name}.webp`, { repeat: true })),
-    ...['sky-sunset', 'sky-storm'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true, smooth: false })),
+    ...['sky-sunset', 'sky-storm', 'sky-cloudsea'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true, smooth: false })),
     ...['range', 'valley', 'ridge', 'islands'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true })),
     ...plants.flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-normal.webp`, { srgb: false })]),
   ]);

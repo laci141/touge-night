@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 ### Added
+- Sea of clouds under Kurokami Pass at sunrise, with a sun pillar over it.
 - Old fishing village on Shiomi Coast with windows that glow at night, a photographed lighthouse, islands on the horizon, basalt cliffs, wind-bent pines and tunnel tiles.
 - Photographed sunset sky, and storm clouds in the rain with lightning and thunder. With reduced motion the clouds only glow softly.
 - Shiomi Coast, a fourth circuit along the sea: harbour straight, red arch bridge, tunnel, lighthouse cape, gallery above the water and a torii in the sea.
@@ -15,7 +16,7 @@
 - Original pictures in `raw/`.
 
 ### Changed
-- The live site is one page with all code inside, and pictures are cached for good: repeat visits download only what changed.
+- The live site is one page with all code inside.
 - Sunset is less dark in the shade; sea, haze and wet road take the colours of the storm clouds.
 - Roofs of the tunnel and the rock shed disappear in the top-down camera.
 - Circuits stand in two columns in the garage on short windows.

@@ -26,12 +26,14 @@ const VERTEX = `varying vec2 vUv; varying vec3 vDir;
   void main(){ vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 
 const FRAGMENT = `
-  uniform sampler2D uPhoto; uniform vec3 uLight, uAir, uHorizon, uGlow, uSunDir; uniform float uGlowPower, uRain, uMist; uniform vec2 uHaze;
+  uniform sampler2D uPhoto; uniform vec3 uLight, uAir, uHorizon, uGlow, uSunDir; uniform float uGlowPower, uRain, uMist, uSunk; uniform vec2 uHaze;
   varying vec2 vUv; varying vec3 vDir;
   void main(){
     vec4 photo = texture2D(uPhoto, vUv);
     if (photo.a < .02) discard;
     vec3 d = normalize(vDir);
+    // Above a sea of clouds only the peaks are left; the mist laps at their feet.
+    if (uSunk > .5) photo.a *= smoothstep(-.05, -.012, d.y + .012 * sin(vUv.x * 61.) * sin(vUv.x * 23. + 1.));
     float toSun = dot(normalize(d.xz), normalize(uSunDir.xz));
     // Slopes across from the sun are lit from the front, those below it stand in their own shade.
     vec3 land = photo.rgb * uLight * (.95 - .4 * toSun);
@@ -77,7 +79,7 @@ export class Panorama {
 
   constructor(sky) {
     this.group = new THREE.Group();
-    this.shared = { uLight: { value: new THREE.Color() }, uRain: { value: 0 }, uMist: { value: 0 } };
+    this.shared = { uLight: { value: new THREE.Color() }, uRain: { value: 0 }, uMist: { value: 0 }, uSunk: { value: 0 } };
     const build = (layer, i) => {
       const photo = getTexture(layer.file);
       const material = new THREE.ShaderMaterial({
@@ -95,6 +97,11 @@ export class Panorama {
     };
     this.land = LAYERS.map(build);
     this.coast = COAST.map(build);
+  }
+
+  setCloudSea(on) {
+    this.shared.uSunk.value = on ? 1 : 0;
+    if (this.land[0].visible) this.land[1].visible = this.land[2].visible = !on;
   }
 
   setCoast(coast) {

@@ -25,9 +25,16 @@ export const TIMES = {
   },
 };
 
+// Kurokami at sunrise stands above a sea of clouds. The photo goes round once, with its sun at 0.291 of the
+// circle, and reaches from 0.502 rad below the horizon to 0.845 above.
+const CLOUD_SEA = {
+  ...TIMES.sunrise, top: '#1c4f9e', horizon: '#ffa552', glow: '#ff8a3c', glowPower: 0.5, sun: '#ffb978', sunPower: 3.3, sunSeen: [0.84, 0.03, -0.38], disc: 0,
+  fog: '#d99a72', fogDensity: 0.0022, sky: '#a9bbe6', ambient: 1.8, ridges: ['#5a5478', '#6f6282', '#94707f'], land: '#ffb98a', landPower: 1.05, mist: 0.1, city: 0,
+};
+
 const SKY_VERTEX = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
 const SKY_FRAGMENT = `
-  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime, uPhoto, uFlash, uBolt, uStrike, uSeed; uniform sampler2D uClouds; uniform vec3 uTint; varying vec3 vDir;
+  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime, uPhoto, uFlash, uBolt, uStrike, uSeed, uHaze; uniform vec4 uFrame; uniform sampler2D uClouds; uniform vec3 uTint; varying vec3 vDir;
   float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
@@ -75,12 +82,12 @@ const SKY_FRAGMENT = `
     }
     vec3 lit = vec3(0.);
     if (uPhoto > .5) {
-      // The picture of the clouds goes round twice and reaches 77 degrees up.
-      float high = asin(clamp(d.y, 0., 1.)) / 1.344; float turn = atan(d.x, d.z);
-      vec3 photo = texture2D(uClouds, vec2(turn / 3.14159 + uTime * .0012, min(high, .995))).rgb * uTint;
+      // uFrame: turns per radian, offset, lowest and highest angle of the picture.
+      float high = (asin(clamp(d.y, -1., 1.)) - uFrame.z) / (uFrame.w - uFrame.z); float turn = atan(d.x, d.z);
+      vec3 photo = texture2D(uClouds, vec2(turn * uFrame.x + uFrame.y + (uHaze > 0. ? uTime * .0012 : 0.), clamp(high, .004, .995))).rgb * uTint;
       photo = mix(photo, texture2D(uClouds, vec2(.3, .97)).rgb * uTint, smoothstep(.82, 1.02, high));
       photo *= .82 + .5 * toSun * toSun;
-      c = mix(photo, c, exp(-up * 26.) * .55); cloud = 0.;
+      c = mix(photo, c, exp(-up * 26.) * uHaze); cloud = 0.;
       if (uFlash > .002) { float beside = mod(turn - uStrike + 3.14159, 6.28318) - 3.14159; lit = photo * uFlash * (1.2 + 9. * exp(-beside * beside * 5. - up * 1.5)) + vec3(.75, .85, 1.) * bolt(beside, d.y) * uBolt * 6.; }
     }
     float disc = smoothstep(.99935, .9996, dot(d, uSunDir)) * step(.5, uDisc);
@@ -97,13 +104,14 @@ export class Environment {
     this.renderer = renderer;
     this.shared = shared;
     this.storm = new Storm();
+    this.sunDir = new THREE.Vector3(0, 1, 0); // where the light comes from; the sky may show the sun a little lower
     this.group = new THREE.Group();
     scene.add(this.group);
 
     this.skyUniforms = {
       uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Color() },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uGlowPower: { value: 0 }, uStars: { value: 1 }, uDisc: { value: 1 }, uCloud: { value: 0 }, uTime: shared.uTime,
-      uPhoto: { value: 0 }, uClouds: { value: null }, uTint: { value: new THREE.Color() }, uFlash: { value: 0 }, uBolt: { value: 0 }, uStrike: { value: 0 }, uSeed: { value: 0 },
+      uPhoto: { value: 0 }, uClouds: { value: null }, uTint: { value: new THREE.Color() }, uHaze: { value: 0.55 }, uFrame: { value: new THREE.Vector4() }, uFlash: { value: 0 }, uBolt: { value: 0 }, uStrike: { value: 0 }, uSeed: { value: 0 },
     };
     const skyMaterial = new THREE.ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, uniforms: this.skyUniforms, side: THREE.BackSide, depthWrite: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMaterial);
@@ -275,8 +283,10 @@ export class Environment {
   }
 
   apply(timeId, weather, { shadows = false } = {}) {
-    const preset = TIMES[timeId];
     const { rain, wet } = weather;
+    const cloudSea = this.mountain && timeId === 'sunrise' && !rain && getTexture('sky-cloudsea.webp');
+    const preset = cloudSea ? CLOUD_SEA : TIMES[timeId];
+    this.panorama?.setCloudSea(!!cloudSea);
     this.preset = preset;
     const u = this.skyUniforms;
     const grey = new THREE.Color(preset.horizon).lerp(new THREE.Color(preset.top), 0.5);
@@ -285,14 +295,18 @@ export class Environment {
     u.uGlow.value.set(preset.glow);
     u.uGlowPower.value = preset.glowPower * (1 - rain * 0.6);
     u.uSun.value.set(preset.sun);
-    u.uSunDir.value.set(...preset.sunDir).normalize();
+    u.uSunDir.value.set(...(preset.sunSeen ?? preset.sunDir)).normalize();
+    this.sunDir.set(...preset.sunDir).normalize();
     u.uStars.value = preset.stars * (1 - rain);
     u.uDisc.value = rain ? 0 : preset.disc;
     u.uCloud.value = rain ? 1 : { night: 0.02, sunrise: 0.34, day: 0.2 }[timeId] ?? 0.42;
 
-    const clouds = getTexture(rain ? 'sky-storm.webp' : timeId === 'sunset' ? 'sky-sunset.webp' : '');
+    const clouds = cloudSea || getTexture(rain ? 'sky-storm.webp' : timeId === 'sunset' ? 'sky-sunset.webp' : '');
     u.uPhoto.value = clouds ? 1 : 0;
     u.uClouds.value = clouds;
+    u.uHaze.value = cloudSea ? 0 : 0.55;
+    if (cloudSea) u.uFrame.value.set(0.5 / Math.PI, 0.291 - Math.atan2(u.uSunDir.value.x, u.uSunDir.value.z) / (Math.PI * 2), -0.502, 0.845);
+    else u.uFrame.value.set(1 / Math.PI, 0, 0, 1.344);
     if (rain) {
       u.uTint.value.set(preset.storm).multiplyScalar(preset.stormPower);
       // Sea, wet road and haze take the colours of the storm picture.
@@ -308,7 +322,6 @@ export class Environment {
     this.sun.color.set(preset.sun);
     this.sun.intensity = preset.sunPower * (1 - rain * 0.65);
     this.sun.castShadow = shadows;
-    this.sunDir = u.uSunDir.value;
 
     this.scene.fog.color.set(preset.fog).lerp(u.uHorizon.value, rain * 0.6);
     this.scene.fog.density = preset.fogDensity * (1 + rain * 0.75);
@@ -331,6 +344,7 @@ export class Environment {
 
   centerOn(track) {
     this.coast = track.def.scenery === 'coast';
+    this.mountain = track.def.scenery === 'touge';
     this.panorama?.setCoast(this.coast);
     for (const mesh of this.ridges) mesh.visible = !this.coast;
     const cx = (Math.min(...track.x) + Math.max(...track.x)) / 2;

@@ -336,8 +336,8 @@ export class World {
     u.uFringe.value = reducedMotion ? 0 : this.rig.boost * 0.0028 + fast * 0.001;
     u.uAspect.value = camera.aspect;
     // Where the sun is on screen, and how much of it can shine into the lens.
-    const { preset, sunDir } = this.environment;
-    const sun = (this.sunPoint ??= new THREE.Vector3()).copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
+    const { preset, skyUniforms } = this.environment;
+    const sun = (this.sunPoint ??= new THREE.Vector3()).copy(camera.position).addScaledVector(skyUniforms.uSunDir.value, 1000).project(camera);
     const ahead = sun.z < 1 && Math.abs(sun.x) < 1.6 && Math.abs(sun.y) < 1.6;
     const dry = 1 - this.shared.uRain.value;
     u.uSun.value.set(sun.x * 0.5 + 0.5, sun.y * 0.5 + 0.5, ahead && preset.disc > 1.5 ? dry * clamp(1.9 - Math.max(Math.abs(sun.x), Math.abs(sun.y)), 0, 1) : 0);
