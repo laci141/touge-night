@@ -1,15 +1,18 @@
 // Everything beside the road: lamps, vending machines, LED chevrons, curve mirrors, the rock shed,
-// retaining walls, utility poles, a drive-in, a torii gate, trees and the start gantry.
+// retaining walls, utility poles, a drive-in, torii gates, trees and the start gantry.
 // Repeated objects are instanced. Lamps must be planned before any geometry is baked.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../core/math.js';
 import { getTexture } from './assets.js';
+import { buildHarbour, buildLighthouse } from './coast.js';
 import { buildDriveIn } from './driveIn.js';
+import { groundMaterial } from './ground.js';
 import { withBakedLight } from './lighting.js';
 import { Nature } from './nature.js';
 import { buildCliff, scatterRocks } from './rocks.js';
+import { buildBridge, buildTunnel } from './structures.js';
 import { chevronTexture, checkerTexture, signTexture, vendingTexture } from './textures.js';
 import { extrudeAlong } from './trackMesh.js';
 
@@ -24,13 +27,13 @@ const sideSign = (side) => (side === 'left' ? 1 : -1);
 /** Decides where every light source goes; returns placement lists reused by buildProps. */
 export function planLights(track, field) {
   const plan = { poles: [], vending: [], chevrons: [], mirrors: [], shedLamps: [] };
-  const touge = track.def.scenery === 'touge';
+  const touge = track.def.scenery !== 'forest'; // narrow, lit mountain roads
   const p = {};
   const corners = track.corners();
-  const inside = (s) => track.inZone(s, 'shed') || track.inZone(s, 'wall') || track.inZone(s, 'cliff');
+  const inside = (s) => track.covered(s) || track.inZone(s, 'wall') || track.inZone(s, 'cliff');
 
   const addPole = (s, side, color, power) => {
-    if (track.inZone(s, 'shed')) return;
+    if (track.covered(s)) return;
     track.toWorld(s, 0, p);
     const d = side * (p.rail + (inside(s) ? 0.35 : 0.9));
     track.toWorld(s, d, p);
@@ -53,14 +56,14 @@ export function planLights(track, field) {
       const count = clamp(Math.round(span / 9), 3, 7);
       for (let i = 0; i < count; i++) {
         const s = c.s0 + ((i + 0.6) / count) * span;
-        if (track.inZone(s, 'shed')) continue;
+        if (track.covered(s)) continue;
         track.toWorld(s, 0, p);
         track.toWorld(s, outside * (p.rail + 0.45), p);
         plan.chevrons.push({ x: p.x, y: p.y + 1.35, z: p.z, heading: track.sample(s - 9).heading, turn: c.side, order: i, s });
         if (i % 2 === 0) field.add({ x: p.x, y: p.y + 1.35, z: p.z, color: '#ffb02e', power: 0.55, range: 7, s, mirror: 1.5 });
       }
     }
-    if (touge && c.radius < 38) {
+    if (touge && c.radius < 38 && !track.covered(c.apexS)) {
       track.toWorld(c.apexS, 0, p);
       track.toWorld(c.apexS, outside * (p.rail + 1.5), p);
       plan.mirrors.push({ x: p.x, y: p.y, z: p.z, heading: p.heading, outside });
@@ -90,7 +93,7 @@ export function planLights(track, field) {
       const front = track.toWorld(zone.s0 + 1.25, side * (p.rail + 0.3), {});
       field.add({ x: front.x, y: front.y + 1.2, z: front.z, color: '#d8f6ff', power: 6, range: 20, s: zone.s0, mirror: 2 });
     }
-    if (zone.type === 'shed') {
+    if (zone.type === 'shed' || zone.type === 'tunnel') {
       const span = track.deltaS(zone.s0, zone.s1);
       for (let u = 5; u < span; u += 10) {
         const s = track.fromLapS(track.lapS(zone.s0) + u);
@@ -109,6 +112,20 @@ export function planLights(track, field) {
         field.add({ x: w.x, y: w.y + (ds ? 4.4 : 1.8), z: w.z, color, power: ds ? 3.6 : 2.6, pool: ds ? 1 : 0.2, range: 24, s, mirror: ds ? 2 : 0.5, halo: false });
       }
       plan.drivein = { s, side };
+    }
+    if (zone.type === 'lighthouse') {
+      const side = sideSign(zone.side);
+      track.toWorld(zone.s0, 0, p);
+      const w = track.toWorld(zone.s0, side * (p.rail + 14), {});
+      plan.lighthouse = { ...w, y: p.y };
+      field.add({ x: w.x, y: p.y + 15.1, z: w.z, color: '#ffe9bd', power: 9, range: 30, s: zone.s0, mirror: 0.6 });
+    }
+    if (zone.type === 'seatorii') {
+      const side = sideSign(zone.side);
+      track.toWorld(zone.s0, 0, p);
+      const w = track.toWorld(zone.s0, side * (p.rail + 52), {});
+      plan.torii = { ...w, y: -1.4, heading: w.heading - Math.PI / 2 + side * 0.55, scale: 2.1, inSea: true };
+      field.add({ x: w.x, y: 5, z: w.z, color: '#ff8a4a', power: 7, range: 32, s: zone.s0, mirror: 0.4, halo: false });
     }
     if (zone.type === 'torii') {
       const side = sideSign(zone.side);
@@ -146,6 +163,8 @@ function instanced(group, geometry, material, items, place, field = null, sample
 
 export function buildProps(track, terrain, shared, field, plan, { trees = 2400, grass = 2, lights } = {}) {
   const group = new THREE.Group();
+  const roofs = new THREE.Group();
+  group.add(roofs);
   const lit = (options) => withBakedLight(new THREE.MeshStandardMaterial({ roughness: 0.8, ...options }), shared);
   const animated = [];
 
@@ -232,11 +251,14 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
       instanced(group, new THREE.BoxGeometry(0.42, 3.5, 0.3).translate(0, 2.4, 0), lit({ color: '#77756e', roughness: 0.95 }), ribs,
         (o, item) => { o.rotation.order = 'YXZ'; o.rotation.y = item.heading; o.rotation.z = side * -0.13; }, field, { height: 1.5 });
     }
+    if (zone.type === 'bridge') buildBridge(group, track, zone, sectionRange(zone), lit, field, concrete);
+    if (zone.type === 'tunnel') buildTunnel(group, roofs, track, zone, sectionRange(zone), field, concrete, groundMaterial(shared));
+    if (zone.type === 'harbour') buildHarbour(group, track, zone, sideSign(zone.side), lit, field, concrete, lampSwitches);
     if (zone.type === 'shed') {
       const { from, to } = sectionRange(zone);
       group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, -1, [[0.02, -0.4], [0.02, 5.1]], { from, to, step: 2 })), concrete));
       const roof = extrudeAlong(track, -1, [[0.4, 5.75], [0.02, 5.1], [-13.6, 5.1], [-13.9, 5.1], [-13.9, 5.75], [0.4, 5.75]], { from, to, step: 2 });
-      group.add(new THREE.Mesh(field.bakeGeometry(roof), concrete));
+      roofs.add(new THREE.Mesh(field.bakeGeometry(roof), concrete));
       const pillars = [];
       for (let i = from + 1; i < to; i += 4) {
         const p = track.toWorld(i * track.ds, 0);
@@ -283,6 +305,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   }
 
   const signs = plan.drivein ? buildDriveIn(group, track, plan.drivein, lit, field, lampSwitches) : null;
+  if (plan.lighthouse) buildLighthouse(group, plan.lighthouse, lit, field, shared, lampSwitches);
   if (plan.torii) buildTorii(group, plan.torii, lit, field, lampSwitches);
   const gantry = buildGantry(group, track, lit, field);
   lights?.buildLamps(group, field);
@@ -291,7 +314,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   const nature = new Nature(group, track, terrain, shared, field, { trees, grass }, keepOut);
 
   return {
-    group, gantry, signs,
+    group, roofs, gantry, signs,
     setNight(amount) {
       led.uniforms.uGain.value = lerp(0.8, 1, amount);
       nature.setNight(amount);
@@ -308,6 +331,7 @@ function buildTorii(group, at, lit, field, switches) {
   const root = new THREE.Group();
   root.position.set(at.x, at.y - 0.1, at.z);
   root.rotation.y = at.heading + Math.PI / 2;
+  root.scale.setScalar(at.scale ?? 1);
   const red = flat([
     new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(-2.1, 2.6, 0), new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(2.1, 2.6, 0),
     boxAt(5.6, 0.32, 0.3, 0, 4.1, 0), boxAt(0.3, 0.7, 0.2, 0, 4.6, 0),
@@ -327,13 +351,13 @@ function buildTorii(group, at, lit, field, switches) {
   red.computeVertexNormals();
   root.add(new THREE.Mesh(bake(red), lit({ color: '#b3261a', roughness: 0.55 })));
   root.add(new THREE.Mesh(bake(flat([beam])), lit({ color: '#8f1d14', roughness: 0.55 })));
+  if (at.inSea) { group.add(root); return; }
   const stone = flat([-3.6, 3.6].flatMap((x) => [boxAt(0.6, 0.3, 0.6, x, 0.15, 0.6), boxAt(0.22, 1, 0.22, x, 0.8, 0.6), boxAt(0.9, 0.16, 0.9, x, 1.86, 0.6)]));
   root.add(new THREE.Mesh(bake(stone), lit({ color: '#6d6c66' })));
   const lantern = new THREE.MeshBasicMaterial({ color: '#ffb066' });
   lantern.color.multiplyScalar(3);
   root.add(new THREE.Mesh(flat([-3.6, 3.6].map((x) => boxAt(0.42, 0.46, 0.42, x, 1.54, 0.6))), lantern));
   group.add(root);
-  return switches;
 }
 
 function buildGantry(group, track, lit, field) {

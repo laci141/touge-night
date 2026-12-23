@@ -76,6 +76,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 - **Hillside** (`ground.js`) tiles one photo at two scales and angles and mixes in rock on steep faces. **Cliffs and boulders** (`rocks.js`) are noise shapes with a photo surface; a `cliff` zone in `trackData.js` places a face behind the guardrail and lifts the hill behind it.
 - **Visible light** (`lightEffects.js`): headlight beams are rows of soft discs, because a cone surface vanishes when seen from behind. Street lamps get a cone and a halo, tail lights a glare that grows under braking. Rain makes all of it denser.
 - **Far view** (`panorama.js`): three photos on rings that travel with the camera, so they act as if infinitely far. The shader adds light, haze and sun glow per time of day (`land`, `landPower`, `mist` in `TIMES`). Without the pictures the environment draws plain silhouettes.
+- **Coast** (`sea.js`, `structures.js`, `coast.js`): circuits with `scenery: 'coast'` lie on a headland with the sea on their left. `heightfield.js` drops the outside into the water, cuts an inlet under a `bridge` zone and raises a hill beside a `tunnel` zone. The sea shader reads the ground heights to place shallows and foam.
 - **Drive-in** (`driveIn.js`): one straightened photo folded over a simple building, plus a glow picture for the night.
 - **Pipeline** (`pipeline.js`): the scene is drawn multisampled into one floating-point image, then copied clean, bloomed at half size and graded onto the screen. The clean copy replaces NaN and infinite pixels, because bloom would spread a single one over half the picture. Avoid `pow()` on values that can round below zero; real GPUs return NaN there while software renderers may not.
 - **Warm-up** (`World.warmUp`): one hidden car of each type stays loaded, which keeps its shader programs alive, and compilation targets the off-screen image the scene really uses.
@@ -114,7 +115,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests | 39 of 39 pass |
+| Unit tests | 44 of 44 pass |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |
 | On/off key bot on Kurokami in the wet (Kaze R) | 1:42.9 |

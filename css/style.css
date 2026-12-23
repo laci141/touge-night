@@ -172,7 +172,8 @@ textarea { width: 100%; resize: vertical; font: 13px/1.4 ui-monospace, Consolas,
   .glass { padding: 16px 18px; }
   #panel-mode, #panel-world { gap: 11px; }
   h1 { font-size: 40px; }
-  .tracks span { padding: 5px 10px; grid-template-columns: 42px 1fr; } .tracks svg { width: 42px; height: 42px; }
+  .tracks { grid-template-columns: 1fr 1fr; }
+  .tracks span { padding: 6px 8px; grid-template-columns: 30px 1fr; gap: 8px; font-size: 16px; min-height: 48px; } .tracks svg { width: 30px; height: 30px; }
   .rows span { padding: 7px 12px; } .segments span { min-height: 34px; }
   .tracks small i { display: none; }
   .toggles label { min-height: 34px; font-size: 15px; }

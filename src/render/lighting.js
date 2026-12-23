@@ -87,6 +87,7 @@ export function createSharedUniforms() {
     uReflPos: { value: Array.from({ length: MAX_REFLECTIONS }, () => new THREE.Vector4()) },
     uReflCol: { value: Array.from({ length: MAX_REFLECTIONS }, () => new THREE.Vector3()) },
     uReflCount: { value: 0 },
+    uShore: { value: -1e4 }, // height of the sea on coastal circuits; far below the ground elsewhere
     uRelief: { value: 1 }, // 0 leaves out the stones' own shading on Low
   };
 }

@@ -48,7 +48,7 @@ export class AudioEngine {
     this.ui.gain.value = 0.5;
     this.ui.connect(this.master);
 
-    // Tunnel-like echo for the rock shed.
+    // Echo for the rock shed and the tunnel.
     this.reverbSend = ctx.createGain();
     this.reverbSend.gain.value = 0;
     const reverb = ctx.createConvolver();
@@ -245,7 +245,7 @@ export class AudioEngine {
     set(this.rain.gain.gain, rainAmount * 0.045);
     set(this.boost.gain.gain, car.nitroActive ? 0.24 : 0, car.nitroActive ? 0.03 : 0.12);
     set(this.scrape.gain.gain, car.scraping > 0.2 ? clamp(speed / 40, 0.05, 0.3) : 0, 0.03);
-    set(this.reverbSend.gain, session.track.inZone(car.proj.s, 'shed') ? 0.42 : 0.03, 0.12);
+    set(this.reverbSend.gain, session.track.covered(car.proj.s) ? 0.42 : 0.03, 0.12);
   }
 
   #tone(frequency, { type = 'sine', at = 0, length = 0.14, level = 0.4, to = null, bus = this.ui } = {}) {

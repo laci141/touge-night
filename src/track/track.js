@@ -148,8 +148,14 @@ export class Track {
     return ((x - this.x[i]) * ex + (z - this.z[i]) * ez) / (ex * ex + ez * ez);
   }
 
-  /** True where a wall, a cliff or the rock shed stands right behind the guardrail on that side. */
+  /** Under a roof: the open-sided rock shed or the tunnel. */
+  covered(s) {
+    return !!(this.inZone(s, 'shed') || this.inZone(s, 'tunnel'));
+  }
+
+  /** True where nothing can grow right behind the guardrail: walls, cliffs, roofs, and the bridge. */
   walled(s, side) {
+    if (this.inZone(s, 'tunnel') || this.inZone(s, 'bridge')) return true;
     return ['wall', 'cliff', 'shed'].some((type) => {
       const zone = this.inZone(s, type);
       return zone && (type === 'shed' ? -1 : zone.side === 'left' ? 1 : -1) === side;

@@ -12,7 +12,7 @@ import { MAX_REFLECTIONS, withBakedLight } from './lighting.js';
 function createRoadMaterial(track, shared) {
   const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
   const { def } = track;
-  const centre = def.scenery === 'touge' ? 1 : 0;
+  const centre = def.scenery === 'forest' ? 0 : 1;
   const photo = getTexture('asphalt.webp');
   material.defines = { ...material.defines, N_REFL: MAX_REFLECTIONS, ...(photo && { ASPHALT: '' }) };
   material.onBeforeCompile = (shader) => {
@@ -172,7 +172,7 @@ function buildRoadGeometry(track, corners) {
   const warn = new Float32Array(n);
   const kerb = new Float32Array(n);
   for (const c of corners) {
-    if (def.scenery === 'touge' && c.radius < 24) {
+    if (def.scenery !== 'forest' && c.radius < 24) {
       for (let k = Math.round(38 / track.ds); k > Math.round(2 / track.ds); k--) warn[(c.i0 - k + n) % n] = 1;
     }
     if (def.kerbs) {
@@ -321,7 +321,9 @@ export function buildTrackMeshes(track, shared, field) {
 
   const rail = withBakedLight(new THREE.MeshStandardMaterial({ color: '#7f8486', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), shared);
   const earth = groundMaterial(shared);
-  const blocked = (i, side) => track.zones.some((z) => (z.type === 'wall' && (z.side === 'left' ? 1 : -1) === side && track.inZone(i * track.ds, 'wall') === z));
+  const blocked = (i, side) => !!track.inZone(i * track.ds, 'tunnel') || track.zones.some((z) => (z.type === 'wall' && (z.side === 'left' ? 1 : -1) === side && track.inZone(i * track.ds, 'wall') === z));
+  const bridge = track.zones.find((z) => z.type === 'bridge');
+  const banks = bridge ? [[Math.round(bridge.s1 / track.ds), Math.round(bridge.s0 / track.ds) + track.n]] : [[0, track.n]];
   for (const side of [-1, 1]) {
     // Split the rail wherever a retaining wall replaces it.
     let from = 0;
@@ -334,7 +336,7 @@ export function buildTrackMeshes(track, shared, field) {
       }
       if (stop) from = i + 2;
     }
-    group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, SKIRT, { step: 3 })), earth));
+    for (const [a, b] of banks) group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, SKIRT, { from: a, to: b, step: 3 })), earth));
   }
 
   // Posts and reflectors.

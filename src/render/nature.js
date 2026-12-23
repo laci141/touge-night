@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { clamp, createRng, fbm2, lerp } from '../core/math.js';
+import { SEA_LEVEL } from '../track/heightfield.js';
 import { getTexture } from './assets.js';
 import { withBakedLight } from './lighting.js';
 import { PLANTS } from './plants.js';
@@ -115,7 +116,8 @@ export class Nature {
 
   #plant(track, terrain, field, { trees: total, grass }, keepOut) {
     const rng = createRng(2024);
-    const scenery = track.def.scenery === 'touge' ? 'touge' : 'forest';
+    const { scenery } = track.def;
+    const dry = (p) => scenery !== 'coast' || terrain.heightAt(p.x, p.z) > SEA_LEVEL + 2.6;
     const lists = new Map(PLANTS.map((p) => [p, []]));
     const pick = (zones, x, z) => {
       const pool = PLANTS.filter((p) => zones.includes(p.zone));
@@ -132,12 +134,14 @@ export class Nature {
       lists.get(plant).push({ x, y, z, scale, turn: rng() * Math.PI * 2, light: [...light], color: [t * (0.94 + rng() * 0.12), t, t * (0.88 + rng() * 0.14)] });
     };
     const edge = (s) => track.valueAt(track.half, s) + track.railGap;
-    const clear = (p, s, gap, room) => terrain.distanceAt(p.x, p.z) > edge(s) + gap && !keepOut.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < room);
+    const clear = (p, s, gap, room) => dry(p) && terrain.distanceAt(p.x, p.z) > edge(s) + gap && !keepOut.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < room);
 
     for (let tries = 0, placed = 0; tries < total * 14 && placed < total; tries++) {
       const s = rng() * track.length;
-      const p = track.toWorld(s, (rng() < 0.5 ? -1 : 1) * (edge(s) + 4.4 + rng() ** 1.7 * 110));
-      if (!clear(p, s, 4, 19) || fbm2(p.x * 0.021 + 9, p.z * 0.021, 2) < (scenery === 'touge' ? 0.38 : 0.3)) continue;
+      const side = rng() < 0.5 ? -1 : 1;
+      const p = track.toWorld(s, side * (edge(s) + 4.4 + rng() ** 1.7 * 110));
+      if (scenery === 'coast' && side > 0 && ['shed', 'seafront', 'harbour'].some((type) => track.inZone(s, type))) continue; // keep the view
+      if (!clear(p, s, 4, 19) || fbm2(p.x * 0.021 + 9, p.z * 0.021, 2) < (scenery === 'forest' ? 0.3 : 0.38)) continue;
       const near = terrain.distanceAt(p.x, p.z);
       put(pick(near < 32 ? ['forest', 'edge'] : ['forest'], p.x, p.z), p.x, p.z, near < 15 ? 0.8 : 1);
       placed++;

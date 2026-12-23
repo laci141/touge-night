@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, lerpAngle } from '../core/math.js';
 import { CARS, getCar } from '../physics/carSpecs.js';
+import { SEA_LEVEL } from '../track/heightfield.js';
 import { CameraRig } from './cameraRig.js';
 import { CarModel, RIM_LIGHT } from './carMesh.js';
 import { Effects } from './effects.js';
@@ -11,6 +12,7 @@ import { LightEffects } from './lightEffects.js';
 import { createSharedUniforms, LampField, ReflectionPicker } from './lighting.js';
 import { Pipeline } from './pipeline.js';
 import { buildProps, CheckpointArch, planLights } from './props.js';
+import { buildSea } from './sea.js';
 import { Terrain } from './terrain.js';
 import { beamTexture, glowTexture } from './textures.js';
 import { buildRacingLine, buildTrackMeshes } from './trackMesh.js';
@@ -107,7 +109,7 @@ export class World {
         if (o.isInstancedMesh) o.dispose();
         if (o.material) [o.material].flat().forEach((m) => materials.add(m));
       });
-      for (const m of materials) { if (m.map?.isCanvasTexture) m.map.dispose(); m.uniforms?.uMap?.value.dispose(); m.dispose(); }
+      for (const m of materials) { if (m.map?.isCanvasTexture) m.map.dispose(); m.uniforms?.uMap?.value.dispose(); m.uniforms?.uDepth?.value.dispose(); m.dispose(); }
     }
     this.track = track;
     this.trackGroup = new THREE.Group();
@@ -117,6 +119,9 @@ export class World {
     const { group } = buildTrackMeshes(track, this.shared, field);
     this.props = buildProps(track, terrain, this.shared, field, plan, { trees: this.quality.trees, grass: this.quality.grass, lights: this.lights });
     this.trackGroup.add(terrain.buildMesh(this.shared, field), group, this.props.group);
+    const coast = track.def.scenery === 'coast';
+    if (coast) this.trackGroup.add(buildSea(terrain, this.environment.skyUniforms, this.shared));
+    this.shared.uShore.value = coast ? SEA_LEVEL : -1e4;
     this.trackGroup.traverse((o) => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     this.scene.add(this.trackGroup);
     this.trackGroup.updateMatrixWorld(true);
@@ -313,6 +318,7 @@ export class World {
     }
     this.#aimHeadlights(pose, preset.headlights * (session ? 1 : 0.1));
     this.#nearestLamps(pose);
+    this.props.roofs.visible = !session || this.rig.mode !== 'top';
     this.environment.update(camera, pose);
     const cameraS = this.track.project(pose.x, pose.z, session ? player.entry.car.proj.index : -1).s;
     this.reflections.update(camera.position, cameraS, carLights, this.quality.reflections);

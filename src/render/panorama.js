@@ -13,7 +13,11 @@ import { getTexture } from './assets.js';
 const LAYERS = [
   { file: 'range.webp', radius: 2700, turns: 4, eye: 122, offset: 0.1, haze: [0.42, 0.3] },
   { file: 'valley.webp', radius: 2400, turns: 4, eye: 28, offset: 0.55, haze: [0.62, 0.16] },
-  { file: 'ridge.webp', radius: 2100, turns: 4, eye: 142, offset: 0.3, haze: [0.3, 0.2], partial: true },
+  { file: 'ridge.webp', radius: 2100, turns: 4, eye: 142, offset: 0.3, haze: [0.3, 0.2], partial: { centre: 2.2, stands: 0.7, gone: 2.5 } },
+];
+// Around a coastal circuit: open sea, with the mainland across the bay on one side.
+const COAST = [
+  { file: 'range.webp', radius: 2700, turns: 4, eye: 122, offset: 0.1, haze: [0.5, 0.4], partial: { centre: 1.35, stands: 0.5, gone: 1.5 } },
 ];
 
 const VERTEX = `varying vec2 vUv; varying vec3 vDir;
@@ -37,8 +41,8 @@ const FRAGMENT = `
     #include <colorspace_fragment>
   }`;
 
-/** How far the wooded ridge has sunk at an angle: 0 stands fully, 1 is out of sight. */
-const sunk = (a) => smoothstep(0.7, 2.5, Math.abs(((a - 2.2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI));
+/** How far a layer has sunk at an angle: 0 stands fully, 1 is out of sight. */
+const sunk = (a, { centre, stands, gone }) => smoothstep(stands, gone, Math.abs(((a - centre + Math.PI * 3) % (Math.PI * 2)) - Math.PI));
 
 function ring({ radius, turns, eye, offset, partial }, { width, height }) {
   const metres = (Math.PI * 2 * radius) / (turns * width);
@@ -48,7 +52,7 @@ function ring({ radius, turns, eye, offset, partial }, { width, height }) {
   const index = [];
   for (let i = 0; i <= columns; i++) {
     const a = (i / columns) * Math.PI * 2;
-    const drop = partial ? sunk(a) * radius * 0.62 : 0;
+    const drop = partial ? sunk(a, partial) * radius * 0.62 : 0;
     // The last row stretches the foot of the picture far down, below anything the terrain leaves open.
     for (const [row, extra] of [[0, 0], [height, 0], [height, radius * 2]]) {
       position.push(Math.cos(a) * radius, (eye - row) * metres - drop - extra, Math.sin(a) * radius);
@@ -72,7 +76,7 @@ export class Panorama {
   constructor(sky) {
     this.group = new THREE.Group();
     this.shared = { uLight: { value: new THREE.Color() }, uRain: { value: 0 }, uMist: { value: 0 } };
-    this.layers = LAYERS.map((layer, i) => {
+    const build = (layer, i) => {
       const photo = getTexture(layer.file);
       const material = new THREE.ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, depthWrite: false,
@@ -86,7 +90,14 @@ export class Panorama {
       mesh.renderOrder = -9 + i; // back to front, before every other see-through thing
       this.group.add(mesh);
       return mesh;
-    });
+    };
+    this.land = LAYERS.map(build);
+    this.coast = COAST.map(build);
+  }
+
+  setCoast(coast) {
+    for (const mesh of this.land) mesh.visible = !coast;
+    for (const mesh of this.coast) mesh.visible = coast;
   }
 
   apply(preset, rain, fog) {
@@ -94,7 +105,7 @@ export class Panorama {
     this.shared.uRain.value = rain;
     this.shared.uMist.value = preset.mist;
     // Nearer layers sit in darker air.
-    this.layers.forEach((mesh, i) => mesh.material.uniforms.uAir.value.set(preset.ridges[[2, 1, 0][i]]).lerp(fog, rain * 0.6));
+    for (const layers of [this.land, this.coast]) layers.forEach((mesh, i) => mesh.material.uniforms.uAir.value.set(preset.ridges[[2, 1, 0][i]]).lerp(fog, rain * 0.6));
   }
 
   update(camera) {

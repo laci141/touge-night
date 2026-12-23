@@ -8,6 +8,7 @@ export const TRACKS = [
     name: 'Kurokami Pass',
     tagline: 'Five stacked hairpins down a wet mountain at night',
     hero: true,
+    stop: 'KUROKAMI DRIVE-IN',
     half: 5.2,
     railGap: 1.3,
     transition: 4,
@@ -57,6 +58,63 @@ export const TRACKS = [
       { type: 'vending', side: 'right', from: 23.45, to: 23.55 },
       { type: 'poles', side: 'left', from: 24.4, to: 27.6 },
       { type: 'poles', side: 'left', from: 0.12, to: 0.95 },
+    ],
+  },
+  {
+    id: 'shiomi',
+    name: 'Shiomi Coast',
+    tagline: 'Sea cliffs, a red bridge, a tunnel and the lighthouse cape',
+    half: 5.4,
+    railGap: 1.4,
+    transition: 5,
+    bankGain: 2,
+    bankMax: 0.07,
+    start: 0.42,
+    laps: 2,
+    scenery: 'coast',
+    stop: 'SHIOMI HARBOUR',
+    vertices: [
+      [318, -300, 7, 60],          // 0  onto the harbour straight
+      [336, 110, 9, 110],          // 1  flat-out kink
+      [284, 232, 13, 70],          // 2  fast esses out of town
+      [330, 352, 20, 58],          // 3
+      [246, 446, 27, 50],          // 4  turns onto the bridge
+      [30, 430, 33, 80],           // 5  end of the red bridge
+      [-70, 500, 38, 62],          // 6  into the tunnel
+      [-196, 462, 43, 74],         // 7  out of the tunnel, sea ahead
+      [-262, 372, 47, 44],         // 8  tightens
+      [-410, 395, 55, 18],         // 9  hairpin 1 in
+      [-415, 357, 57, 18],         // 10 hairpin 1 out
+      [-268, 318, 63, 18],         // 11 hairpin 2 in
+      [-268, 277, 64, 18],         // 12 hairpin 2 out
+      [-436, 246, 61, 42],         // 13 lighthouse cape, highest corner
+      [-476, 116, 52, 70],         // 14 downhill sweepers
+      [-404, 6, 43, 58],           // 15
+      [-458, -114, 34, 62],        // 16 gallery above the water
+      [-392, -232, 25, 50],        // 17
+      [-434, -342, 18, 44],        // 18
+      [-336, -432, 13, 56],        // 19 back at sea level
+      [-186, -396, 10, 76],        // 20
+      [-58, -462, 8, 64],          // 21
+      [62, -386, 7, 40],           // 22 old village, slow right-left
+      [152, -458, 6, 38],          // 23
+      [250, -428, 6, 46],          // 24
+    ],
+    zones: [
+      { type: 'drivein', side: 'right', from: 0.5, to: 0.72 },
+      { type: 'harbour', side: 'left', from: 0.12, to: 0.95 },
+      { type: 'poles', side: 'right', from: 0.12, to: 0.95 },
+      { type: 'bridge', from: 4.27, to: 4.8 },
+      { type: 'tunnel', from: 5.75, to: 6.85 },
+      { type: 'cliff', side: 'right', from: 8.15, to: 8.8 },
+      { type: 'lighthouse', side: 'left', from: 12.98, to: 13.02 },
+      { type: 'cliff', side: 'right', from: 13.5, to: 14.6 },
+      { type: 'shed', from: 15.4, to: 16.5 },
+      { type: 'wall', side: 'right', from: 17.2, to: 17.9 },
+      { type: 'seafront', side: 'left', from: 19.5, to: 21.3 },
+      { type: 'seatorii', side: 'left', from: 20.55, to: 20.6 },
+      { type: 'vending', side: 'right', from: 22.45, to: 22.55 },
+      { type: 'poles', side: 'right', from: 21.3, to: 24.6 },
     ],
   },
   {

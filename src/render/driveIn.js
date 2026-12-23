@@ -1,4 +1,4 @@
-// The rest stop on Kurokami Pass. Its front is one photograph, straightened into strips and folded over a
+// The rest stop on Kurokami Pass and at Shiomi harbour. Its front is one photograph, straightened into strips and folded over a
 // simple building: roof, upper wall, awning, front and step. A second picture lights the windows at night.
 
 import * as THREE from 'three';
@@ -96,7 +96,7 @@ export function buildDriveIn(group, track, { s, side }, lit, field, switches) {
     add(flat([slab(8.2, [3.3, 2.3], [3.95, 0.6]), slab(7.9, [4.4, 1.2], [6.1, -2.4]), slab(7.9, [6.1, -2.4], [4.4, -6]), boxAt(14.4, 4.4, 0.1, 0, 2.2, -5.4),
       ...[-7.75, 7.75].map((x) => boxAt(0.17, 3.05, 0.17, x, 1.85, 1.95))]), lit({ color: '#3f3a36', roughness: 0.85 }));
     add(flat([boxAt(16.4, 0.05, 0.05, 0, 3.24, 2.34), boxAt(0.05, 0.05, 1.7, -8.2, 3.24, 1.5), boxAt(0.05, 0.05, 1.7, 8.2, 3.24, 1.5)]), neon, false);
-    signs.roof = sign('KUROKAMI DRIVE-IN', [8.4, 1.05], { width: 1024, height: 128 })(0, 4.35, 1.75);
+    signs.roof = sign(track.def.stop, [8.4, 1.05], { width: 1024, height: 128 })(0, 4.35, 1.75);
     signs.end = sign('DRIVE-IN', [3.2, 0.57], { width: 512, height: 96 })(5.6, 3.72, 2.2);
   } else {
     add(flat([boxAt(17, 3.6, 6, 0, 1.8, -2.4), boxAt(17.8, 0.3, 7.6, 0, 3.7, -1.7), boxAt(0.2, 3.6, 0.2, -8.4, 1.8, 1.7), boxAt(0.2, 3.6, 0.2, 8.4, 1.8, 1.7)]), lit({ color: '#74706a' }));
@@ -104,7 +104,7 @@ export function buildDriveIn(group, track, { s, side }, lit, field, switches) {
     windows.color.multiplyScalar(0.62);
     add(flat([-6.3, -3.2, 0, 3.2, 6.3].map((x) => new THREE.PlaneGeometry(2.7, 2.2).translate(x, 1.65, 0.63))), windows, false);
     add(flat([boxAt(17.6, 0.06, 0.06, 0, 3.86, 2.12), boxAt(0.06, 0.06, 7.4, -8.85, 3.86, -1.6), boxAt(0.06, 0.06, 7.4, 8.85, 3.86, -1.6)]), neon, false);
-    signs.roof = sign('KUROKAMI DRIVE-IN', [10.4, 1.3], { width: 1024, height: 128 })(0, 4.65, 1.6);
+    signs.roof = sign(track.def.stop, [10.4, 1.3], { width: 1024, height: 128 })(0, 4.65, 1.6);
     signs.end = sign('DRIVE-IN', [3.7, 0.66], { width: 512, height: 96 })(6.3, 3.17, 0.68);
   }
   group.add(root);

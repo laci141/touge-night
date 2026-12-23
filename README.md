@@ -2,7 +2,7 @@
 
 **Play it live: https://touge-night.laszlokasa6.workers.dev**
 
-A 3D racing game for the browser, set on a wet Japanese mountain pass at night. Tuned for the keyboard, with buttons for phones.
+A 3D racing game for the browser, set on Japanese mountain and coast roads. Tuned for the keyboard, with buttons for phones.
 Plain ES modules and Three.js: no build step, no installs. The road, props and all sounds are generated in code; cars, plants, surfaces and the far view come from a few small files in `assets/`.
 
 ## Run it
@@ -48,7 +48,7 @@ In a time trial, pause and choose **Finish and see results** for your lap table 
 
 ## What is in it
 
-- **Circuits:** Kurokami Pass (2.7 km, five hairpins, 71 m of climb), plus two variants: Nordwald Ring (3.9 km, banked carousel) and Ardenne GT (4.4 km, wide and fast).
+- **Circuits:** Kurokami Pass (2.7 km, five hairpins, 71 m of climb), Shiomi Coast (3.4 km, sea cliffs, a red arch bridge, a tunnel and a lighthouse), plus two variants: Nordwald Ring (3.9 km, banked carousel) and Ardenne GT (4.4 km, wide and fast).
 - **Cars:** Kaze R (drift coupe), Meridian GT (balanced), Vanta X1 (hypercar, brake early). Metallic, matte or striped paint.
 - **Modes:** time trial against your ghost, race against 3 to 5 rivals, checkpoint (+10 s per gate).
 - **Conditions:** starry night, sunrise, day or sunset; dry, wet or rain.

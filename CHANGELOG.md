@@ -3,10 +3,20 @@
 ## 2026-12-23
 
 ### Added
+- Shiomi Coast, a fourth circuit along the sea: harbour straight, red arch bridge, tunnel, lighthouse cape, gallery above the water and a torii in the sea.
+- Sea with waves, foam at the shore and a glitter path under the sun; boats, wave breakers and a turning lighthouse beam.
+- Tests that no terrain covers a road.
 - Public address on Cloudflare, linked in the README.
 - Build script, automatic tests on GitHub and settings for Cloudflare Workers.
 - License: MIT for the code, a separate one for the pictures and the car model.
 - Original pictures in `raw/`.
+
+### Changed
+- Roofs of the tunnel and the rock shed disappear in the top-down camera.
+- Circuits stand in two columns in the garage on short windows.
+
+### Fixed
+- Ground covering the inner edge of the banked carousel on Nordwald Ring.
 
 ## 2026-12-22
 

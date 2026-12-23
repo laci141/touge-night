@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { createRng, fbm2, lerp, smoothstep } from '../core/math.js';
+import { SEA_LEVEL } from '../track/heightfield.js';
 import { getTexture } from './assets.js';
 import { withBakedLight } from './lighting.js';
 
@@ -86,6 +87,7 @@ function boulderGeometry(seed) {
 
 export function scatterRocks(group, track, terrain, shared, field, keepOut, total) {
   const rng = createRng(808);
+  const coast = track.def.scenery === 'coast';
   const material = rockMaterial(shared, 'boulder.webp', 3);
   const object = new THREE.Object3D();
   for (let kind = 0; kind < 3; kind++) {
@@ -97,6 +99,15 @@ export function scatterRocks(group, track, terrain, shared, field, keepOut, tota
       const p = track.toWorld(s, side * (edge + 2.6 + rng() ** 2 * 45));
       if (terrain.distanceAt(p.x, p.z) < edge + 2.2 || track.walled(s, side) || keepOut.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 17)) continue;
       items.push({ x: p.x, z: p.z, size: lerp(0.35, 1.7, rng() ** 2.4) });
+    }
+    // Big ones stand in the surf.
+    for (let tries = 0, placed = 0; coast && tries < 4000 && placed < 46; tries++) {
+      const s = rng() * track.length;
+      const p = track.toWorld(s, 14 + rng() * 75);
+      const y = terrain.heightAt(p.x, p.z);
+      if (y > SEA_LEVEL + 1.5 || y < SEA_LEVEL - 7 || track.inZone(s, 'harbour') || track.inZone(s, 'bridge') || terrain.distanceAt(p.x, p.z) < 16) continue;
+      items.push({ x: p.x, z: p.z, size: lerp(1.6, 6.5, rng() ** 1.8) });
+      placed++;
     }
     if (!items.length) continue;
     const mesh = new THREE.InstancedMesh(boulderGeometry(kind * 7.3 + 1), material, items.length);

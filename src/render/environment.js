@@ -111,6 +111,7 @@ export class Environment {
     this.ridges = [];
     if (!this.panorama) this.#buildSilhouettes();
     this.#buildCity();
+    this.#buildBayTowns();
   }
 
   /** Plain mountains for when the photographs are missing. */
@@ -186,6 +187,33 @@ export class Environment {
     this.group.add(this.city);
   }
 
+  /** Towns across the water, seen from a coastal circuit. */
+  #buildBayTowns() {
+    const rng = createRng(31);
+    const position = [];
+    const color = [];
+    const size = [];
+    const tones = ['#ffb266', '#ffd9a8', '#fff3df', '#cfe6ff'].map((c) => new THREE.Color(c));
+    for (let town = 0; town < 7; town++) {
+      const centre = 0.55 + town * 0.27 + rng() * 0.12;
+      for (let i = 0; i < 90; i++) {
+        const a = centre + (rng() + rng() - 1) * 0.13;
+        position.push(Math.cos(a) * 2560, 4 + rng() ** 4 * 60, Math.sin(a) * 2560);
+        const t = tones[Math.floor(rng() ** 1.5 * tones.length)];
+        const power = 0.35 + rng();
+        color.push(t.r * power, t.g * power, t.b * power);
+        size.push(1 + rng() ** 3 * 1.6);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
+    this.bay = new THREE.Points(geometry, this.city.material);
+    this.bay.frustumCulled = false;
+    this.group.add(this.bay);
+  }
+
   /** Small studio for car reflections: sky gradient plus soft lamp strips, matched to the time of day. */
   #buildEnvMap(preset, wet) {
     const scene = new THREE.Scene();
@@ -255,7 +283,8 @@ export class Environment {
     this.ridges.slice(0, 3).forEach((mesh, i) => mesh.material.color.set(preset.ridges[i]).lerp(this.scene.fog.color, rain * 0.6));
     this.basin?.material.color.set(preset.fog).lerp(new THREE.Color(preset.ridges[0]), 0.6);
     this.cityUniforms.uGain.value = preset.city * (1 - rain * 0.55);
-    this.city.visible = preset.city > 0;
+    this.city.visible = preset.city > 0 && !this.coast;
+    this.bay.visible = preset.city > 0 && this.coast;
 
     this.shared.uSkyTop.value.copy(u.uTop.value);
     this.shared.uSkyHorizon.value.copy(u.uHorizon.value);
@@ -267,6 +296,9 @@ export class Environment {
   }
 
   centerOn(track) {
+    this.coast = track.def.scenery === 'coast';
+    this.panorama?.setCoast(this.coast);
+    for (const mesh of this.ridges) mesh.visible = !this.coast;
     const cx = (Math.min(...track.x) + Math.max(...track.x)) / 2;
     const cz = (Math.min(...track.z) + Math.max(...track.z)) / 2;
     for (const mesh of [...this.ridges, this.city]) { mesh.position.x = cx; mesh.position.z = cz; }
@@ -275,6 +307,7 @@ export class Environment {
   update(camera, focus) {
     this.sky.position.copy(camera.position);
     this.panorama?.update(camera);
+    this.bay.position.set(camera.position.x, 0, camera.position.z);
     if (this.sun.castShadow || this.sun.intensity > 0) {
       // Snap the shadow frustum to whole texels so shadow edges do not crawl.
       const texel = 92 / this.sun.shadow.mapSize.x;
