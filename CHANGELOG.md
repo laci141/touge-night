@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 ### Added
+- Project memory (`CLAUDE.md`), handoff (`docs/HANDOFF.md`), prompts for the next pictures, and the browser checks in `tools/check/`.
 - Old petrol station on Kurokami Pass that lights up at night, and cherry trees in bloom on both Japanese circuits.
 - Photographed guardrail with rust and bolts, drink machines, and a weathered torii with a straw rope and paper strips.
 - A second, larger fishing boat with a row of squid lamps in Shiomi harbour.

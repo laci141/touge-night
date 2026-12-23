@@ -1,0 +1,39 @@
+# Touge Night: project memory
+
+Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, no framework. Current state, open work, lessons and solved errors are in `docs/HANDOFF.md`: read it before starting. How the code works is in `docs/ARCHITECTURE.md`.
+
+## How to work here
+
+- `git pull` first: more than one chat has pushed to this repository.
+- Chat in short Hungarian. Code, comments, UI text, commits and `CHANGELOG.md` in English.
+- Push to `main`; no pull request unless asked. Every commit adds a line to `CHANGELOG.md` under today's date (`## YYYY-MM-DD`).
+- Commit messages end with "🤖 Generated with Claude Code" only: no session link, no trailer, no model name.
+- `git add` by file name. `dist/`, `.claude/` and `PROMPT.md` stay out of commits.
+- The repository is public: no private data, no keys, nothing from private projects.
+- A push to `main` deploys https://touge-night.laszlokasa6.workers.dev by itself in 1 to 4 minutes. Check it with `node tools/check/rollout.cjs 60`.
+- Keep the glass panels on phone and desktop and say so in the answer. The middle of the picture stays free of panels. No moon in the night sky.
+- No real brand or car names in the game.
+
+## Adding things
+
+- **A `src` file:** add its `modulepreload` line to `index.html`.
+- **A picture:** original in `raw/`, cut version in `assets/`, name in `loadAssets` (`src/render/assets.js`), source in `CREDITS.md`.
+- **A place beside the road:** a zone in `src/track/trackData.js`, flat ground in `src/track/heightfield.js` (`sites`), the building in its own file in `src/render/` (pattern: `petrol.js`), called from `props.js`; add it to `keepOut` there so no tree grows in it.
+- **A car:** `src/physics/carSpecs.js`, measurements in `src/render/carSheets.js`, rims in `carMesh.js`, engine tone in `src/audio/audio.js`, pictures with `tools/assets/cut-car.py`.
+- **A sky:** `tools/assets/cut-sky.py`, then `apply()` and `TIMES` in `src/render/environment.js`.
+
+## Traps
+
+- Never put `immutable` caching on `/assets/*` in `_headers`: Cloudflare applies it to missing files too.
+- The build may only remove whitespace. Function names are part of the shader cache keys.
+- No backticks inside GLSL comments; they end the JavaScript string.
+- Lamps that switch on at night go into the `switches` list with a `night` and a `day` value.
+
+## Tests
+
+- `npm test` (50 tests, seconds). `npm run build` writes `dist/`.
+- Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together; `rest` needs about two minutes.
+- Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
+- Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.
+- The Python tools need `opencv-python-headless numpy scipy scikit-image fast-simplification pillow` in a virtual environment.

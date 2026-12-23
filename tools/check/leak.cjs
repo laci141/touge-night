@@ -1,0 +1,6 @@
+// Memory after repeated races, circuit and time changes: every group of numbers must stay the same. Usage: node leak.cjs
+(async()=>{ const {b,p}=await require('./lib.cjs').open({width:320,height:180}); await p.addInitScript(()=>localStorage.setItem('touge-night:settings',JSON.stringify({quality:'low',mode:'race',opponents:5})));
+await p.goto('http://game.test/'); await p.waitForFunction(()=>window.tougeNight?.loop,null,{timeout:60000});
+console.log(JSON.stringify(await p.evaluate(async()=>{ const g=tougeNight,out=[]; g.loop.paused=true; const M=()=>{g.world.render(1,1/60,{});const m=g.world.renderer.info.memory;return [m.geometries,m.textures,g.world.renderer.info.programs.length,g.world.scene.children.length];};
+ for(let i=0;i<5;i++){ g.startRace(); g.world.render(1,1/60,{}); g.showMenu(); out.push(M()); } out.push('tracks');
+ for(let i=0;i<3;i++) for(const t of ['shiomi','nordwald','ardenne','kurokami']){ g.settings.track=t; g.onSetting('track'); const m=M(); if(t==='kurokami') out.push(m); } out.push('conditions'); for(let i=0;i<4;i++){ g.settings.time=['day','night'][i%2]; g.onSetting('time'); out.push(M()); } return out; }))); await b.close(); })().catch(e=>{console.error(e);process.exit(1)})

@@ -1,0 +1,5 @@
+// Garage screenshots and scroll lengths. Usage: node menu.cjs 1280x672,400x800 race
+(async()=>{ const [,,sizes,mode]=process.argv; const {b,p}=await require('./lib.cjs').open({width:1280,height:720}); await p.addInitScript(m=>localStorage.setItem('touge-night:settings',JSON.stringify({quality:'medium',mode:m})),mode||'race');
+await p.goto('http://game.test/'); await p.waitForFunction(()=>window.tougeNight?.loop,null,{timeout:60000});
+for(const z of sizes.split(',')){ const [w,h]=z.split('x').map(Number); await p.setViewportSize({width:w,height:h}); await p.waitForTimeout(1500); await p.screenshot({path:`${require('./lib.cjs').OUT}/mn-${z}.png`}); const o=await p.evaluate(()=>['panel-mode','panel-world','panel-car'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return `${id} ${Math.round(r.top)}-${Math.round(r.bottom)} scroll ${e.scrollHeight-e.clientHeight}`}).concat(['start '+(()=>{const r=document.getElementById('start').getBoundingClientRect();return Math.round(r.top)+'-'+Math.round(r.bottom)})()])); console.log(z,o.join(' | ')); }
+await b.close(); })().catch(e=>{console.error(e);process.exit(1)})
