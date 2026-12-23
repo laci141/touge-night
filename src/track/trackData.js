@@ -55,6 +55,7 @@ export const TRACKS = [
       { type: 'drivein', side: 'right', from: 0.5, to: 0.72 },
       { type: 'torii', side: 'left', from: 21.45, to: 21.55 },
       { type: 'vending', side: 'left', from: 12.4, to: 12.5 },
+      { type: 'petrol', side: 'left', from: 16.36, to: 16.42 },
       { type: 'vending', side: 'right', from: 23.45, to: 23.55 },
       { type: 'poles', side: 'left', from: 24.4, to: 27.6 },
       { type: 'poles', side: 'left', from: 0.12, to: 0.95 },

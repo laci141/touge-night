@@ -50,12 +50,12 @@ async function model(name) {
 /** Loads everything. Returns true when files are gone because this page belongs to an older release. */
 export async function loadAssets(plants) {
   await Promise.all([
-    ...['car-hyper', 'sedan', 'keitruck', 'boat'].map((name) => model(`${name}.json`)),
+    ...['car-hyper', 'sedan', 'keitruck', 'boat', 'trawler'].map((name) => model(`${name}.json`)),
     ...Object.values(SHEETS).flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-mask.webp`, { srgb: false })]),
     texture('ground.webp', { repeat: true }), texture('cliff.webp', { repeat: true }), texture('boulder.webp', { repeat: true }),
     texture('asphalt.webp', { repeat: true }), texture('concrete.webp', { repeat: true }), texture('moss.webp', { repeat: true }),
-    ...['ivy', 'sedan', 'keitruck', 'boat', 'barrel', 'dish', 'lighthouse', 'houses', 'houses-glow', 'crane', 'container', 'shipbridge'].map((name) => texture(`${name}.webp`)), texture('drivein.webp'), texture('drivein-glow.webp'),
-    ...['basalt', 'tunnel', 'hull', 'slope'].map((name) => texture(`${name}.webp`, { repeat: true })),
+    ...['ivy', 'sedan', 'keitruck', 'boat', 'trawler', 'petrol', 'petrol-glow', 'vending', 'vending-glow', 'torii', 'torii-rope', 'barrel', 'dish', 'lighthouse', 'houses', 'houses-glow', 'crane', 'container', 'shipbridge'].map((name) => texture(`${name}.webp`)), texture('drivein.webp'), texture('drivein-glow.webp'),
+    ...['basalt', 'tunnel', 'hull', 'slope', 'guardrail'].map((name) => texture(`${name}.webp`, { repeat: true })),
     ...['sky-day', 'sky-sunset', 'sky-storm', 'sky-cloudsea'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true, smooth: false })),
     ...['range', 'valley', 'ridge', 'islands', 'port'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true })),
     ...plants.flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-normal.webp`, { srgb: false })]),

@@ -1,6 +1,6 @@
 """Cuts plants off a magenta background and writes <name>.webp (colour + alpha) and <name>-normal.webp.
 The right-hand square of each picture holds a round canopy, used when the plant is seen from above.
-Usage: cut-plant.py <source> <name> <height px> <out dir> cone|dome [green|straw|amber]"""
+Usage: cut-plant.py <source> <name> <height px> <out dir> cone|dome [green|straw|amber|pink]"""
 import sys, cv2, numpy as np
 src, name, height, out, kind = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
 im = cv2.imread(src, cv2.IMREAD_UNCHANGED).astype(np.float32)
@@ -14,6 +14,8 @@ else:
     a = np.maximum(alpha, .15)[..., None]
     rgb = (rgb - (1 - alpha)[..., None] * np.array([255, 0, 255])) / a      # undo the blend with magenta
     spill = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1] * .92, 0, None)
+    if 'pink' in sys.argv:      # petals are pink themselves: only the shine of the backdrop goes
+        spill = np.clip(spill - rgb[..., 1] * .16, 0, None)
     rgb[..., 0] -= spill; rgb[..., 2] -= spill
     rgb = np.clip(rgb, 0, 255)
 ys, xs = np.nonzero(alpha > .5)

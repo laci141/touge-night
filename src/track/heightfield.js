@@ -27,20 +27,21 @@ export class Heightfield {
     this.height = new Float32Array(total);
     this.distance = new Float32Array(total).fill(1e9);
     this.nearest = new Int32Array(total);
-    const zone = track.zones.find((q) => q.type === 'drivein');
-    if (zone) {
+    this.sites = track.zones.filter((q) => q.type === 'drivein' || q.type === 'petrol').map((zone) => {
       const s = zone.s0 + track.deltaS(zone.s0, zone.s1) / 2;
       const p = track.toWorld(s, 0);
       const side = zone.side === 'left' ? 1 : -1;
-      this.site = { ...track.toWorld(s, side * (p.rail + 8)), y: p.y - Math.tan(p.bank) * side * p.rail - 0.4, heading: p.heading };
-    }
+      return { ...track.toWorld(s, side * (p.rail + 8)), y: p.y - Math.tan(p.bank) * side * p.rail - 0.4, heading: p.heading };
+    });
     this.#build();
   }
 
-  /** Flat ground under the drive-in; the hill is cut back around it. */
+  /** Flat ground under the drive-in and the petrol station; the hill is cut back around them. */
   #level(y, x, z) {
-    const { site } = this;
-    if (!site) return y;
+    return this.sites.reduce((height, site) => this.#pad(site, height, x, z), y);
+  }
+
+  #pad(site, y, x, z) {
     const dx = x - site.x;
     const dz = z - site.z;
     const along = Math.abs(dx * Math.sin(site.heading) + dz * Math.cos(site.heading));

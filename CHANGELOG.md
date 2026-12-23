@@ -3,6 +3,9 @@
 ## 2026-12-23
 
 ### Added
+- Old petrol station on Kurokami Pass that lights up at night, and cherry trees in bloom on both Japanese circuits.
+- Photographed guardrail with rust and bolts, drink machines, and a weathered torii with a straw rope and paper strips.
+- A second, larger fishing boat with a row of squid lamps in Shiomi harbour.
 - Tsubame S, a fourth car: a light 1980s hatchback in two tones whose pop-up lamps rise at dusk.
 - Photographed summer sky by day, autumn grass on the slopes, and fishing boats modelled from a four-view sheet.
 - Container port in the bay of Shiomi Coast with cranes, a ship and floodlights, and an industrial skyline across the water that lights up at night.

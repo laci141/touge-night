@@ -26,12 +26,23 @@ export function buildHarbour(group, track, zone, side, lit, field, concrete, swi
   switches.push({ material: glow, night: 2.6, day: 0.5 });
   if (picture && packedModel('boat')) {
     const paint = lit({ map: picture, roughness: 0.5 });
+    const second = getTexture('trawler.webp');
+    const large = second && packedModel('trawler') ? lit({ map: second, roughness: 0.5 }) : null;
     const steel = lit({ color: '#b9bcbb', roughness: 0.5 });
     for (let i = 0; i < 6; i++) {
       const s = zone.s0 + span * (0.05 + i * 0.08);
       const p = track.toWorld(s, 0);
       const w = track.toWorld(s, side * (p.rail + 21 + rng() * 9));
       const matrix = new THREE.Matrix4().makeRotationY(w.heading + (rng() - 0.5) * 0.7 + (i % 2) * Math.PI).setPosition(w.x, -0.45, w.z);
+      if (large && i % 2) {
+        // The larger boat: mast, boom and a row of squid lamps over the working deck.
+        place(group, field, packedModel('trawler').toNonIndexed(), matrix, large);
+        place(group, field, mergeGeometries([box(0.11, 3.1, 0.13, 0, 3.6, -0.75), box(0.08, 1.7, 0.08, 0, 2.7, -5), box(0.05, 0.05, 4.4, 0, 3.5, -2.9)]), matrix, steel);
+        const row = new THREE.Mesh(mergeGeometries([-1.4, -2.1, -2.8, -3.5, -4.2].map((z) => bare(new THREE.SphereGeometry(0.13, 10, 8).translate(0, 3.3, z)))), glow);
+        row.applyMatrix4(matrix);
+        group.add(row);
+        continue;
+      }
       place(group, field, packedModel('boat').toNonIndexed(), matrix, paint);
       // The mast with its squid lamps is too thin for the carved model.
       place(group, field, mergeGeometries([box(0.1, 1.15, 0.12, 0, 3.2, -1.35), box(1.6, 0.05, 0.05, 0, 3.42, -1.7), box(0.05, 0.05, 0.4, 0, 3.42, -1.5)]), matrix, steel);

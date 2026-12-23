@@ -111,6 +111,7 @@ The first start picks a level from the GPU name; without a graphics card it is L
 - **Far view:** a wide landscape under a grey sky with magenta above it, then `tools/assets/cut-panorama.py` makes it repeat.
 - **Surface tile:** `tools/assets/level-tile.py`. **Drive-in front:** `tools/assets/cut-facade.py`.
 - **Sky, houses, lighthouse:** `cut-sky.py`, `cut-houses.py`, `cut-lighthouse.py` in `tools/assets/`. **Vehicle or boat from a four-view sheet:** `build-vehicle.py`. **Seamless surface:** `make-tile.py`.
+- **Guardrail, petrol station, drink machines, torii:** `tools/assets/cut-roadside.py` makes all of them from `raw/`.
 - **Strip of grass:** `tools/assets/cut-strip.py` first, for ragged ends, then `cut-plant.py`.
 - **Car model:** `tools/assets/build-car-model.mjs` turns the GLB into the small JSON file.
 

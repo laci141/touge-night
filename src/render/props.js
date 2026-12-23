@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../core/math.js';
+import { getTexture } from './assets.js';
 import { buildHarbour, buildObservatory } from './coast.js';
 import { concreteMaterial, hangIvy } from './concrete.js';
 import { buildDriveIn } from './driveIn.js';
@@ -12,6 +13,7 @@ import { groundMaterial } from './ground.js';
 import { buildLighthouse, LAMP_HEIGHT } from './lighthouse.js';
 import { withBakedLight } from './lighting.js';
 import { Nature } from './nature.js';
+import { buildPetrol } from './petrol.js';
 import { buildPort, CRANES } from './port.js';
 import { buildCliff, scatterRocks } from './rocks.js';
 import { buildBridge, buildTunnel } from './structures.js';
@@ -94,7 +96,7 @@ export function planLights(track, field) {
       }
       track.toWorld(zone.s0 + 1.25, 0, p);
       const front = track.toWorld(zone.s0 + 1.25, side * (p.rail + 0.3), {});
-      field.add({ x: front.x, y: front.y + 1.2, z: front.z, color: '#d8f6ff', power: 6, range: 20, s: zone.s0, mirror: 2 });
+      field.add({ x: front.x, y: front.y + 1.2, z: front.z, color: '#d8f6ff', power: 6, range: 20, s: zone.s0, mirror: 2, halo: false });
     }
     if (zone.type === 'shed' || zone.type === 'tunnel') {
       const span = track.deltaS(zone.s0, zone.s1);
@@ -115,6 +117,16 @@ export function planLights(track, field) {
         field.add({ x: w.x, y: w.y + (ds ? 4.4 : 1.8), z: w.z, color, power: ds ? 3.6 : 2.6, pool: ds ? 1 : 0.2, range: 24, s, mirror: ds ? 2 : 0.5, halo: false });
       }
       plan.drivein = { s, side };
+    }
+    if (zone.type === 'petrol') {
+      const s = zone.s0 + track.deltaS(zone.s0, zone.s1) / 2;
+      const side = sideSign(zone.side);
+      track.toWorld(s, 0, p);
+      for (const ds of [-3, 3]) {
+        const w = track.toWorld(s + ds, side * (p.rail + 5.5), {});
+        field.add({ x: w.x, y: w.y + 3.4, z: w.z, color: '#e8f4ff', power: 5, range: 22, s, mirror: 1.6, halo: false });
+      }
+      plan.petrol = { s, side };
     }
     if (zone.type === 'lighthouse') {
       const side = sideSign(zone.side);
@@ -221,13 +233,31 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
 
   // Vending machines.
   if (plan.vending.length) {
-    const cabinet = boxAt(1.12, 1.9, 0.72, 0, 0.98, 0);
-    instanced(group, cabinet, lit({ color: '#d9dde0', roughness: 0.4 }), plan.vending, (o, item) => { o.rotation.y = item.yaw; o.position.y -= 0.05; }, field);
-    const front = new THREE.PlaneGeometry(1.06, 1.78).translate(0, 0.98, 0.37);
-    const glow = new THREE.MeshBasicMaterial({ map: vendingTexture() });
-    glow.color.setScalar(1.9);
-    instanced(group, front, glow, plan.vending, (o, item) => { o.rotation.y = item.yaw; o.position.y -= 0.05; });
-    lampSwitches.push({ material: glow, night: 1.9, day: 0.8 });
+    const photo = getTexture('vending.webp');
+    const shine = getTexture('vending-glow.webp');
+    const stand = (o, item) => { o.rotation.y = item.yaw; o.position.y -= 0.05; };
+    const front = () => new THREE.PlaneGeometry(1.08, 1.9).translate(0, 0.98, 0.365);
+    if (photo && shine) {
+      // A red one and a white one take turns; both are on one picture. They light the road but not themselves:
+      // the lamp stands so close that the white one would burn out.
+      const face = lit({ map: photo, emissiveMap: shine, emissive: '#ffffff', roughness: 0.45 });
+      lampSwitches.push({ set: (night) => { face.emissiveIntensity = lerp(0.25, 1.9, night); } });
+      [['#a51f1c', 0], ['#cfc8bb', 0.5]].forEach(([color, u], kind) => {
+        const list = plan.vending.filter((_, i) => i % 2 === kind);
+        if (!list.length) return;
+        const plane = front();
+        const { uv } = plane.attributes;
+        for (let i = 0; i < uv.count; i++) uv.setX(i, u + uv.getX(i) / 2);
+        instanced(group, boxAt(1.1, 1.9, 0.72, 0, 0.98, 0), lit({ color, roughness: 0.5 }), list, stand);
+        instanced(group, plane, face, list, stand);
+      });
+    } else {
+      instanced(group, boxAt(1.12, 1.9, 0.72, 0, 0.98, 0), lit({ color: '#d9dde0', roughness: 0.4 }), plan.vending, stand, field);
+      const glow = new THREE.MeshBasicMaterial({ map: vendingTexture() });
+      glow.color.setScalar(1.9);
+      instanced(group, front(), glow, plan.vending, stand);
+      lampSwitches.push({ material: glow, night: 1.9, day: 0.8 });
+    }
   }
 
   const sectionRange = (zone) => {
@@ -314,6 +344,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   }
 
   const signs = plan.drivein ? buildDriveIn(group, track, plan.drivein, lit, field, lampSwitches) : null;
+  if (plan.petrol) buildPetrol(group, track, plan.petrol, lit, field, lampSwitches);
   if (plan.lighthouse) buildLighthouse(group, plan.lighthouse, lit, field, shared, lampSwitches);
   if (plan.torii) buildTorii(group, plan.torii, lit, field, lampSwitches);
   hangIvy(group, ivy, shared, field);
@@ -321,7 +352,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   if (track.def.scenery === 'coast') buildObservatory(group, track, terrain, lit, field, lampSwitches);
   const gantry = buildGantry(group, track, lit, field);
   lights?.buildLamps(group, field);
-  const keepOut = track.zones.filter((z) => z.type === 'drivein' || z.type === 'torii').map((z) => track.toWorld(z.s0 + track.deltaS(z.s0, z.s1) / 2, sideSign(z.side) * 12));
+  const keepOut = track.zones.filter((z) => ['drivein', 'petrol', 'torii'].includes(z.type)).map((z) => track.toWorld(z.s0 + track.deltaS(z.s0, z.s1) / 2, sideSign(z.side) * 12));
   scatterRocks(group, track, terrain, shared, field, keepOut, Math.round(trees / 14));
   const nature = new Nature(group, track, terrain, shared, field, { trees, grass }, keepOut);
 
@@ -340,20 +371,43 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   };
 }
 
+// The picture in pixels: its middle, the ground, and metres per pixel. Every part takes its paint straight from the front.
+const TORII = { x: 800, ground: 1405, scale: 0.0051, sheet: [80, 180, 1440, 1250] };
+
+function toriiWood() {
+  const { x: middle, ground, scale, sheet } = TORII;
+  const X = (px) => (px - middle) * scale;
+  const Y = (py) => (ground - py) * scale;
+  const post = (top, foot) => {
+    const g = new THREE.CylinderGeometry(48 * scale, 54 * scale, Y(345), 18, 4, true).translate(0, Y(345) / 2, 0);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + X(foot) + (X(top) - X(foot)) * (p.getY(i) / Y(345)));
+    return g;
+  };
+  const collar = (px) => new THREE.CylinderGeometry(60 * scale, 60 * scale, 44 * scale, 18).translate(X(px), Y(360), 0);
+  const sleeve = (px) => new THREE.CylinderGeometry(63 * scale, 65 * scale, 200 * scale, 18, 1, true).translate(X(px), Y(1304), 0);
+  const bar = (x0, x1, y0, y1, deep, curve = 0, taper = 0) => {
+    const g = new THREE.BoxGeometry(X(x1) - X(x0), Y(y0) - Y(y1), deep, 16, 1, 1);
+    const p = g.attributes.position;
+    const half = (X(x1) - X(x0)) / 2;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getX(i) / half;
+      p.setXY(i, p.getX(i) * (p.getY(i) < 0 ? 1 - taper : 1) + X((x0 + x1) / 2), p.getY(i) + (Y(y0) + Y(y1)) / 2 + t * t * curve);
+    }
+    return g;
+  };
+  const wood = flat([post(430, 398), post(1168, 1206), collar(434), collar(1166), sleeve(398), sleeve(1206),
+    bar(192, 1408, 460, 535, 0.24), bar(763, 839, 352, 462, 0.2), bar(168, 1432, 288, 356, 0.42, 0.06, 0.012), bar(92, 1508, 240, 284, 0.56, 0.25, 0.03)]);
+  const { position, uv } = wood.attributes;
+  for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) / scale + middle - sheet[0]) / sheet[2], 1 - (ground - position.getY(i) / scale - sheet[1]) / sheet[3]);
+  return wood;
+}
+
 function buildTorii(group, at, lit, field, switches) {
   const root = new THREE.Group();
   root.position.set(at.x, at.y - 0.1, at.z);
   root.rotation.y = at.heading + Math.PI / 2;
   root.scale.setScalar(at.scale ?? 1);
-  const red = flat([
-    new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(-2.1, 2.6, 0), new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(2.1, 2.6, 0),
-    boxAt(5.6, 0.32, 0.3, 0, 4.1, 0), boxAt(0.3, 0.7, 0.2, 0, 4.6, 0),
-  ]);
-  const beam = new THREE.BoxGeometry(6.9, 0.42, 0.5, 12, 1, 1).translate(0, 5.25, 0);
-  for (let i = 0; i < beam.attributes.position.count; i++) {
-    const x = beam.attributes.position.getX(i);
-    beam.attributes.position.setY(i, beam.attributes.position.getY(i) + (x / 3.45) ** 2 * 0.34);
-  }
   const bake = (g) => {
     root.updateMatrixWorld(true);
     const world = g.clone().applyMatrix4(root.matrixWorld);
@@ -361,9 +415,28 @@ function buildTorii(group, at, lit, field, switches) {
     field.bakeGeometry(world);
     return g.setAttribute('aLight', world.attributes.aLight);
   };
-  red.computeVertexNormals();
-  root.add(new THREE.Mesh(bake(red), lit({ color: '#b3261a', roughness: 0.55 })));
-  root.add(new THREE.Mesh(bake(flat([beam])), lit({ color: '#8f1d14', roughness: 0.55 })));
+  const photo = getTexture('torii.webp');
+  const rope = getTexture('torii-rope.webp');
+  if (photo && rope) {
+    const wood = toriiWood();
+    wood.computeVertexNormals();
+    root.add(new THREE.Mesh(bake(wood), lit({ map: photo, roughness: 0.7 })));
+    const strand = new THREE.PlaneGeometry(883 * TORII.scale, 425 * TORII.scale).translate((803.5 - TORII.x) * TORII.scale, (TORII.ground - 637.5) * TORII.scale, 0.34).toNonIndexed();
+    root.add(new THREE.Mesh(bake(strand), lit({ map: rope, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 })));
+  } else {
+    const red = flat([
+      new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(-2.1, 2.6, 0), new THREE.CylinderGeometry(0.2, 0.25, 5.2, 14).translate(2.1, 2.6, 0),
+      boxAt(5.6, 0.32, 0.3, 0, 4.1, 0), boxAt(0.3, 0.7, 0.2, 0, 4.6, 0),
+    ]);
+    const beam = new THREE.BoxGeometry(6.9, 0.42, 0.5, 12, 1, 1).translate(0, 5.25, 0);
+    for (let i = 0; i < beam.attributes.position.count; i++) {
+      const x = beam.attributes.position.getX(i);
+      beam.attributes.position.setY(i, beam.attributes.position.getY(i) + (x / 3.45) ** 2 * 0.34);
+    }
+    red.computeVertexNormals();
+    root.add(new THREE.Mesh(bake(red), lit({ color: '#b3261a', roughness: 0.55 })));
+    root.add(new THREE.Mesh(bake(flat([beam])), lit({ color: '#8f1d14', roughness: 0.55 })));
+  }
   if (at.inSea) { group.add(root); return; }
   const stone = flat([-3.6, 3.6].flatMap((x) => [boxAt(0.6, 0.3, 0.6, x, 0.15, 0.6), boxAt(0.22, 1, 0.22, x, 0.8, 0.6), boxAt(0.9, 0.16, 0.9, x, 1.86, 0.6)]));
   root.add(new THREE.Mesh(bake(stone), lit({ color: '#6d6c66' })));

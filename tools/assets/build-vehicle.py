@@ -1,7 +1,7 @@
 """Builds assets/<name>.json and .webp from a four-view sheet. The body is what the outlines from the side, the
 top and the front have in common; load bed or decks are then hollowed out, and the photos are projected back.
 The method comes from Dark Frontier's tools/build_models.py. Model space: +Z forward, +Y up, metres.
-Needs numpy, scipy, scikit-image, fast-simplification, opencv. Usage: build-vehicle.py <keitruck|boat> <sheet> <out dir>"""
+Needs numpy, scipy, scikit-image, fast-simplification, opencv. Usage: build-vehicle.py <keitruck|boat|trawler> <sheet> <out dir>"""
 import base64, json, sys
 import cv2, numpy as np, fast_simplification
 from scipy import ndimage as nd
@@ -12,6 +12,8 @@ from skimage.measure import marching_cubes
 VEHICLES = {
     'keitruck': dict(side=(183, 44, 839, 343), top=(183, 382, 842, 644), front=(156, 700, 419, 998), rear=(603, 700, 872, 998), nose=-1,
                      hollows=[(459, 829, 196)], wall=9, length=3.6, triangles=5200, cut=dict(side=[(443, 0, 456, 122)], front=[(0, 0, 157, 1024), (419, 0, 1024, 1024)])),
+    'trawler': dict(side=(91, 152, 916, 353), top=(91, 401, 908, 636), front=(200, 780, 446, 1001), rear=(576, 780, 822, 1001), nose=-1,
+                    hollows=[(215, 312, 236), (556, 900, 250)], wall=17, length=11.5, triangles=6200, cut=dict(side=[(0, 0, 382, 206), (566, 0, 1024, 222), (380, 0, 566, 156)], front=[(0, 0, 262, 846), (380, 0, 1024, 846), (262, 0, 380, 784)])),
     'boat': dict(side=(127, 114, 903, 334), top=(150, 399, 880, 625), front=(162, 766, 404, 996), rear=(603, 766, 857, 996), nose=1,
                  hollows=[(160, 390, 240), (652, 752, 230)], wall=17, length=9.6, triangles=5600, cut=dict(side=[(0, 0, 360, 190), (640, 0, 1024, 184)], front=[(0, 0, 212, 848), (356, 0, 1024, 848)])),
 }

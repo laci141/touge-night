@@ -263,6 +263,14 @@ export function extrudeAlong(track, side, profile, { from = 0, to = track.n, ste
 }
 
 const W_BEAM = [[0.16, 0.78], [0.04, 0.77], [0, 0.73], [0.055, 0.67], [0.09, 0.62], [0.055, 0.57], [0, 0.51], [0.04, 0.46], [0.16, 0.45]];
+/** Lays the photographed beam on the rail: three fields of 4 m side by side, with the bolts at the posts. */
+function railPicture(geometry) {
+  const uv = geometry.attributes.uv;
+  const last = W_BEAM.length - 1;
+  const climb = W_BEAM.map(([out, up], c) => (c ? Math.hypot(out - W_BEAM[c - 1][0], up - W_BEAM[c - 1][1]) : 0)).map(((sum) => (v) => (sum += v))(0));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * WALL_TILE) / 12 + 0.281, 1 - climb[i % W_BEAM.length] / climb[last]);
+  return geometry;
+}
 const SKIRT = [[0.1, -0.02], [0.5, -0.12], [1.5, -0.9], [3.6, -2.6]];
 
 function buildRacingLine(track, profile) {
@@ -319,7 +327,10 @@ export function buildTrackMeshes(track, shared, field) {
   road.receiveShadow = true;
   group.add(road);
 
-  const rail = withBakedLight(new THREE.MeshStandardMaterial({ color: '#7f8486', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), shared);
+  const beam = getTexture('guardrail.webp');
+  const rail = withBakedLight(new THREE.MeshStandardMaterial(beam
+    ? { map: beam, color: '#b4b8b9', metalness: 0.15, roughness: 0.55, side: THREE.DoubleSide }
+    : { color: '#7f8486', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), shared);
   const earth = groundMaterial(shared, track.def.scenery === 'coast');
   const blocked = (i, side) => !!track.inZone(i * track.ds, 'tunnel') || track.zones.some((z) => (z.type === 'wall' && (z.side === 'left' ? 1 : -1) === side && track.inZone(i * track.ds, 'wall') === z));
   const bridge = track.zones.find((z) => z.type === 'bridge');
@@ -330,7 +341,7 @@ export function buildTrackMeshes(track, shared, field) {
     for (let i = 0; i < track.n + 2; i += 2) {
       const stop = i >= track.n || blocked(i, side);
       if (stop && i - from > 4) {
-        const mesh = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, W_BEAM, { from, to: Math.min(i, track.n), step: 2 })), rail);
+        const mesh = new THREE.Mesh(field.bakeGeometry(railPicture(extrudeAlong(track, side, W_BEAM, { from, to: Math.min(i, track.n), step: 2 }))), rail);
         mesh.castShadow = true;
         group.add(mesh);
       }
