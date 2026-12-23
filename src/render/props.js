@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../core/math.js';
-import { getTexture } from './assets.js';
-import { buildHarbour, buildLighthouse } from './coast.js';
+import { buildHarbour, buildLighthouse, buildObservatory } from './coast.js';
+import { concreteMaterial, hangIvy } from './concrete.js';
 import { buildDriveIn } from './driveIn.js';
 import { groundMaterial } from './ground.js';
 import { withBakedLight } from './lighting.js';
@@ -230,33 +230,36 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
     const to = from + Math.round(track.deltaS(zone.s0, zone.s1) / track.ds);
     return { from, to };
   };
-  const cast = getTexture('concrete.webp');
-  const concrete = lit({ color: cast ? '#a9a69d' : '#6b6a64', map: cast, bumpMap: cast, bumpScale: 3, roughness: 0.92, side: THREE.DoubleSide });
+  const concrete = concreteMaterial(shared);
+  const oldWall = concreteMaterial(shared, { mossy: true });
+  const ivy = [];
 
   for (const zone of track.zones) {
     if (zone.type === 'cliff') group.add(buildCliff(track, zone, shared, field));
     if (zone.type === 'wall') {
       const { from, to } = sectionRange(zone);
       const side = sideSign(zone.side);
-      const wall = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, [[0.02, -0.4], [0.02, 0.8], [0.12, 0.84], [0.55, 4.2], [0.62, 4.35], [1.1, 4.4], [6, 5.4]], { from, to, step: 2 })), concrete);
+      const wall = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, [[0.02, -0.4], [0.02, 0.8], [0.12, 0.84], [0.55, 4.2], [0.62, 4.35], [1.1, 4.4], [6, 5.4]], { from, to, step: 2 })), oldWall);
       wall.receiveShadow = true;
       group.add(wall);
       // Precast ribs give the wall scale and make speed readable in the headlights.
       const ribs = [];
-      for (let i = from; i < to; i += cast ? 8 : 4) {
+      for (let i = from; i < to; i += concrete.map ? 8 : 4) {
         const p = track.toWorld(i * track.ds, 0);
         const w = track.toWorld(i * track.ds, side * (p.rail + 0.3));
         ribs.push({ x: w.x, y: w.y, z: w.z, heading: w.heading });
+        const top = track.toWorld((i + 3) * track.ds, side * (p.rail + 0.5));
+        if ((i - from) % 24 < 16) ivy.push({ x: top.x, y: p.y + 4.4, z: top.z, yaw: top.heading - side * Math.PI / 2, width: 5.2 });
       }
       instanced(group, new THREE.BoxGeometry(0.42, 3.5, 0.3).translate(0, 2.4, 0), lit({ color: '#77756e', roughness: 0.95 }), ribs,
         (o, item) => { o.rotation.order = 'YXZ'; o.rotation.y = item.heading; o.rotation.z = side * -0.13; }, field, { height: 1.5 });
     }
     if (zone.type === 'bridge') buildBridge(group, track, zone, sectionRange(zone), lit, field, concrete);
-    if (zone.type === 'tunnel') buildTunnel(group, roofs, track, zone, sectionRange(zone), field, concrete, groundMaterial(shared));
+    if (zone.type === 'tunnel') buildTunnel(group, roofs, track, zone, sectionRange(zone), field, concrete, oldWall, groundMaterial(shared), ivy);
     if (zone.type === 'harbour') buildHarbour(group, track, zone, sideSign(zone.side), lit, field, concrete, lampSwitches);
     if (zone.type === 'shed') {
       const { from, to } = sectionRange(zone);
-      group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, -1, [[0.02, -0.4], [0.02, 5.1]], { from, to, step: 2 })), concrete));
+      group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, -1, [[0.02, -0.4], [0.02, 5.1]], { from, to, step: 2 })), oldWall));
       const roof = extrudeAlong(track, -1, [[0.4, 5.75], [0.02, 5.1], [-13.6, 5.1], [-13.9, 5.1], [-13.9, 5.75], [0.4, 5.75]], { from, to, step: 2 });
       roofs.add(new THREE.Mesh(field.bakeGeometry(roof), concrete));
       const pillars = [];
@@ -307,6 +310,8 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   const signs = plan.drivein ? buildDriveIn(group, track, plan.drivein, lit, field, lampSwitches) : null;
   if (plan.lighthouse) buildLighthouse(group, plan.lighthouse, lit, field, shared, lampSwitches);
   if (plan.torii) buildTorii(group, plan.torii, lit, field, lampSwitches);
+  hangIvy(group, ivy, shared, field);
+  if (track.def.scenery === 'coast') buildObservatory(group, track, terrain, lit, field, lampSwitches);
   const gantry = buildGantry(group, track, lit, field);
   lights?.buildLamps(group, field);
   const keepOut = track.zones.filter((z) => z.type === 'drivein' || z.type === 'torii').map((z) => track.toWorld(z.s0 + track.deltaS(z.s0, z.s1) / 2, sideSign(z.side) * 12));

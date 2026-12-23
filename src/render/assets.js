@@ -32,10 +32,11 @@ async function model(name) {
 
 export async function loadAssets(plants) {
   await Promise.all([
-    model('car-hyper.json'),
+    ...['car-hyper', 'sedan', 'truck'].map((name) => model(`${name}.json`)),
     ...Object.values(SHEETS).flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-mask.webp`, { srgb: false })]),
     texture('ground.webp', { repeat: true }), texture('cliff.webp', { repeat: true }), texture('boulder.webp', { repeat: true }),
-    texture('asphalt.webp', { repeat: true }), texture('concrete.webp', { repeat: true }), texture('drivein.webp'), texture('drivein-glow.webp'),
+    texture('asphalt.webp', { repeat: true }), texture('concrete.webp', { repeat: true }), texture('moss.webp', { repeat: true }),
+    ...['ivy', 'sedan', 'truck', 'barrel', 'dish'].map((name) => texture(`${name}.webp`)), texture('drivein.webp'), texture('drivein-glow.webp'),
     ...['range', 'valley', 'ridge'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true })),
     ...plants.flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-normal.webp`, { srgb: false })]),
   ]);

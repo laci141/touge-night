@@ -52,7 +52,7 @@ const arch = (half) => {
 };
 
 /** `roofs` holds what the top-down camera has to look through. */
-export function buildTunnel(group, roofs, track, zone, { from, to }, field, concrete, earth) {
+export function buildTunnel(group, roofs, track, zone, { from, to }, field, concrete, oldWall, earth, ivy) {
   const base = track.def.half + track.railGap;
   const lining = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, 1, arch(base + 0.05).map(([x, y]) => [x - base, y]), { from, to, step: 2 })), concrete);
   const hill = new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, 1, [[-2 * base - 9, 8.4], [-2 * base - 3, 9.6], [-base, 10.4], [3, 9.6], [9, 8.4]], { from, to, step: 2 })), earth);
@@ -67,8 +67,13 @@ export function buildTunnel(group, roofs, track, zone, { from, to }, field, conc
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4.7, uv.getY(i) / 4.7);
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(p.heading + turn).setPosition(p.x, p.y, p.z));
-    const portal = new THREE.Mesh(field.bakeGeometry(g), concrete);
+    const portal = new THREE.Mesh(field.bakeGeometry(g), oldWall);
     portal.castShadow = true;
     roofs.add(portal);
+    // The heading points into the tunnel at its near end, so the outer face looks the other way.
+    const yaw = p.heading + turn;
+    for (const [x, y, width] of [[-12.5, 8.7, 6.2], [-6, 10.8, 7], [0.8, 10.8, 6.4], [7, 10.6, 6.6], [13, 8.4, 6], [3.8, 10.8, 5]]) {
+      ivy.push({ x: p.x + Math.cos(yaw) * x + Math.sin(yaw) * 0.98, y: p.y + y, z: p.z - Math.sin(yaw) * x + Math.cos(yaw) * 0.98, yaw, width });
+    }
   }
 }

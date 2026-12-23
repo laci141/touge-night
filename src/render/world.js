@@ -109,7 +109,7 @@ export class World {
         if (o.isInstancedMesh) o.dispose();
         if (o.material) [o.material].flat().forEach((m) => materials.add(m));
       });
-      for (const m of materials) { if (m.map?.isCanvasTexture) m.map.dispose(); m.uniforms?.uMap?.value.dispose(); m.uniforms?.uDepth?.value.dispose(); m.dispose(); }
+      for (const m of materials) { if (m.map?.isCanvasTexture) m.map.dispose(); m.alphaMap?.dispose(); m.uniforms?.uMap?.value.dispose(); m.uniforms?.uDepth?.value.dispose(); m.dispose(); }
     }
     this.track = track;
     this.trackGroup = new THREE.Group();

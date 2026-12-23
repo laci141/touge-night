@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getTexture } from './assets.js';
-import { signTexture } from './textures.js';
+import { packedModel } from './models.js';
+import { glowTexture, signTexture } from './textures.js';
 
 const flat = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
 const boxAt = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -107,6 +108,18 @@ export function buildDriveIn(group, track, { s, side }, lit, field, switches) {
     signs.roof = sign(track.def.stop, [10.4, 1.3], { width: 1024, height: 128 })(0, 4.65, 1.6);
     signs.end = sign('DRIVE-IN', [3.7, 0.66], { width: 512, height: 96 })(6.3, 3.17, 0.68);
   }
+  // Parked beside the building, noses to the road, each on its own soft shadow.
+  const shade = new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: glowTexture(), transparent: true, opacity: 0.8, depthWrite: false });
+  const park = (name, x, z, turn, color) => {
+    const model = packedModel(name);
+    const map = getTexture(`${name}.webp`);
+    if (!model || !map) return;
+    add(model.rotateY(turn).translate(x, 0.01, z).toNonIndexed(), lit({ map, color, roughness: 0.42, metalness: 0.1 })).castShadow = true;
+    add(new THREE.PlaneGeometry(3.6, name === 'truck' ? 9.4 : 7).rotateX(-Math.PI / 2).rotateY(turn).translate(x, 0.02, z), shade, false);
+  };
+  park('sedan', -10.6, 1.4, 0.05, '#c9cdd0');
+  if (track.def.scenery === 'coast') park('truck', 11, 0.2, Math.PI - 0.04, '#8f9a92');
+  else park('sedan', 11, 0.8, Math.PI + 0.06, '#5d7894');
   group.add(root);
   return signs;
 }

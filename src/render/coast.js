@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/math.js';
+import { getTexture } from './assets.js';
+import { barrelGeometry } from './models.js';
 
 const plain = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
 
@@ -93,6 +95,17 @@ export function buildHarbour(group, track, zone, side, lit, field, concrete, swi
     group.add(bulbs);
   }
 
+  // Fuel barrels on the quay.
+  const paint = getTexture('barrel.webp');
+  if (paint) {
+    for (let i = 0; i < 9; i++) {
+      const s = zone.s0 + span * (0.05 + 0.075 * Math.floor(i / 3) * 2) + rng() * 2.4;
+      const p = track.toWorld(s, 0);
+      const w = track.toWorld(s, side * (p.rail + 1.5 + rng() * 1.5));
+      place(group, field, mergeGeometries(barrelGeometry()), new THREE.Matrix4().makeRotationY(rng() * 6).setPosition(w.x, w.y - 0.55, w.z), lit({ map: paint, roughness: 0.55 }));
+    }
+  }
+
   // Four-legged concrete wave breakers, heaped along the outer half.
   const legs = [[0, 1, 0], [0.943, -0.333, 0], [-0.471, -0.333, 0.816], [-0.471, -0.333, -0.816]].map(([x, y, z]) => {
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize());
@@ -117,4 +130,40 @@ export function buildHarbour(group, track, zone, side, lit, field, concrete, swi
   mesh.castShadow = true;
   mesh.computeBoundingSphere();
   group.add(mesh);
+}
+
+/** A radio telescope on the highest ground inside the circuit: one photo that always turns to the viewer. */
+export function buildObservatory(group, track, terrain, lit, field, switches) {
+  const map = getTexture('dish.webp');
+  if (!map) return;
+  let best = { score: -Infinity };
+  for (let z = terrain.minZ; z < terrain.minZ + terrain.rows * terrain.cell; z += 12) {
+    for (let x = terrain.minX; x < terrain.minX + terrain.cols * terrain.cell; x += 12) {
+      const away = terrain.distanceAt(x, z);
+      const y = terrain.heightAt(x, z);
+      if (away > 55 && y > best.score) best = { x, y, z, score: y };
+    }
+  }
+  const tall = 34;
+  const material = lit({ map, alphaTest: 0.5, roughness: 0.9, color: '#c9c7c0' });
+  const bake = material.onBeforeCompile;
+  material.onBeforeCompile = (shader) => {
+    bake(shader);
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec2 eye = normalize(cameraPosition.xz - modelMatrix[3].xz); transformed = vec3(eye.y * position.x, position.y, -eye.x * position.x);`)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(.15, .75, .4));');
+  };
+  material.customProgramCacheKey = () => 'baked-observatory';
+  const width = (tall * map.image.width) / map.image.height;
+  const card = new THREE.PlaneGeometry(width, tall).translate(0, tall / 2, 0);
+  card.setAttribute('aLight', new THREE.Float32BufferAttribute(new Float32Array(12).fill(0.16), 3));
+  const mesh = new THREE.Mesh(card, material);
+  mesh.position.set(best.x, best.y - 1.5, best.z);
+  mesh.frustumCulled = false;
+  group.add(mesh);
+  const warning = new THREE.MeshBasicMaterial({ color: '#ff2a1c' });
+  switches.push({ set: (night) => warning.color.setRGB(0.4 + 5 * night, 0.05 + 0.2 * night, 0.04 + 0.12 * night) });
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), warning);
+  lamp.position.set(best.x, best.y + tall - 1.2, best.z);
+  group.add(lamp);
 }

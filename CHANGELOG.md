@@ -5,6 +5,7 @@
 ### Added
 - Shiomi Coast, a fourth circuit along the sea: harbour straight, red arch bridge, tunnel, lighthouse cape, gallery above the water and a torii in the sea.
 - Sea with waves, foam at the shore and a glitter path under the sun; boats, wave breakers and a turning lighthouse beam.
+- Moss and ivy on old walls and tunnel mouths, parked cars and a truck at the rest stops, barrels in the harbour, and a radio telescope on the hill, made from pictures of Ashfall and Dark Frontier.
 - Tests that no terrain covers a road.
 - Public address on Cloudflare, linked in the README.
 - Build script, automatic tests on GitHub and settings for Cloudflare Workers.

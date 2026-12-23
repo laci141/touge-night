@@ -4,7 +4,7 @@ The MIT license in `LICENSE` covers the source code only.
 
 ## Pictures
 
-Copyright (c) 2026 laci141. All rights reserved for the pictures in `raw` and the `.webp` files in `assets`.
+Copyright (c) 2026 laci141. All rights reserved for the pictures in `raw`, the `.webp` files in `assets`, and the models `assets/sedan.json` and `assets/truck.json`, which were made from such pictures.
 
 You may load them by playing the game and keep them in a fork of this repository. Any other use, such as in another game, a video for sale or a picture collection, needs permission first.
 
