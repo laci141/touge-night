@@ -15,11 +15,13 @@
 - Original pictures in `raw/`.
 
 ### Changed
+- The live site is one page with all code inside, and pictures are cached for good: repeat visits download only what changed.
 - Sunset is less dark in the shade; sea, haze and wet road take the colours of the storm clouds.
 - Roofs of the tunnel and the rock shed disappear in the top-down camera.
 - Circuits stand in two columns in the garage on short windows.
 
 ### Fixed
+- The game did not start for a few minutes after a release, because players got files from two releases. Missing pictures are now fetched again, and an outdated page reloads itself once.
 - Red pines looked as if they had several trunks.
 - Ground covering the inner edge of the banked carousel on Nordwald Ring.
 

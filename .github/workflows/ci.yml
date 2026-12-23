@@ -17,7 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Unit tests
         run: npm test
-      - name: Check modules and build
+      - name: Build
         run: npm run build

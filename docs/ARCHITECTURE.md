@@ -99,6 +99,10 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 
 The first start picks a level from the GPU name; without a graphics card it is Low, and the garage says why. If the median frame then takes longer than 1/52 s, the internal resolution drops in steps, to 55 % at the lowest.
 
+## Releases
+
+`tools/build.mjs` bundles `src/` with esbuild into `dist/index.html` and copies pictures under names that contain a fingerprint of their content. Cloudflare updates its servers one by one; this way a page always matches its own code. `assets.js` repeats failed downloads for about ten seconds. If a picture is still missing, the page is outdated and `main.js` reloads it, at most once in two minutes. Whitespace is minified but names are kept, because `withBakedLight` tells shader variants apart by function name.
+
 ## Adding pictures
 
 - **Plant:** photograph or generate it on plain magenta, run `tools/assets/cut-plant.py`, add a line to `src/render/plants.js`.

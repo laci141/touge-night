@@ -4,33 +4,50 @@
 import * as THREE from 'three';
 import { SHEETS } from './carSheets.js';
 
-const url = (name) => new URL(`../../assets/${name}`, import.meta.url).href;
 const store = { textures: {}, models: {} };
+const missing = [];
+
+// The build gives every file a fingerprint and leaves the list of real names in the page.
+const built = globalThis.TOUGE_FILES;
+const url = (name) => (built ? new URL(built[name] ?? `assets/${name}`, document.baseURI) : new URL(`../../assets/${name}`, import.meta.url)).href;
+
+/** Right after a release a file may not have reached every server yet, so a failed download is repeated. */
+async function fetchFile(name, load) {
+  const pauses = built ? [600, 1500, 3000, 5000] : [];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await load(url(name) + (attempt ? `?retry=${attempt}` : ''));
+    } catch {
+      if (attempt >= pauses.length) break;
+      await new Promise((resolve) => { setTimeout(resolve, pauses[attempt]); });
+    }
+  }
+  console.warn(`Asset missing: ${name}`);
+  missing.push(name);
+  return null;
+}
 
 async function texture(name, { srgb = true, repeat = false, upright = false, smooth = true } = {}) {
-  try {
-    const t = await new THREE.TextureLoader().loadAsync(url(name));
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    if (upright) t.wrapT = THREE.ClampToEdgeWrapping; // a view repeats sideways only
-    if (smooth) t.anisotropy = 8;
-    else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
-    store.textures[name] = t;
-  } catch {
-    console.warn(`Asset missing: ${name}`);
-  }
+  const t = await fetchFile(name, (address) => new THREE.TextureLoader().loadAsync(address));
+  if (!t) return;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (upright) t.wrapT = THREE.ClampToEdgeWrapping; // a view repeats sideways only
+  if (smooth) t.anisotropy = 8;
+  else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
+  store.textures[name] = t;
 }
 
 async function model(name) {
-  try {
-    const response = await fetch(url(name));
+  const data = await fetchFile(name, async (address) => {
+    const response = await fetch(address);
     if (!response.ok) throw new Error(response.status);
-    store.models[name] = await response.json();
-  } catch {
-    console.warn(`Asset missing: ${name}`);
-  }
+    return response.json();
+  });
+  if (data) store.models[name] = data;
 }
 
+/** Loads everything. Returns true when files are gone because this page belongs to an older release. */
 export async function loadAssets(plants) {
   await Promise.all([
     ...['car-hyper', 'sedan', 'keitruck'].map((name) => model(`${name}.json`)),
@@ -43,6 +60,7 @@ export async function loadAssets(plants) {
     ...['range', 'valley', 'ridge', 'islands'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true })),
     ...plants.flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-normal.webp`, { srgb: false })]),
   ]);
+  return !!built && missing.length > 0;
 }
 
 export const getTexture = (name) => store.textures[name] ?? null;

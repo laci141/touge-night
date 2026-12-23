@@ -81,7 +81,7 @@ class Game {
     await progress('Surveying the circuits', 25);
     for (const def of TRACKS) this.getTrack(def.id);
     await progress('Unloading the cars', 40);
-    await assets;
+    if (await assets && reloadOnce()) { await progress('A new version is out. Reloading', 60); return; }
     await Promise.race([document.fonts?.load('700 20px "Barlow Condensed"') ?? null, new Promise((r) => { setTimeout(r, 1500); })]).catch(() => {});
     await progress('Planting the forest', 55);
     document.body.dataset.quality = this.settings.quality;
@@ -431,6 +431,19 @@ class Game {
       this.applySize();
     }
   }
+}
+
+/** Fetches the page again when its pictures have been replaced by a newer release; at most once in two minutes. */
+function reloadOnce() {
+  try {
+    const last = Number(sessionStorage.getItem('touge-night:reloaded'));
+    if (!navigator.onLine || Date.now() - last < 120_000) return false;
+    sessionStorage.setItem('touge-night:reloaded', String(Date.now()));
+  } catch {
+    return false; // without storage it could reload forever
+  }
+  setTimeout(() => location.reload(), 400);
+  return true;
 }
 
 const game = new Game();
