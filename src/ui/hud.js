@@ -1,6 +1,7 @@
 // In-race display. Text nodes are written only when their content changes, canvases are redrawn at the
 // rate the eye needs (tachometer every frame, map and standings at 15 and 5 Hz).
 
+import { getCar } from '../physics/carSpecs.js';
 import { clamp, formatDelta, formatTime } from '../core/math.js';
 import { CAMERA_LABELS } from '../render/cameraRig.js';
 
@@ -192,7 +193,7 @@ export class Hud {
     } else if (session.mode === 'trial') {
       const board = this.records.board(session.track.id, session.weather).slice(0, 5);
       const last = session.lapLog.at(-1)?.time;
-      rows = board.map((r, i) => ({ key: i + 1, name: { kaze: 'Kaze R', meridian: 'Meridian', vanta: 'Vanta X1' }[r.carId] ?? r.carId, me: r.time === last, value: formatTime(r.time) }));
+      rows = board.map((r, i) => ({ key: i + 1, name: getCar(r.carId).name, me: r.time === last, value: formatTime(r.time) }));
     } else {
       rows = [];
     }

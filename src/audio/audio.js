@@ -6,6 +6,7 @@ import { clamp, createRng, lerp, smoothstep } from '../core/math.js';
 const REFERENCE_RPM = 3600;
 const TONES = {
   four: { bank: [1, 0.86, 0.94, 0.8], pitch: 118, decay: 95, rasp: 0.5, gain: 0.8 },
+  light: { bank: [1, 0.8, 0.95, 0.76], pitch: 138, decay: 105, rasp: 0.6, gain: 0.76 },
   six: { bank: [1, 0.93, 0.97, 0.9, 1, 0.92], pitch: 165, decay: 130, rasp: 0.35, gain: 0.82 },
   ten: { bank: [1, 0.9, 0.98, 0.92, 1, 0.88, 0.96, 0.93, 1, 0.9], pitch: 235, decay: 190, rasp: 0.28, gain: 0.78 },
 };

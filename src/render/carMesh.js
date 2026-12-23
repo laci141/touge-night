@@ -1,8 +1,9 @@
-// Puts a drivable car together: body, wheels, lights, flames, shadow. The coupe and the GT are built
+// Puts a drivable car together: body, wheels, lights, flames, shadow. All but the hypercar are built
 // from photographs (photoCar.js); the hypercar uses a simplified CC BY model (carBody.js).
 // Local axes: +Z forward, +Y up, +X left. Origin on the ground in the middle of the car.
 
 import * as THREE from 'three';
+import { clamp } from '../core/math.js';
 import { getTexture } from './assets.js';
 import { carParts } from './carBody.js';
 import { photoPaint } from './photoCar.js';
@@ -59,7 +60,7 @@ const FLAME_SHADER = {
     }`,
 };
 
-const RIMS = { coupe: '#c9ccd0', gt: '#d5d8dc', hyper: '#8b9097' };
+const RIMS = { hatch: '#c4c6c8', coupe: '#c9ccd0', gt: '#d5d8dc', hyper: '#8b9097' };
 
 export class CarModel {
   constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false } = {}) {
@@ -143,10 +144,16 @@ export class CarModel {
       if (key === 'glass') mesh.renderOrder = 4;
     }
     // Bolt-on painted parts share the colour but not the photo or the stripes.
-    if (g.painted) {
+    if (g.painted || g.popups) {
       const plain = withRimLight(make(THREE.MeshPhysicalMaterial, {}));
       applyFinish(plain, color, finish === 'stripes' ? 'solid' : finish);
-      this.#add(g.painted, plain);
+      if (g.painted) this.#add(g.painted, plain);
+      if (g.popups) {
+        this.popups = new THREE.Group();
+        this.sprung.add(this.popups);
+        for (const { shell, frame, lens } of g.popups) { this.#add(shell, plain, this.popups); this.#add(frame, dark, this.popups, false); this.#add(lens, this.head, this.popups, false); }
+        this.popupLift = 0;
+      }
     }
     if (g.tail) this.#add(g.tail, this.tail, this.sprung, false);
     if (g.pipes) this.#add(g.pipes, metal, this.sprung, false);
@@ -233,6 +240,11 @@ export class CarModel {
     this.lamps.value = white * 0.8;
     if (this.glare) this.glare.value = brake > 0.05 ? 1 : lampsOn ? 0.4 : 0;
     if (this.beam) this.beam.visible = lampsOn;
+    if (this.popups) {
+      this.popupLift = clamp(this.popupLift + (lampsOn ? 1 : -1) * Math.min(dt, 0.1) * 2.2, 0, 1);
+      this.popups.position.y = (this.popupLift - 1) * this.geometry.popups[0].drop;
+      this.popups.visible = this.popupLift > 0.02;
+    }
     this.disc.emissiveIntensity = heat * 1.6;
     this.flamePower += ((nitro ? 1 : 0) - this.flamePower) * Math.min(1, dt * 14);
     this.flameUniforms.uPower.value = this.flamePower;

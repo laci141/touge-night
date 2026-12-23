@@ -163,7 +163,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
     uEnds: { value: new THREE.Vector2(f.noseZ, -f.tailZ) },
     uCabin: { value: new THREE.Vector3(f.z(lerp(c0, c1, 0.25)), f.z(lerp(c2, c3, 0.35)), f.shape.roof) },
     uBelt: { value: new THREE.Vector4(f.z(c0), f.y(f.deck[0]), f.z(c3), f.y(f.deck[1])) },
-    uBlack: { value: f.blackPillars ? 1 : 0 },
+    uBlack: { value: f.blackPillars ? 1 : 0 }, uGloss: { value: f.white ? 0 : 0.12 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -172,7 +172,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uBrake, uHead, uStripe;
+        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uBrake, uHead, uStripe;
         varying vec3 vAt; varying vec3 vFace; vec3 gMask; vec3 gPhoto;
         void addView(vec2 uv, float w, vec2 dx, vec2 dy){ if (w < .004) return; gPhoto += textureGrad(uPhoto, uv, dx, dy).rgb * w; gMask += textureGrad(uMask, uv, dx, dy).rgb * w; }
         vec2 look(int i, vec2 p){ return clamp(uView[i].xz + uView[i].yw * p, uTile[i].xz, uTile[i].yw); }`)
@@ -201,7 +201,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         float stripe = uStripe * (smoothstep(.09, .1, abs(vAt.x)) - smoothstep(.3, .31, abs(vAt.x))) * step(.5, vAt.y);
         coat = mix(coat, dot(coat, vec3(.33)) > .4 ? vec3(.02) : vec3(.85), stripe);
         // Keep the photo's light and dark, but swap its paint for the chosen one.
-        vec3 painted = coat * mix(.5, 1., smoothstep(.0, .075, shade)) + vec3(clamp(shade - .12, 0., .3) * .12);
+        vec3 painted = coat * mix(.5, 1., smoothstep(.0, .075, shade)) + vec3(clamp(shade - .12, 0., .3) * uGloss);
         diffuseColor.rgb = mix(gPhoto, painted, gMask.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, gPhoto * .1, gMask.g);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(.6, roughnessFactor, gMask.r), .05, gMask.g);')

@@ -1,7 +1,8 @@
-"""Turns a wide photo of clouds into a sky that repeats sideways. Usage: cut-sky.py <source> <out.webp> [cyan]
+"""Turns a wide photo of clouds into a sky that repeats sideways. Usage: cut-sky.py <source> <out.webp> [cyan] [from=<row>]
 `cyan` removes the blue-green beam from the storm picture; the game draws its own lightning."""
 import sys, cv2, numpy as np
 im = cv2.imread(sys.argv[1]).astype(np.float32)
+im = im[next((int(a[5:]) for a in sys.argv if a.startswith('from=')), 0):]
 if 'cyan' in sys.argv:
     g = np.minimum(im[..., 0], im[..., 1]) - im[..., 2]
     line = np.zeros(im.shape[:2], np.uint8); line[506:, 872:918] = 1

@@ -49,6 +49,22 @@ export const CARS = [
     engine: { cylinders: 10, idleRpm: 1000, redlineRpm: 9200, tone: 'ten' },
     body: { shape: 'hyper', colors: ['#1a1d22', '#e4572e', '#dfe4e8', '#31456e', '#8f1d2c'] },
   },
+  {
+    id: 'tsubame',
+    name: 'Tsubame S',
+    archetype: 'Lightweight hatchback',
+    blurb: 'An old mountain hero with pop-up lamps. Barely a tonne, so it brakes late and changes its mind at once.',
+    mass: 960, wheelbase: 2.51, frontShare: 0.53, inertia: 1290, cgHeight: 0.47,
+    length: 4.2, width: 1.67,
+    power: 188e3, drag: 0.66, downforce: 0.00003, rolling: 0.013,
+    gearTop: [15, 24, 34, 45, 57, 69], shiftTime: 0.17, tractionShare: 0.6,
+    muFront: 1.46, muRear: 1.52, brake: 13.6,
+    peakSlipFront: 0.115, peakSlipRear: 0.108, steerMax: 0.68,
+    drift: { grip: 0.97, drive: 0.96, angle: 0.63, kick: 3.5, charge: 0.165 },
+    nitroForce: 4300, nitroSeconds: 3.6,
+    engine: { cylinders: 4, idleRpm: 1000, redlineRpm: 8600, tone: 'light' },
+    body: { shape: 'hatch', colors: ['#e9e9e6', '#c8342b', '#2f6fb0', '#e8b63a', '#5b6166'] },
+  },
 ];
 
 export const getCar = (id) => CARS.find((c) => c.id === id) ?? CARS[1];

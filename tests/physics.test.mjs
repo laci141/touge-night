@@ -105,3 +105,19 @@ test('nitro alone drives the car: it presses the gas, and the brake still wins',
   assert.ok(alone.speed > drive(spec, 20, () => ({ up: true }), 1.5).car.speed + 2, 'nitro pushes harder than gas');
   assert.ok(drive(spec, 20, () => ({ nitro: true, down: true }), 1.5).car.speed < 15);
 });
+
+test('the light hatchback stops shortest, turns in fastest and runs out of speed first', () => {
+  const light = CARS.find((c) => c.id === 'tsubame');
+  const others = CARS.filter((c) => c !== light);
+  assert.ok(others.every((c) => c.mass > light.mass + 200));
+  const top = displayStats(light).topSpeedKmh;
+  assert.ok(top > 190 && others.every((c) => displayStats(c).topSpeedKmh > top));
+  const stop = (spec) => {
+    const car = new Vehicle(spec, flatTrack);
+    car.place(0, 0, 30);
+    let distance = 0;
+    while (car.forwardSpeed > 5) { car.step(DT, { ...createInput(), brake: 1 }, { grip: 1 }); distance += car.speed * DT; }
+    return distance;
+  };
+  assert.ok(stop(light) < stop(CARS[0]) && stop(light) < stop(CARS[2]));
+});

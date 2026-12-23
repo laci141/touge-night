@@ -3,6 +3,8 @@
 ## 2026-12-23
 
 ### Added
+- Tsubame S, a fourth car: a light 1980s hatchback in two tones whose pop-up lamps rise at dusk.
+- Photographed summer sky by day, autumn grass on the slopes, and fishing boats modelled from a four-view sheet.
 - Container port in the bay of Shiomi Coast with cranes, a ship and floodlights, and an industrial skyline across the water that lights up at night.
 - Sea of clouds under Kurokami Pass at sunrise, with a sun pillar over it.
 - Old fishing village on Shiomi Coast with windows that glow at night, a photographed lighthouse, islands on the horizon, basalt cliffs, wind-bent pines and tunnel tiles.

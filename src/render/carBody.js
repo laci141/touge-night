@@ -79,12 +79,22 @@ function buildFromPhotos(spec, id) {
   const painted = [];
   const stalks = [];
   for (const s of [-1, 1]) {
-    painted.push(new THREE.SphereGeometry(0.5, 20, 14).scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
+    (mirror.dark ? stalks : painted).push(new THREE.SphereGeometry(0.5, 20, 14).scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
     stalks.push(box(0.12, 0.03, 0.07, s * half * (mirror.x - 0.1), mirror.y - 0.055, mirror.z));
   }
   const pipes = f.exhaust.x.map((x) => pipe(half * x, f.exhaust.y, f.tailZ + f.exhaust.inset, f.exhaust.radius));
+  // Lamps in little housings, drawn down below the bonnet by day.
+  const popups = f.popups && [-1, 1].map((s) => {
+    const { at: [x, z], bonnet, size: [w, h, d] } = f.popups;
+    const place = (g) => g.translate(s * x, bonnet, z);
+    return {
+      shell: place(box(w, h, d, 0, h / 2 - 0.04, 0)), frame: place(box(w - 0.02, h - 0.03, 0.012, 0, h / 2 - 0.035, d / 2)),
+      lens: place(box(w - 0.08, h - 0.075, 0.012, 0, h / 2 - 0.03, d / 2 + 0.008)), drop: h,
+    };
+  });
   return {
-    photo: id, body: { paint: photoBody(id, spec.width) }, painted: merge(painted), pipes: merge(pipes.map((p) => p.tube)),
+    popups,
+    photo: id, body: { paint: photoBody(id, spec.width) }, painted: painted.length ? merge(painted) : null, pipes: merge(pipes.map((p) => p.tube)),
     fittings: merge([...stalks, ...pipes.map((p) => p.hole), ...wells(spec.width, f)]),
     wheel: wheels(f.wheelR, width), radius: f.wheelR, axleZ: [f.axleZ[1], f.axleZ[0]],
     wheelX: [half - width / 2 - 0.012, half - width / 2 - 0.02],

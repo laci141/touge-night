@@ -1,5 +1,5 @@
 """Cuts a four-view car sheet into one colour atlas and one mask atlas (R paint, G glass, B lamps).
-Usage: cut-car.py <sheet> <coupe|gt> <out dir>. Needs numpy and opencv-python-headless.
+Usage: cut-car.py <sheet> <coupe|gt|hatch> <out dir>. Needs numpy and opencv-python-headless.
 
 Coordinates are in sheet pixels times `scale`; `shift` moves a view that was measured on its own crop.
 The same boxes appear in src/render/carSheets.js, so change them in both places."""
@@ -49,6 +49,26 @@ CARS = {
                  'side': [[(84, 766), (167, 768), (167, 784), (84, 784)]]},
         'plate': {'front': (400, 464, 213, 244), 'rear': (400, 464, 472, 503)},
     },
+    'hatch': {  # white paint over black lower panels, on a mid grey studio
+        'scale': 1, 'shift': {}, 'studio': 199, 'white': True, 'dim': {'front': .25, 'side': .2},
+        'box': {'side': (20, 1006, 765, 1085), 'top': (20, 1006, 1105, 1495), 'front': (240, 780, 12, 366), 'rear': (240, 780, 390, 738)},
+        'ground': {'side': (1077, 34), 'front': (357, 20), 'rear': (732, 34)},
+        'light': 140, 'shrink': {'side': 4},
+        'glass': {
+            'side': [[(368, 882), (508, 790), (530, 783), (641, 781), (656, 876)], [(661, 782), (682, 783), (894, 867), (880, 873), (687, 875)], [(322, 864), (346, 858), (495, 781), (506, 780), (358, 869)]],
+            'top': [[(302, 1299), (309, 1200), (328, 1153), (352, 1150), (467, 1183), (463, 1299), (467, 1406), (352, 1445), (328, 1443), (309, 1392)], [(699, 1183), (909, 1158), (916, 1299), (904, 1435), (699, 1401)],
+                    [(364, 1143), (656, 1141), (635, 1178), (500, 1178)], [(658, 1178), (688, 1141), (890, 1146)], [(364, 1452), (500, 1407), (635, 1407), (656, 1452)], [(658, 1408), (880, 1443), (870, 1452), (690, 1452)]],
+            'front': [[(308, 126), (369, 30), (650, 30), (713, 126)]], 'rear': [[(334, 480), (380, 408), (642, 408), (692, 480)]],
+        },
+        'lamp': {
+            'front': [[(287, 249), (371, 248), (372, 269), (288, 269)], [(651, 248), (736, 249), (735, 269), (651, 269)]],
+            'rear': [[(290, 531), (412, 530), (412, 579), (284, 581)], [(611, 530), (733, 531), (739, 581), (611, 579)]],
+            'side': [[(957, 889), (971, 889), (979, 928), (960, 928)], [(32, 963), (49, 963), (49, 981), (33, 981)], [(61, 934), (96, 934), (96, 943), (61, 943)]],
+        },
+        'bare': {'side': [[(20, 935), (1006, 935), (1006, 1085), (20, 1085)]], 'front': [[(240, 205), (780, 205), (780, 366), (240, 366)]], 'rear': [[(240, 527), (780, 527), (780, 738), (240, 738)]],
+                 'top': [[(20, 1105), (51, 1105), (51, 1495), (20, 1495)]]},
+        'plate': {'front': (459, 563, 262, 308), 'rear': (462, 561, 543, 588)},
+    },
 }
 SIZE = {'side': (1280, 395), 'top': (1280, 498), 'front': (640, 433), 'rear': (640, 428)}
 PLACE = {'side': (0, 0), 'top': (0, 400), 'front': (0, 904), 'rear': (640, 904)}
@@ -81,7 +101,8 @@ for name, box in car['box'].items():
     glass, lamp = fill(car['glass'].get(name, [])), fill(car['lamp'].get(name, []))
 
     # Silhouette without the shadow on the ground.
-    body = ((lum < car['light']) | (sat > 26) | (glass > 0) | (lamp > 0)).astype(np.uint8)
+    bright = lum > car['studio'] + 22 if 'studio' in car else np.zeros_like(lum, bool)
+    body = ((lum < car['light']) | bright | (sat > 26) | (glass > 0) | (lamp > 0)).astype(np.uint8)
     body = cv2.morphologyEx(body, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     _, lab, st, _ = cv2.connectedComponentsWithStats(body)
     body = (lab == 1 + np.argmax(st[1:, 4])).astype(np.uint8)
@@ -94,8 +115,11 @@ for name, box in car['box'].items():
         body[box[2] + np.arange(h) / sy > level - clear, :] = 0
 
     # Paint is whatever leans blue; reflections on it are paler but still count.
-    low, span = car['blue']         # a stronger blue leaves room to tell black pillars from paint
-    paint = np.clip(((B - R) / np.maximum(f.max(2), 30) - low) / span, 0, 1) * np.clip((lum - 16) / 14, 0, 1)
+    if car.get('white'):
+        paint = np.clip((lum - 118) / 50, 0, 1) * np.clip(1.6 - sat / 24, 0, 1)
+    else:
+        low, span = car['blue']     # a stronger blue leaves room to tell black pillars from paint
+        paint = np.clip(((B - R) / np.maximum(f.max(2), 30) - low) / span, 0, 1) * np.clip((lum - 16) / 14, 0, 1)
     paint = cv2.morphologyEx(paint.astype(np.float32), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     paint *= 1 - fill(car['bare'].get(name, [])) / 255.
     if name in car['plate']:
@@ -112,7 +136,7 @@ for name, box in car['box'].items():
     sharp = cv2.addWeighted(full, 1.45, cv2.GaussianBlur(full, (0, 0), 1.6), -.45, 0)
     px, py = PLACE[name]
     color[py:py + h, px:px + w] = sharp
-    mask[py:py + h, px:px + w] = np.stack([lamp * body, glass[ny, nx], paint[ny, nx]], 2)
+    mask[py:py + h, px:px + w] = np.stack([(lamp * car.get('dim', {}).get(name, 1)).astype(np.uint8) * body, glass[ny, nx], paint[ny, nx]], 2)
 
 out = f'{sys.argv[3]}/car-{sys.argv[2]}'
 cv2.imwrite(out + '.webp', color, [cv2.IMWRITE_WEBP_QUALITY, 90])

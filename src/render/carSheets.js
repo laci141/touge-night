@@ -8,7 +8,9 @@
 //   shape      crown: how far the bonnet rises over its edges; glass, roof: half widths of the waist rail
 //              and the gutter; bulge: how much the fenders swell
 //   front, rear  photo calibration: centre x, ground y, px per half width, px per metre of height
+//   white      the photographed paint is white, so it carries no highlights of its own
 //   lamps      where beams start and glare sits, in metres from the middle of the car
+//   popups     lamps that rise out of the bonnet: [x, z] of the middle, top of the bonnet there, [width, height, depth]
 //   box        the part of the sheet each view was cut from; `centre` is the car's axis in the top view
 
 export const SHEETS = {
@@ -37,5 +39,19 @@ export const SHEETS = {
     centre: 973.5, front: [432.2, 289, 165, 171.2], rear: [431.7, 557, 166, 170.4],
     mirror: { x: 0.99, y: 0.89, z: 0.5, size: [0.19, 0.13, 0.13] }, exhaust: { x: [0.63, -0.63], y: 0.255, inset: 0.15, radius: 0.05 },
     lamps: { head: [[0.66, 0.46, 2.1], [-0.66, 0.46, 2.1]], tail: [[0.62, 0.79, -2.2], [-0.62, 0.79, -2.2]] },
+  },
+  hatch: {
+    file: 'car-hatch', white: true, px: 230, mid: 513, ground: 1077, half: 168,
+    axles: [217, 795], wheel: 65.5, arch: 78,
+    top: [[30, 962], [32, 954], [38, 951], [42, 942], [48, 934], [60, 924], [75, 918], [100, 911], [140, 899], [180, 890], [221, 881], [260, 874], [290, 869], [318, 864], [332, 860], [345, 854], [360, 846], [390, 830], [420, 814], [450, 799], [480, 786], [505, 779], [540, 775], [600, 774], [650, 775], [700, 779], [730, 784], [760, 793], [800, 806], [840, 820], [880, 835], [905, 844], [918, 850], [932, 847], [950, 843.5], [964, 843], [969, 858], [973, 884], [978, 916], [984, 944], [990, 951], [996, 964]],
+    low: [[30, 984], [36, 1002], [42, 1028], [60, 1031], [130, 1033], [300, 1038], [500, 1040], [720, 1037], [870, 1024], [950, 1020], [975, 1012], [988, 990], [996, 974]],
+    wide: [[30, 28], [33, 62], [36, 88], [40, 116], [45, 136], [50, 144.5], [56, 148], [70, 151], [85, 154], [110, 157], [140, 160], [180, 166], [221, 168], [260, 167], [300, 165], [340, 165.5], [420, 167], [600, 168], [800, 169.5], [840, 167.5], [880, 164], [910, 161.5], [945, 158.5], [965, 155], [975, 148], [982, 134], [988, 104], [993, 66], [996, 30]],
+    deck: [872, 862], cabin: [298, 348, 886, 926],
+    shape: { crown: 0.03, glass: 0.9, roof: 0.65, bulge: 0.4 },
+    box: { side: [20, 1006, 765, 1085], top: [20, 1006, 1105, 1495], front: [240, 780, 12, 366], rear: [240, 780, 390, 738] },
+    centre: 1299, front: [510, 357, 252, 254.4], rear: [510, 732, 246, 252],
+    mirror: { x: 1.02, y: 0.935, z: 0.45, size: [0.2, 0.13, 0.12], dark: true }, exhaust: { x: [0.575], y: 0.27, inset: 0.13, radius: 0.034 },
+    lamps: { head: [[0.56, 0.76, 1.98], [-0.56, 0.76, 1.98]], tail: [[0.54, 0.69, -2.1], [-0.54, 0.69, -2.1]] },
+    popups: { at: [0.565, 1.83], bonnet: 0.69, size: [0.3, 0.17, 0.24] },
   },
 };

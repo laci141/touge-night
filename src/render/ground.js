@@ -1,5 +1,5 @@
-// Hillside surface: a tiled photo of the forest floor, broken up so the tiling never shows, and rock on
-// steep faces. Used by the terrain and by the bank beside the road.
+// Hillside surface: photos of autumn grass and of the forest floor in changing patches, so no tile ever
+// shows, and rock on steep faces. Used by the terrain and by the bank beside the road.
 
 import * as THREE from 'three';
 import { getTexture } from './assets.js';
@@ -8,22 +8,25 @@ import { withBakedLight } from './lighting.js';
 
 export function groundMaterial(shared, coast = false) {
   const photo = getTexture('ground.webp');
+  const grass = getTexture('slope.webp') ?? photo;
   const cliff = getTexture(coast ? 'basalt.webp' : 'cliff.webp') ?? photo;
   return withBakedLight(new THREE.MeshLambertMaterial({ color: '#ffffff' }), shared, photo ? function photoGround(shader) {
     shader.uniforms.uGround = { value: photo };
     shader.uniforms.uCliff = { value: cliff };
+    shader.uniforms.uGrass = { value: grass };
     shader.uniforms.uShore = shared.uShore;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround; varying vec3 vGroundN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position; vGroundN = normal;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${NOISE_GLSL}\nuniform sampler2D uGround, uCliff; uniform float uShore; varying vec3 vGround; varying vec3 vGroundN;`)
+      .replace('#include <common>', `#include <common>\n${NOISE_GLSL}\nuniform sampler2D uGround, uCliff, uGrass; uniform float uShore; varying vec3 vGround; varying vec3 vGroundN;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 g = vGround.xz;
         float broad = vnoise(g * .035) * .6 + vnoise(g * .17) * .4;
-        vec3 a = texture2D(uGround, g / 3.6).rgb;
-        vec3 b = texture2D(uGround, mat2(.8, .6, -.6, .8) * g / 9.7 + .37).rgb;
-        vec3 floorColor = mix(a, b, smoothstep(.35, .65, vnoise(g * .31))) * (.62 + .75 * broad);
+        // The grass appears at two sizes and angles; leaves and soil of the forest lie between.
+        vec3 a = mix(texture2D(uGrass, g / 3.1).rgb, texture2D(uGrass, mat2(.8, .6, -.6, .8) * g / 5.3 + .37).rgb, smoothstep(.35, .65, vnoise(g * .31)));
+        vec3 b = texture2D(uGround, mat2(.6, -.8, .8, .6) * g / 4.4 + .11).rgb;
+        vec3 floorColor = mix(a, b, smoothstep(.52, .7, vnoise(g * .13 + 3.) * .65 + vnoise(g * .7) * .35)) * (.62 + .75 * broad);
         float steep = 1. - smoothstep(.7, .84, normalize(vGroundN).y + (broad - .5) * .12);
         vec3 n = abs(normalize(vGroundN));
         vec3 rock = (texture2D(uCliff, vec2(g.x, vGround.y) / 7.).rgb * n.z + texture2D(uCliff, vec2(g.y, vGround.y) / 7.).rgb * n.x + texture2D(uCliff, g / 7.).rgb * n.y) / (n.x + n.y + n.z);

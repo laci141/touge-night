@@ -20,7 +20,7 @@ export const TIMES = {
     ground: '#6e6058', ambient: 3.8, sky: '#b2bde4', fog: '#a48e98', fogDensity: 0.0022, stars: 0.05, lamps: 0.75, foliage: 0.12, exposure: 1.0, env: 0.9, rim: '#ffc4a0', rimPower: 0.25, paintGlow: 0.05, ridges: ['#4a4a66', '#6d6680', '#988796'], city: 0.7, headlights: 0.7, land: '#ffc0a0', landPower: 1.3, mist: 0.12, storm: '#ffc2a8', stormPower: 1.8, fade: 0.42,
   },
   day: {
-    label: 'Day', top: '#2f72c4', horizon: '#d3e2ea', glow: '#ffe2b4', glowPower: 0.5, sun: '#ffe6bd', sunPower: 3.9, sunDir: [0.62, 0.52, 0.42], disc: 2,
+    label: 'Day', top: '#3f86cf', horizon: '#c6d6e2', glow: '#ffe2b4', glowPower: 0.5, sun: '#ffe6bd', sunPower: 3.9, sunDir: [0.62, 0.52, 0.42], disc: 2,
     ground: '#5a5a48', ambient: 1.9, sky: '#b6cfe6', fog: '#b4cad8', fogDensity: 0.0016, stars: 0, lamps: 0, exposure: 0.86, env: 1, rim: '#ffffff', rimPower: 0, paintGlow: 0, ridges: ['#5d7a7c', '#7f9ba4', '#a3bac4'], city: 0, headlights: 0.15, land: '#fff2dc', landPower: 2.6, mist: 0, storm: '#f4f8ff', stormPower: 3.4,
   },
 };
@@ -303,20 +303,20 @@ export class Environment {
     u.uDisc.value = rain ? 0 : preset.disc;
     u.uCloud.value = rain ? 1 : { night: 0.02, sunrise: 0.34, day: 0.2 }[timeId] ?? 0.42;
 
-    const clouds = cloudSea || getTexture(rain ? 'sky-storm.webp' : timeId === 'sunset' ? 'sky-sunset.webp' : '');
+    const clouds = cloudSea || getTexture(rain ? 'sky-storm.webp' : { day: 'sky-day.webp', sunset: 'sky-sunset.webp' }[timeId] ?? '');
     u.uPhoto.value = clouds ? 1 : 0;
     u.uClouds.value = clouds;
     u.uFade.value = rain ? 0 : preset.fade ?? 0;
     u.uHaze.value = cloudSea ? 0 : 0.55;
     if (cloudSea) u.uFrame.value.set(0.5 / Math.PI, 0.291 - Math.atan2(u.uSunDir.value.x, u.uSunDir.value.z) / (Math.PI * 2), -0.502, 0.845);
-    else u.uFrame.value.set(1 / Math.PI, 0, 0, 1.344);
+    else u.uFrame.value.set(1 / Math.PI, 0, 0, timeId === 'day' && !rain ? 1.02 : 1.344); // summer clouds stay low
     if (rain) {
       u.uTint.value.set(preset.storm).multiplyScalar(preset.stormPower);
       // Sea, wet road and haze take the colours of the storm picture.
       u.uHorizon.value.setRGB(0.095, 0.112, 0.127).multiply(u.uTint.value);
       u.uTop.value.setRGB(0.05, 0.076, 0.13).multiply(u.uTint.value);
     }
-    if (!rain) u.uTint.value.setRGB(1.12, 1.08, 1);
+    if (!rain) u.uTint.value.setRGB(...(timeId === 'day' ? [1.62, 1.72, 1.86] : [1.12, 1.08, 1]));
 
     this.hemi.color.set(preset.sky);
     this.hemi.groundColor.set(preset.ground);

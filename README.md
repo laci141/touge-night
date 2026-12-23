@@ -49,7 +49,7 @@ In a time trial, pause and choose **Finish and see results** for your lap table 
 ## What is in it
 
 - **Circuits:** Kurokami Pass (2.7 km, five hairpins, 71 m of climb), Shiomi Coast (3.4 km, sea cliffs, a red arch bridge, a tunnel and a lighthouse), plus two variants: Nordwald Ring (3.9 km, banked carousel) and Ardenne GT (4.4 km, wide and fast).
-- **Cars:** Kaze R (drift coupe), Meridian GT (balanced), Vanta X1 (hypercar, brake early). Metallic, matte or striped paint.
+- **Cars:** Kaze R (drift coupe), Meridian GT (balanced), Vanta X1 (hypercar, brake early), Tsubame S (light 1980s hatchback with pop-up lamps). Metallic, matte or striped paint.
 - **Modes:** time trial against your ghost, race against 3 to 5 rivals, checkpoint (+10 s per gate).
 - **Conditions:** starry night, sunrise (above a sea of clouds on Kurokami), day or sunset; dry, wet or rain.
 - **Timing:** three sectors per lap. Green is a personal best, purple is the best in any car on that circuit and surface.
@@ -82,7 +82,7 @@ Cloudflare Workers is connected to this GitHub repository (Git integration): eve
 ## License
 
 - **Code:** MIT, see [LICENSE](LICENSE).
-- **Pictures:** all rights reserved, see [ASSETS-LICENSE.md](ASSETS-LICENSE.md). They were generated with Google Gemini, two skies with other AI tools.
+- **Pictures:** all rights reserved, see [ASSETS-LICENSE.md](ASSETS-LICENSE.md). They were generated with Google Gemini, some with OpenAI and Muse.
 - **Car model:** CC BY 4.0. All sources are in [CREDITS.md](CREDITS.md).
 
 ## Known limits

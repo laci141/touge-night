@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/math.js';
 import { getTexture } from './assets.js';
-import { barrelGeometry } from './models.js';
+import { barrelGeometry, packedModel } from './models.js';
 
 /** Bakes lamp light into geometry that is already in world space. */
 function place(group, field, geometry, matrix, material) {
@@ -16,46 +16,29 @@ function place(group, field, geometry, matrix, material) {
   return mesh;
 }
 
-/** Small fishing boat, about nine metres long, bow towards +Z. */
-function hull() {
-  const position = [];
-  const stations = [[-4.4, 1.25, 1.05], [-2, 1.45, 1], [1, 1.4, 1.1], [3, 0.95, 1.4], [4.8, 0.06, 1.9]];
-  const ring = ([z, w, h]) => [[-w, h, z], [-w * 0.72, -0.5, z * 0.96], [w * 0.72, -0.5, z * 0.96], [w, h, z]];
-  const quad = (a, b, c, d) => position.push(...a, ...b, ...c, ...a, ...c, ...d);
-  for (let i = 0; i < stations.length - 1; i++) {
-    const a = ring(stations[i]);
-    const b = ring(stations[i + 1]);
-    for (let k = 0; k < 3; k++) quad(a[k], b[k], b[k + 1], a[k + 1]);
-    const deck = (r, j) => [r[j][0], r[j][1] - 0.28, r[j][2]];
-    quad(deck(a, 3), deck(b, 3), deck(b, 0), deck(a, 0));
-  }
-  const stern = ring(stations[0]);
-  quad(stern[0], stern[1], stern[2], stern[3]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
 export function buildHarbour(group, track, zone, side, lit, field, concrete, switches) {
   const span = track.deltaS(zone.s0, zone.s1);
   const rng = createRng(515);
   const bare = (g) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; };
   const box = (w, h, d, x, y, z) => bare(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-  const white = lit({ color: '#cfd3d2', roughness: 0.5, side: THREE.DoubleSide });
-  const blue = lit({ color: '#1f4a78', roughness: 0.5 });
+  const picture = getTexture('boat.webp');
   const glow = new THREE.MeshBasicMaterial({ color: '#ffe3b0' });
   switches.push({ material: glow, night: 2.6, day: 0.5 });
-  for (let i = 0; i < 6; i++) {
-    const s = zone.s0 + span * (0.06 + i * 0.075);
-    const p = track.toWorld(s, 0);
-    const w = track.toWorld(s, side * (p.rail + 21 + rng() * 9));
-    const matrix = new THREE.Matrix4().makeRotationY(w.heading + (rng() - 0.5) * 0.7 + (i % 2) * Math.PI).setPosition(w.x, 0.1, w.z);
-    place(group, field, mergeGeometries([hull(), box(1.7, 1.5, 2.2, 0, 1.5, -1.6)]), matrix, white);
-    place(group, field, mergeGeometries([box(2, 0.16, 2.6, 0, 2.32, -1.6), box(0.1, 3.6, 0.1, 0, 3.6, -0.3), box(0.08, 0.08, 4.4, 0, 4.4, 1.4), box(0.08, 3.4, 0.08, 0, 2.7, 3.5)]), matrix, blue);
-    const bulbs = new THREE.Mesh(mergeGeometries([-0.6, 0.4, 1.4, 2.4, 3.4].map((z) => box(0.2, 0.26, 0.2, 0, 4.2, z))), glow);
-    bulbs.applyMatrix4(matrix);
-    group.add(bulbs);
+  if (picture && packedModel('boat')) {
+    const paint = lit({ map: picture, roughness: 0.5 });
+    const steel = lit({ color: '#b9bcbb', roughness: 0.5 });
+    for (let i = 0; i < 6; i++) {
+      const s = zone.s0 + span * (0.05 + i * 0.08);
+      const p = track.toWorld(s, 0);
+      const w = track.toWorld(s, side * (p.rail + 21 + rng() * 9));
+      const matrix = new THREE.Matrix4().makeRotationY(w.heading + (rng() - 0.5) * 0.7 + (i % 2) * Math.PI).setPosition(w.x, -0.45, w.z);
+      place(group, field, packedModel('boat').toNonIndexed(), matrix, paint);
+      // The mast with its squid lamps is too thin for the carved model.
+      place(group, field, mergeGeometries([box(0.1, 1.15, 0.12, 0, 3.2, -1.35), box(1.6, 0.05, 0.05, 0, 3.42, -1.7), box(0.05, 0.05, 0.4, 0, 3.42, -1.5)]), matrix, steel);
+      const bulbs = new THREE.Mesh(mergeGeometries([-0.66, -0.24, 0.24, 0.66].map((x) => bare(new THREE.SphereGeometry(0.15, 10, 8).translate(x, 3.6, -1.7)))), glow);
+      bulbs.applyMatrix4(matrix);
+      group.add(bulbs);
+    }
   }
 
   // Fuel barrels on the quay.

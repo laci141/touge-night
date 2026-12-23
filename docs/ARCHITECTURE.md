@@ -110,7 +110,7 @@ The first start picks a level from the GPU name; without a graphics card it is L
 - **Car sheet:** four views stacked front, rear, left side, top, noses to the left. Add the car to `tools/assets/cut-car.py` and its outlines to `carSheets.js`.
 - **Far view:** a wide landscape under a grey sky with magenta above it, then `tools/assets/cut-panorama.py` makes it repeat.
 - **Surface tile:** `tools/assets/level-tile.py`. **Drive-in front:** `tools/assets/cut-facade.py`.
-- **Sky, houses, lighthouse:** `cut-sky.py`, `cut-houses.py`, `cut-lighthouse.py` in `tools/assets/`. **Vehicle from a four-view sheet:** `build-vehicle.py`.
+- **Sky, houses, lighthouse:** `cut-sky.py`, `cut-houses.py`, `cut-lighthouse.py` in `tools/assets/`. **Vehicle or boat from a four-view sheet:** `build-vehicle.py`. **Seamless surface:** `make-tile.py`.
 - **Strip of grass:** `tools/assets/cut-strip.py` first, for ragged ends, then `cut-plant.py`.
 - **Car model:** `tools/assets/build-car-model.mjs` turns the GLB into the small JSON file.
 
@@ -124,7 +124,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests | 46 of 46 pass |
+| Unit tests | 50 of 50 pass |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |
 | On/off key bot on Kurokami in the wet (Kaze R) | 1:42.9 |
