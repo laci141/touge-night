@@ -81,6 +81,8 @@ Cloudflare Workers is connected to this GitHub repository (Git integration): eve
 
 ## License
 
+All cars are fictional. The game is not affiliated with, endorsed by or connected to any car manufacturer.
+
 - **Code:** MIT, see [LICENSE](LICENSE).
 - **Pictures:** all rights reserved, see [ASSETS-LICENSE.md](ASSETS-LICENSE.md). They were generated with Google Gemini, some with OpenAI and Muse.
 - **Car model:** CC BY 4.0. All sources are in [CREDITS.md](CREDITS.md).

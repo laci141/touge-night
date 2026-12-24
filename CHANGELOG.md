@@ -13,6 +13,8 @@
 - Races with 3, 5, 7 or 9 rivals; the list on screen shows the leader and the cars around you.
 
 ### Changed
+- Falke 9, Fiamma V8 and Colosse 16 have a design of their own: slim LED lamps, new tail lights, more air intakes, and a splitter, side blades, diffuser fins and a wing in 3D, with more downforce to match.
+- README: all cars are fictional and not connected to any manufacturer.
 - Pictures of cars that are not on screen leave the graphics memory.
 - Vanta X1 and Tsubame S have new bodies from photo sheets; the game downloads about 1 MB less.
 - Kaze R has a new body from a photo sheet with about five times the detail: lamp interiors, panel gaps, vents, intercooler.

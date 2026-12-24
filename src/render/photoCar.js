@@ -8,7 +8,7 @@ import { clamp, lerp, smoothstep } from '../core/math.js';
 import { SHEETS } from './carSheets.js';
 
 /** Monotone cubic through measured points: outlines never overshoot between two of them. */
-function table(points, x) {
+export function table(points, x) {
   let i = 0;
   while (i < points.length - 2 && x > points[i + 1][0]) i++;
   const [a, va] = points[i];

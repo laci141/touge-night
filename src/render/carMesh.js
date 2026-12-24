@@ -161,6 +161,7 @@ export class CarModel {
     if (g.tail) this.#add(g.tail, this.tail, this.sprung, false);
     if (g.pipes) this.#add(g.pipes, metal, this.sprung, false);
     if (g.fittings) this.#add(g.fittings, dark);
+    if (g.aero) this.#add(g.aero, make(THREE.MeshStandardMaterial, { color: '#0c0d0f', roughness: 0.82, metalness: 0, side: THREE.DoubleSide }));
 
     this.disc = make(THREE.MeshStandardMaterial, { color: '#7a7f85', metalness: 0.9, roughness: 0.4, emissive: '#ff3a08', emissiveIntensity: 0 });
     if (this.simple) for (const m of this.materials) if (m.clearcoat) m.clearcoat = 0;

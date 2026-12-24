@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getModel } from './assets.js';
 import { SHEETS } from './carSheets.js';
-import { photoBody, sheetFrame } from './photoCar.js';
+import { photoBody, sheetFrame, table } from './photoCar.js';
 
 const cache = new Map();
 const plain = (g) => {
@@ -79,6 +79,43 @@ function wells(width, f) {
   return list;
 }
 
+/** Parts that guide the air, in dark carbon: a splitter that follows the nose, blades along the sills, fins under the
+ *  tail and a wing on two struts. Everything is placed from the car's own outlines. */
+function aeroParts(f, half) {
+  const wide = (x) => (table(f.wide, x) / f.half) * half;
+  const low = (x) => f.y(table(f.low, x));
+  const list = [];
+  const start = f.nose + 0.03 * f.px;
+  const plan = [];
+  for (let i = 0; i <= 14; i++) {
+    const x = start + 0.42 * f.px * (i / 14) ** 1.6;
+    plan.push([wide(x) + 0.02, f.z(x) + 0.05 * (1 - i / 14)]);
+  }
+  const outline = new THREE.Shape([...plan.map(([x, z]) => new THREE.Vector2(x, z)), ...plan.reverse().map(([x, z]) => new THREE.Vector2(-x, z))]);
+  list.push(new THREE.ExtrudeGeometry(outline, { depth: 0.018, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, low(start + 0.3 * f.px) + 0.012, 0));
+  const [front, rear] = f.axleZ;
+  const from = front - f.archR - 0.03;
+  const to = rear + f.archR + 0.03;
+  const sill = low((f.axles[0] + f.axles[1]) / 2);
+  for (const s of [-1, 1]) {
+    list.push(box(0.09, 0.016, from - to, s * (half * 0.965), sill + 0.012, (from + to) / 2));
+    list.push(box(0.012, 0.075, 0.34, s * (half * 0.965 + 0.045), sill + 0.045, to + 0.2)); // small upright fin before the rear wheel
+    for (const at of [0.2, 0.42]) list.push(box(0.014, 0.12, 0.34, s * half * at, low(f.tail - 0.3 * f.px) - 0.02, f.tailZ + 0.2));
+  }
+  const [share, height, inset, chord] = f.aero.wing;
+  const deck = f.y(table(f.top, f.tail - inset * f.px));
+  const z = f.tailZ + inset;
+  // A thin wing profile, its rear edge higher.
+  const profile = new THREE.Shape([[0, 0], [0.12, 0.028], [0.4, 0.034], [1, 0.012], [1, 0.004], [0.4, 0.004]].map(([u, v]) => new THREE.Vector2(u * chord, v)));
+  const span = half * 2 * share;
+  list.push(new THREE.ExtrudeGeometry(profile, { depth: span, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-span / 2, 0, chord / 2).rotateX(0.13).translate(0, deck + height, z));
+  for (const s of [-1, 1]) {
+    list.push(box(0.014, height + 0.05, chord * 0.5, s * span * 0.3, deck + height / 2 - 0.02, z));
+    list.push(box(0.012, 0.075, chord * 1.02, s * span * 0.5, deck + height + 0.006, z));
+  }
+  return list;
+}
+
 function buildFromPhotos(spec, id) {
   const f = sheetFrame(id);
   const half = spec.width / 2;
@@ -105,6 +142,7 @@ function buildFromPhotos(spec, id) {
     popups,
     photo: id, body: { paint: photoBody(id, spec.width) }, painted: painted.length ? merge(painted) : null, pipes: pipes.length ? merge(pipes.map((p) => p.tube)) : null,
     fittings: merge([...stalks, ...pipes.map((p) => p.hole), ...wells(spec.width, f)]),
+    aero: f.aero ? merge(aeroParts(f, half)) : null,
     wheel: wheels(f.wheelR, width), radius: f.wheelR, axleZ: [f.axleZ[1], f.axleZ[0]],
     wheelX: [half - width / 2 - 0.012, half - width / 2 - 0.02],
     headlamps: f.lamps.head.map((p) => new THREE.Vector3(...p)), taillamps: f.lamps.tail.map((p) => new THREE.Vector3(...p)),
