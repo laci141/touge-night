@@ -7,7 +7,7 @@
 | Tsubame S photo sheet (`assets/car-hatch*`), fishing boats, day sky, autumn grass, petrol station, drink machines, torii, cherry tree and guardrail | Generated with OpenAI by the project owner | |
 | Sunset sky and sea of clouds (`assets/sky-sunset.webp`, `assets/sky-cloudsea.webp`) | Generated with AI picture tools (the sunset with Muse) by the project owner | |
 | Parked car (`sedan`), storm clouds, port skyline, crane, container, ship, radio telescope, barrel, moss and ivy in `assets/` | Taken from the owner's games Dark Frontier and Ashfall; the pictures were generated with Google Gemini | |
-| Pit building, grandstand, tyre wall and half-timbered houses (`pits*`, `grandstand`, `tyrewall`, `timbered*` in `assets/`), Milky Way (`raw/milkyway.jpg`, not in the game yet) | Generated with AI picture tools by the project owner, then cut out with `tools/assets/cut-circuit.py` | |
+| Pit building, grandstand, tyre wall and half-timbered houses (`pits*`, `grandstand`, `tyrewall`, `timbered*` in `assets/`), Milky Way (`assets/sky-milkyway.webp`) | Generated with AI picture tools by the project owner, then cut out with `cut-circuit.py` and `cut-milkyway.py` in `tools/assets/` | |
 | 3D engine | [Three.js](https://threejs.org) | MIT |
 | Barlow and Barlow Condensed | [Google Fonts](https://fonts.google.com/specimen/Barlow) | OFL 1.1 |
 

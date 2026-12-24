@@ -32,9 +32,12 @@ const CLOUD_SEA = {
   fog: '#d99a72', fogDensity: 0.0022, sky: '#a9bbe6', ambient: 1.8, ridges: ['#5a5478', '#6f6282', '#94707f'], land: '#ffb98a', landPower: 1.05, mist: 0.1, city: 0,
 };
 
+// Half the width and height of the Milky Way photo on the sky, and how high its middle stands, in radians.
+const MILKY = { wide: 0.85, tall: 0.567, high: 0.5 };
+
 const SKY_VERTEX = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
 const SKY_FRAGMENT = `
-  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime, uPhoto, uFlash, uBolt, uStrike, uSeed, uHaze, uFade; uniform vec4 uFrame; uniform sampler2D uClouds; uniform vec3 uTint; varying vec3 vDir;
+  uniform vec3 uTop, uHorizon, uGlow, uSun, uSunDir; uniform float uGlowPower, uStars, uDisc, uCloud, uTime, uPhoto, uFlash, uBolt, uStrike, uSeed, uHaze, uFade; uniform vec4 uFrame; uniform sampler2D uClouds, uMilky; uniform float uMilkyOn; uniform mat3 uGalaxy; uniform vec3 uTint; varying vec3 vDir;
   float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
@@ -46,12 +49,19 @@ const SKY_FRAGMENT = `
     float twinkle = .68 + .32 * sin(uTime * (1.5 + tint * 3.) + tint * 60.);
     return mix(vec3(.62, .76, 1.), vec3(1., .86, .66), tint * tint) * point * twinkle * (.35 + 1.1 * h31(cell + seed + 13.));
   }
-  // The Milky Way: a band of haze, broken by dark dust, where the small stars crowd together.
-  vec3 galaxy(vec3 d, out float band){
-    const vec3 pole = vec3(.42, .5, -.757); float off = dot(d, pole);
-    band = exp(-off * off * 22.); vec2 q = vec2(dot(d, vec3(.874, 0., .485)), dot(d, vec3(-.243, .866, .437))) * 4.;
+  // The Milky Way: a band of haze, broken by dark dust, where the small stars crowd together. The photo holds its
+  // bright middle; the drawn band carries on from there round the sky.
+  vec3 galaxy(vec3 d, out float band, out float bare){
+    vec3 g = uGalaxy * d; float off = dot(g, vec3(.595, .804, 0.)) + .045;
+    band = exp(-off * off * 22.); vec2 q = vec2(atan(dot(g, vec3(.804, -.595, 0.)), g.z), off) * 4.; // along and across the band; the seam lies below the ground
+    vec3 photo = vec3(0.); bare = 1.;
+    if (uMilkyOn > .5 && g.z > 0.) {
+      vec2 at = g.xy / max(length(g.xy), 1e-4) * acos(clamp(g.z, -1., 1.)) / vec2(${MILKY.wide}, ${MILKY.tall});
+      photo = texture2D(uMilky, clamp(at * .5 + .5, 0., 1.)).rgb * vec3(.34, .345, .37);
+      bare = smoothstep(.55, 1.05, max(abs(at.x), abs(at.y)));
+    }
     float haze = fb(q * 1.6 + 4.), dust = smoothstep(.42, .68, fb(q * 2.7 + 11.)) * exp(-off * off * 90.);
-    return mix(vec3(.11, .15, .3), vec3(.3, .22, .24), haze) * band * haze * (1. - .75 * dust);
+    return photo + mix(vec3(.11, .15, .3), vec3(.3, .22, .24), haze) * band * haze * (1. - .75 * dust) * bare;
   }
   // Now and then one falls.
   float meteor(vec3 d){
@@ -76,7 +86,7 @@ const SKY_FRAGMENT = `
     c += uGlow * uGlowPower * (pow(max(toSun, .0001), 5.) * .45 + .4 * exp(-up * 9.) * (.35 + .65 * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)), 0.), 2.)));
     vec2 cp = d.xz / (d.y + .12); float cloud = smoothstep(.5 - uCloud * .32, .92 - uCloud * .3, fb(cp * 1.3 + uTime * .004)) * smoothstep(.02, .2, d.y);
     if (uStars > .02) {
-      float band; vec3 haze = galaxy(d, band);
+      float band, bare; vec3 haze = galaxy(d, band, bare); cloud *= mix(1., mix(.3, 1., bare), uStars);
       vec3 sky = haze + stars(d, 260., .012 + .03 * band, .42, 0.) * .8 + stars(d, 150., .006, .4, 31.) * 1.7 + stars(d, 62., .0035, .2, 57.) * 3.2 + vec3(.9, .95, 1.) * meteor(d) * 2.5;
       c += sky * uStars * smoothstep(.0, .22, d.y) * (1. - cloud);
     }
@@ -113,7 +123,7 @@ export class Environment {
     this.skyUniforms = {
       uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Color() },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uGlowPower: { value: 0 }, uStars: { value: 1 }, uDisc: { value: 1 }, uCloud: { value: 0 }, uTime: shared.uTime,
-      uPhoto: { value: 0 }, uClouds: { value: null }, uTint: { value: new THREE.Color() }, uHaze: { value: 0.55 }, uFade: { value: 0 }, uFrame: { value: new THREE.Vector4() }, uFlash: { value: 0 }, uBolt: { value: 0 }, uStrike: { value: 0 }, uSeed: { value: 0 },
+      uPhoto: { value: 0 }, uClouds: { value: null }, uMilky: { value: null }, uMilkyOn: { value: 0 }, uGalaxy: { value: new THREE.Matrix3() }, uTint: { value: new THREE.Color() }, uHaze: { value: 0.55 }, uFade: { value: 0 }, uFrame: { value: new THREE.Vector4() }, uFlash: { value: 0 }, uBolt: { value: 0 }, uStrike: { value: 0 }, uSeed: { value: 0 },
     };
     const skyMaterial = new THREE.ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, uniforms: this.skyUniforms, side: THREE.BackSide, depthWrite: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMaterial);
@@ -306,6 +316,8 @@ export class Environment {
     const clouds = cloudSea || getTexture(rain ? 'sky-storm.webp' : { day: 'sky-day.webp', sunset: 'sky-sunset.webp' }[timeId] ?? '');
     u.uPhoto.value = clouds ? 1 : 0;
     u.uClouds.value = clouds;
+    u.uMilky.value = getTexture('sky-milkyway.webp');
+    u.uMilkyOn.value = u.uMilky.value ? 1 : 0;
     u.uFade.value = rain ? 0 : preset.fade ?? 0;
     u.uHaze.value = cloudSea ? 0 : 0.55;
     if (cloudSea) u.uFrame.value.set(0.5 / Math.PI, 0.291 - Math.atan2(u.uSunDir.value.x, u.uSunDir.value.z) / (Math.PI * 2), -0.502, 0.845);
@@ -346,6 +358,10 @@ export class Environment {
   }
 
   centerOn(track) {
+    // The Milky Way stands ahead of the start line: to the right, up, and towards its middle.
+    const { heading } = track.sample(track.startS);
+    const [sin, cos, rise, flat] = [Math.sin(heading), Math.cos(heading), Math.sin(MILKY.high), Math.cos(MILKY.high)];
+    this.skyUniforms.uGalaxy.value.set(-cos, 0, sin, -sin * rise, flat, -cos * rise, sin * flat, rise, cos * flat);
     this.coast = track.def.scenery === 'coast';
     this.mountain = track.def.scenery === 'touge';
     this.panorama?.setCoast(this.coast);

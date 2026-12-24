@@ -1,6 +1,6 @@
-# Prompts for the pictures still to be made
+# Prompts for generated pictures
 
-One prompt makes one picture. Download it as PNG and do not crop it. All five pictures are done and in `raw/`; 6 to 9 are in the game, 5 is not built in yet.
+One prompt makes one picture. Download it as PNG and do not crop it. All five pictures below are done and in the game; the prompts are kept as patterns for new ones.
 Names for `raw/`: `pits.jpg`, `grandstand.jpg`, `tyrewall.jpg`, `timbered.jpg`, `milkyway.jpg`.
 
 ## 6. Pit building for Nordwald Ring and Ardenne GT (1536x1024)

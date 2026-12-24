@@ -1,6 +1,6 @@
 # Touge Night: átadás (2026-12-24, Europe/Bucharest)
 
-**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal és a favázas német házak voltak. **A következő munka: Tejút az éjszakai égre.**
+**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **A következő munkát te választod, az ötletek az 1. rész végén vannak.**
 
 | Mi | Hol |
 | --- | --- |
@@ -15,16 +15,12 @@
 2. Írd be ezt:
 
 ```text
-Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. A raw/milkyway.jpg képből építsd be a Tejutat az éjszakai égre.
+Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. Mutasd meg, mi van hátra, és ajánld a következő munkát.
 ```
 
 ---
 
 ## 1. Ami még hátravan
-
-**A következő munka:**
-
-- [ ] **5. Tejút** az éjszakai égre. A kép megvan: `raw/milkyway.jpg`. Minta: `tools/assets/cut-sky.py`, majd `apply()` és `TIMES` az `environment.js` fájlban.
 
 **Kész (2026-12-24):**
 
@@ -34,8 +30,9 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
 | Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
 | Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
+| Tejút fényképből, a rajttal szemben | Mind a négy pálya, éjjel, eső nélkül | `galaxy()` és `centerOn()` az `environment.js` fájlban, kép: `cut-milkyway.py` |
 | Közös eszközök képből készült épülethez | | `src/render/photoKit.js` |
-| Képvágó mind a négyhez | | `tools/assets/cut-circuit.py` |
+| Képvágó a négy épülethez | | `tools/assets/cut-circuit.py` |
 
 A gumifal csak a látványt változtatja: az autó ugyanott és ugyanúgy ütközik, mint a korlátnál.
 
@@ -43,6 +40,7 @@ A gumifal csak a látványt változtatja: az autó ugyanott és ugyanúgy ütkö
 
 - [ ] FPS a saját gépeden High beállításon, főleg a Shiomi Coast kikötőjénél (ez a legnehezebb pálya)
 - [ ] Igazi videokártyán és telefonon: a benzinkút éjjel, és a korlát közelről
+- [ ] Tejút a saját képernyődön: elég fényes-e, nem zavar-e vezetés közben. Az erejét a `vec3(.34, .345, .37)` állítja az `environment.js` fájlban.
 - [ ] Eltűnt-e a fekete csík, amit a képernyőképen küldtél. A javítás kint van, de visszajelzés még nem jött róla.
 - [ ] Milyen vezetni a Tsubame S autót
 - [ ] Hangok: motor, eső, mennydörgés. Itt nem lehet hangot hallani.

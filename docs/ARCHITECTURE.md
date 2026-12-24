@@ -77,7 +77,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 - **Visible light** (`lightEffects.js`): headlight beams are rows of soft discs, because a cone surface vanishes when seen from behind. Street lamps get a cone and a halo, tail lights a glare that grows under braking. Rain makes all of it denser.
 - **Far view** (`panorama.js`): three photos on rings that travel with the camera, so they act as if infinitely far. The shader adds light, haze and sun glow per time of day (`land`, `landPower`, `mist` in `TIMES`). Without the pictures the environment draws plain silhouettes.
 - **Coast** (`sea.js`, `structures.js`, `coast.js`): circuits with `scenery: 'coast'` lie on a headland with the sea on their left. `heightfield.js` drops the outside into the water, cuts an inlet under a `bridge` zone and raises a hill beside a `tunnel` zone. The sea shader reads the ground heights to place shallows and foam.
-- **Sky** (`environment.js`): drawn in the shader; sunset and rain mix in a photo of clouds that goes round twice. `storm.js` decides when lightning strikes, the shader draws the bolt, `audio.js` plays the thunder later.
+- **Sky** (`environment.js`): drawn in the shader; sunset and rain mix in a photo of clouds that goes round twice. At night a photo adds the glow of the Milky Way (`galaxy()`): `centerOn` turns it to stand ahead of the start line, the shader draws the sharp stars and carries the band on round the sky. `storm.js` decides when lightning strikes, the shader draws the bolt, `audio.js` plays the thunder later.
 - **Village and lighthouse** (`village.js`, `lighthouse.js`): photos straightened into strips on simple houses, and one photo wrapped round a turned outline.
 - **Container port** (`port.js`): stands in the sea where the circuit's `port` says. Cranes and the ship's bridge are pictures on two cards each; `tools/assets/cut-object.py` cuts such pictures.
 - **Old walls** (`concrete.js`): the concrete photo with moss mixed in by noise, and ivy cards along the upper edges. **Vehicles and barrels** (`models.js`) come from packed files shared with Ashfall and Dark Frontier.
@@ -112,6 +112,7 @@ The first start picks a level from the GPU name; without a graphics card it is L
 - **Car sheet:** four views stacked front, rear, left side, top, noses to the left. Add the car to `tools/assets/cut-car.py` and its outlines to `carSheets.js`.
 - **Far view:** a wide landscape under a grey sky with magenta above it, then `tools/assets/cut-panorama.py` makes it repeat.
 - **Surface tile:** `tools/assets/level-tile.py`. **Drive-in front:** `tools/assets/cut-facade.py`.
+- **Milky Way:** `tools/assets/cut-milkyway.py` keeps the glow and drops sky and most stars.
 - **Sky, houses, lighthouse:** `cut-sky.py`, `cut-houses.py`, `cut-lighthouse.py` in `tools/assets/`. **Vehicle or boat from a four-view sheet:** `build-vehicle.py`. **Seamless surface:** `make-tile.py`.
 - **Guardrail, petrol station, drink machines, torii:** `tools/assets/cut-roadside.py` makes all of them from `raw/`.
 - **Pit building, grandstand, tyre wall, timbered houses:** `tools/assets/cut-circuit.py` makes all of them from `raw/`.
