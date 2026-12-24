@@ -11,6 +11,7 @@
 - Ryusei 4, a fifth car: a four-door rally sedan with strong traction.
 - Five more cars, ten in all: Falke 9 (rear-engined), Fiamma V8 (supercar), Raiden E4 (electric, 494 km/h), Colosse 16 (two-tone hypercar) and Outlaw V8 (muscle coupe), each with its own handling and engine sound.
 - Races with 3, 5, 7 or 9 rivals; the list on screen shows the leader and the cars around you.
+- Two more checks: `sim.mjs` races every car on a circuit, `tour.cjs` photographs a whole lap.
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
@@ -28,6 +29,7 @@
 - All cars mirror trees and road instead of a bright sky only, so their paint is no longer milky; smoother glass and shaped door mirrors.
 - Sharper and longer Milky Way from a new photo in 2720 x 1530; smaller copies keep its stars calm on small screens.
 - Project memory: details and lessons of the petrol station release (`08e26f1`).
+- Project memory and handoff rewritten: the day's work, lessons and solved errors; outdated notes removed.
 
 ### Fixed
 - Sector times ran into each other in small windows.

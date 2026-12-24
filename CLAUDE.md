@@ -19,7 +19,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - **A `src` file:** add its `modulepreload` line to `index.html`.
 - **A picture:** original in `raw/`, cut version in `assets/`, name in `loadAssets` (`src/render/assets.js`), source in `CREDITS.md`.
 - **A place beside the road:** a zone in `src/track/trackData.js`, flat ground in `src/track/heightfield.js` (`sites`), the building in its own file in `src/render/` (pattern: `petrol.js`), called from `props.js`; add it to `keepOut` there so no tree grows in it. For a whole row on a straight add its type to `FRONTAGE` (`src/track/track.js`): ground, paving room and `keepOut` follow by themselves (pattern: `pits.js`, tools in `photoKit.js`).
-- **A car:** `src/physics/carSpecs.js`, measurements in `src/render/carSheets.js`, rims in `carMesh.js`, engine tone in `src/audio/audio.js`, pictures with `tools/assets/cut-carsheet.py` (large sheet on magenta, blue paint; it prints the outlines) or `cut-car.py` (older small sheets on grey).
+- **A car:** `src/physics/carSpecs.js`, outlines in `src/render/carSheets.js`, fallback rim colour (`RIMS`) in `carMesh.js`, engine tone in `src/audio/audio.js`, id in `tools/check/nan.cjs`. Picture: one sheet with four views on magenta, blue paint, prompts in `docs/image-prompts.md`; cut it with `tools/assets/cut-carsheet.py`, which prints the outlines. The wheels come from the side view.
 - **A sky:** `tools/assets/cut-sky.py`, then `apply()` and `TIMES` in `src/render/environment.js`.
 
 ## Traps
@@ -31,6 +31,8 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - A lamp in front of a bright object burns it out: use `halo: false`, and do not bake the lamp's light into that object.
 - The guardrail picture repeats every 12 m (three fields of 4 m) so that its bolts meet the posts. Keep both in step.
 - Pink blossom needs the `pink` mode of `cut-plant.py`; the normal magenta cleaning removes the pink.
+- Car paint may not go above 1 (`withRimLight` in `carMesh.js`), or headlights burn the car ahead out. Edge light belongs on bends only, never on flat panels or glass.
+- `tools/assets/restyle-cars.py` works on the original sheets of commit `13d50a3`, not on its own results.
 - No `bumpMap` on thin steps or posts that are seen from far away: it divides by zero there and gives NaN pixels (`nan.cjs` finds them).
 - Class names must be the game's own (`tn-...`): browser extensions style common ones such as `slider` or `overlay` on every page.
 
@@ -38,7 +40,8 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 
 - `npm test` (72 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together; `rest` needs about two minutes.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.
 - The Python tools need `opencv-python-headless numpy scipy scikit-image fast-simplification pillow` in a virtual environment.

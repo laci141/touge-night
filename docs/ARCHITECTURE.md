@@ -70,8 +70,8 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 
 ## Rendering
 
-- **Kaze R and Meridian GT** (`photoCar.js`) are each built from one sheet with four photo views. The outlines in `carSheets.js`, measured in sheet pixels, drive a lofted shell; the photos are projected back onto it, and the surface normal picks the view. A mask marks paint, glass and lamps, so colours, finishes and brake lights still work.
-- **New car sheets** (`tone` in `carSheets.js`, all ten cars): the paint is stored as grey, so gaps and creases stay visible under every colour. Phones load the sheet at half size.
+- **Cars** (`photoCar.js`) are each built from one sheet with four photo views. The outlines in `carSheets.js`, measured in sheet pixels, drive a lofted shell; the photos are projected back onto it, and the surface normal picks the view. A mask marks paint, glass and lamps, so colours, finishes and brake lights still work.
+- **Paint** (`tone` in `carSheets.js`): it is stored as grey, so gaps and creases stay visible under every colour. Phones load the sheet at half size.
 - **Car light at night** (`withRimLight` in `carMesh.js`): `RIM_LIGHT` marks only bends of the surface, `FILL_LIGHT` comes from the camera. Lamps are always taken from the front and rear views (`photoCar.js`), so they never appear twice. `wheelFace` in `carBody.js` lays the photographed front wheel on every tyre.
 - **Aero parts** (`aeroParts` in `carBody.js`): splitter, side blades, diffuser fins and wing are built from a car's own outlines when its sheet has `aero`. `tools/assets/restyle-cars.py` redrew lamps and openings of three sheets.
 - **Car reflections** (`CAR_SKY`): `environment.js` builds a second small studio with a line of trees and the road in it, only for cars.
@@ -134,7 +134,8 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (2026-12-24) | 52 of 52 pass |
+| Unit tests (2026-12-24) | 72 of 72 pass |
+| Autopilot, 10 cars x 4 circuits, nine rivals, one lap (2026-12-24) | all 40 races finished, 0 resets |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |
 | On/off key bot on Kurokami in the wet (Kaze R) | 1:42.9 |

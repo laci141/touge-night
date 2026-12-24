@@ -1,13 +1,13 @@
-# Touge Night: átadás (2026-12-24, Europe/Bucharest)
+# Touge Night: átadás (2026-12-24, 17:30, Europe/Bucharest)
 
-**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, tíz autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **Mind a tíz autó kész**, a következő munkát te választod.
+**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, tíz autó, legfeljebb kilenc ellenfél, négy napszak, száraz, vizes és esős út. Félbehagyott munka nincs, a következőt te választod.
 
 | Mi | Hol |
 | --- | --- |
-| Játék | https://touge-night.laszlokasa6.workers.dev (minden push után magától frissül, 1–4 perc) |
+| Játék | https://touge-night.laszlokasa6.workers.dev (a `main` ágra küldött változás után magától frissül, 1–4 perc) |
 | Repó (nyilvános) | https://github.com/laci141/touge-night, ág: `main` |
-| Utolsó játékot érintő commit | `git log -1 --format=%h -- src assets` kiírja |
-| claude.ai oldal | Régi változat, nem frissítjük. A fenti cím az érvényes. |
+| Utolsó commit, ami a játékot érinti | `git log -1 --format=%h -- src assets css` kiírja. Az átadáskor: `d1c5c19` |
+| claude.ai oldal | Régi változat, nem frissítjük |
 
 ## Így folytasd az új chatben
 
@@ -18,132 +18,98 @@
 Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. Mutasd meg, mi van hátra, és ajánld a következő munkát.
 ```
 
+A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küldést az új chatben neked kell engedélyezned.
+
 ---
 
-## 1. Ami még hátravan
+## 1. Ami hátravan
 
-**A következő munka:**
+**Csak te tudod ellenőrizni** (itt nincs videókártya, hang és igazi telefon):
 
-- [ ] Nincs kijelölt munka.
+- [ ] Folyamatos-e High beállításon, kilenc ellenféllel. A High ma óta több képpontot rajzol. Ha lassú a gép, magától csökkenti a felbontást, és homályosabb lesz. Ilyenkor 5 ellenfél vagy Medium.
+- [ ] A legnehezebb hely: Shiomi Coast, a kikötőnél
+- [ ] Hangok: a motorok (főleg a Raiden E4 villanymotorja), eső, mennydörgés
+- [ ] Milyen vezetni az új autókat
+- [ ] Zavar-e, hogy az ellenfelek nekiütköznek a kocsidnak (lásd lent)
+- [ ] A Tejút elég fényes-e, nem zavar-e vezetés közben
+- [ ] Igazi telefon, Safari és Firefox. Eddig csak Chromiumban néztük.
 
-**Kész (2026-12-24):**
+**Claude megcsinálhatja, ha kéred:**
 
-| Mi | Hol a pályán | Hol a kódban |
+- [ ] Óvatosabb ellenfelek: egy versenyben 6–170 ütközést számoltunk, a kis koccanásokkal együtt
+- [ ] Szebb felhők nappali és éjszakai esőhöz (ott még a régi kép van)
+- [ ] 3 képpont értéke kicsit negatív egy-egy nézetben (Kurokami eső 62,5 mp, Ardenne 90 mp, Nordwald 95 mp). A képen nem látszik, az oka nincs kiderítve.
+
+**Ötletek, nincs eldöntve:** érmek, napi kihívás, szellemautó megosztása linkkel, autótuning.
+
+## 2. Ami 2026-12-24-én elkészült
+
+| Commit | Mi készült el | Hol a kódban |
 | --- | --- | --- |
-| Boxépület, éjjel kivilágítva | Nordwald és Ardenne, a rajtnál jobbra | `src/render/pits.js` |
-| Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
-| Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
-| Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
-| Vanta X1, Tsubame S új képből, és az új Ryusei 4 | Garázs és minden pálya | `hyper`, `hatch`, `rally` ugyanott |
-| Falke 9, Fiamma V8, Raiden E4, Colosse 16, Outlaw V8 | Garázs és minden pálya | `carSpecs.js`, `carSheets.js`, hangok az `audio.js` fájlban |
-| Falke 9, Fiamma V8, Colosse 16 saját lámpákkal, légbeömlőkkel, szárnnyal | Garázs és minden pálya | `restyle-cars.py`, `aeroParts` a `carBody.js` fájlban |
-| Az autóképek eredete: promptok, ellenőrző összegek, Google-aláírás | | `docs/car-origins.md`, ne töröld |
-| Verseny 3, 5, 7 vagy 9 ellenféllel | Race mód | `RIVAL_COUNTS` a `menu.js`, `RIVALS` a `session.js` fájlban |
-| Új Meridian GT fotóból, fekete tetővel | Garázs és minden pálya | `gt` ugyanott |
-| Új Kaze R, kb. ötször részletesebb képből | Garázs és minden pálya | `cut-carsheet.py`, `coupe` a `carSheets.js` fájlban |
-| Szebb fényezés minden autón: fákat és utat tükröz, nem csak eget | | `CAR_SKY` a `carMesh.js` és az `environment.js` fájlban |
-| Tejút fényképből, a rajttal szemben | Mind a négy pálya, éjjel, eső nélkül | `galaxy()` és `centerOn()` az `environment.js` fájlban, kép: `cut-milkyway.py`. Másik képnél a sáv szögét a vágóban (`MIDDLE`, `SLOPE`) és a `MILKY` értékeiben is át kell írni. |
-| Közös eszközök képből készült épülethez | | `src/render/photoKit.js` |
-| Képvágó a négy épülethez | | `tools/assets/cut-circuit.py` |
+| `98896ab` | Boxépület, lelátó, gumifal, favázas házak | `pits.js`, `grandstand.js`, `tyreWall.js`, `timbered.js` |
+| `1356ef2`, `1209e02` | Tejút fényképből | `galaxy()` az `environment.js` fájlban, `cut-milkyway.py` |
+| `bad54e9` | Böngésző-bővítmény nem takarja el a pályaválasztót | `tn-` kezdetű osztálynevek |
+| `574ff60` | Új Kaze R fotóból, fákat és utat tükröző fényezés | `cut-carsheet.py`, `CAR_SKY` |
+| `b138418` | Új Meridian GT | `gt` a `carSheets.js` fájlban |
+| `a9b95cc` | Ryusei 4, új Vanta X1 és Tsubame S, 3–9 ellenfél | `RIVAL_COUNTS` a `menu.js` fájlban |
+| `13d50a3` | Falke 9, Fiamma V8, Raiden E4, Colosse 16, Outlaw V8 | `carSpecs.js`, hangok az `audio.js` fájlban |
+| `821e02c` | Három autó saját lámpákkal, légbeömlőkkel, szárnnyal | `restyle-cars.py`, `aeroParts` a `carBody.js` fájlban |
+| `4d35475` | Az autóképek eredete | `docs/car-origins.md`, ne töröld |
+| `57400b4` | Éjjel is jól látszó autók, saját felnik, élesebb High | `withRimLight` a `carMesh.js`, `wheelFace` a `carBody.js`, `sharp` a `world.js` fájlban |
+| `d1c5c19` | Új esőfelhők napkeltéhez és naplementéhez, olvasható szektoridők, javított házfalak | `cut-rainsky.py`, `hud.js`, `village.js` |
 
-A gumifal csak a látványt változtatja: az autó ugyanott és ugyanúgy ütközik, mint a korlátnál.
-
-**Csak te tudod ellenőrizni:**
-
-- [ ] High most több képpontot rajzol (garázs 1,5×, verseny 1,25×): folyamatos-e, és nem lesz-e egy idő után homályosabb (magától csökkenti)
-- [ ] Verseny kilenc ellenféllel High beállításon: folyamatos-e (kb. 450 MB videómemória a tíz autó képe)
-- [ ] Az öt új motorhang, főleg a Raiden E4 villanymotorja
-- [ ] FPS a saját gépeden High beállításon, főleg a Shiomi Coast kikötőjénél (ez a legnehezebb pálya)
-- [ ] Igazi videokártyán és telefonon: a benzinkút éjjel, és a korlát közelről
-- [ ] Tejút a saját képernyődön: elég fényes-e, nem zavar-e vezetés közben. Az erejét a `vec3(.34, .345, .37)` állítja az `environment.js` fájlban.
-- [ ] Eltűnt-e a fekete csík, amit a képernyőképen küldtél. A javítás kint van, de visszajelzés még nem jött róla.
-- [ ] Milyen vezetni a Tsubame S autót
-- [ ] Hangok: motor, eső, mennydörgés. Itt nem lehet hangot hallani.
-- [ ] Igazi telefon, Safari és Firefox. Eddig csak Chromiumban és telefonméretű ablakban néztem.
-
-**Amit Claude megnézhet:**
-
-- [ ] Kurokami, eső, éjszaka, 62,5 másodperc: 3 képpont értéke kicsit negatív (`nan.cjs rain`). Hibás (NaN) képpont nincs. Az oka nincs kiderítve, a képen nem kerestem.
-
-**Későbbi ötletek (nincs eldöntve):**
-
-- [ ] Érmek, napi kihívás, szellemautó megosztása linkkel, autótuning
-
-## 2. A 2026-12-23-i kész munkák
-
-| Commit | Mi készült el |
-| --- | --- |
-| `a08b4a4` | A játék feltöltése GitHubra és Cloudflare-re |
-| `ec54566` | Negyedik pálya: Shiomi Coast (tenger, híd, alagút, világítótorony) |
-| `d08e86d` | Moha, borostyán, parkoló autók, kisteherautó, hordók, rádiótávcső |
-| `bed76fe` | Halászfalu, szigetek, naplemente-ég, vihar villámmal |
-| `566b66c` | Egyfájlos oldal, hogy frissítéskor ne keveredjen a régi és az új |
-| `5ff30bb` | Felhőtenger napkeltekor a Kurokami Pass alatt |
-| `3d26246` | Konténerkikötő, kékebb és világosabb naplemente |
-| `e4f1b98` | Tsubame S autó felnyíló lámpákkal, nyári ég, füves domboldal, 3D halászhajó |
-| `08e26f1` | Benzinkút, cseresznyefák, rozsdás korlát, italautomaták, új torii, második hajó |
-
-### A `08e26f1` részletei (a sci-fi beszélgetésben készült)
-
-| Mi | Hol a kódban |
-| --- | --- |
-| Régi benzinkút a Kurokami Pass közepén, éjjel világít | `src/render/petrol.js`, `petrol` zóna a `trackData.js` fájlban |
-| Sík talaj több épület alatt (előtte csak egy lehetett) | `sites` a `heightfield.js` fájlban |
-| Fényképes, rozsdás szalagkorlát mind a négy pályán | `railPicture()` a `trackMesh.js` fájlban |
-| Piros és fehér italautomata, éjjel világító ablakkal | `props.js` |
-| Torii festett fával, kötéllel, papírcsíkokkal | `toriiWood()` a `props.js` fájlban |
-| Virágzó cseresznyefa a két japán pályán | `plants.js` |
-| Nagyobb halászhajó lámpasorral a kikötőben | `coast.js`, `trawler` a `build-vehicle.py` fájlban |
-| Képvágó eszköz mindehhez | `tools/assets/cut-roadside.py`, `pink` mód a `cut-plant.py` fájlban |
-
-Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és ment a kész builden, az élő oldalon a Kurokami is. A GitHub és a Cloudflare build sikeres volt.
+A korábbi napok munkája a `CHANGELOG.md` fájlban van.
 
 ## 3. Fontos tanulságok
 
-- **Munka előtt mindig `git pull`.** Ma két chat dolgozott ugyanebben a repóban. Csak azért derült ki, mert az élő oldalon 76 kép volt, a helyi mappában 65.
-- **Egyszerre egy chat dolgozzon egy repóban**, különben felülírhatják egymást.
-- **Nézd is meg, ne csak teszteld.** A kilógó kipufogót, a rózsaszín pirosat és a szürke nappali eget csak a kép mutatta meg, a tesztek nem.
-- **A képprompt akkor jó, ha** szemből néz, nincs perspektíva és árnyék, és a háttér tiszta magenta (#FF00FF). Növénynél zöld háttér kell, ha a virág rózsaszín.
-- **Négynézetű képből igazi 3D modell lesz.** Autóhoz `cut-car.py`, hajóhoz és teherautóhoz `build-vehicle.py`.
-- **Az „illeszthető” kép széle sokszor nem illik össze.** A `make-tile.py` összezárja, és leszedi a sötét szegélyt.
-- **Fehér autó képe jó alap a színezéshez**, de a fényt ki kell venni belőle (`white: true`), különben a piros rózsaszín lesz.
-- **A kép közepe maradjon szabad.** A kiírások a szélén legyenek, telefonon kicsik és becsukhatók.
-- **Az itteni FPS nem valódi**, mert nincs videókártya. Csak két változat összehasonlítására jó.
-- **Lámpa fényes tárgy előtt:** az automata elé tett lámpa fényudvara kiégette a fehér gépet. `halo: false` kell, és a gép ne kapjon fényt a saját lámpájától.
-- **A korlát képe 12 méterenként ismétlődik** (három 4 méteres mező), így a csavarok az oszlopokhoz esnek.
-- **Cseresznyefa:** a szokásos magenta-tisztítás elviszi a rózsaszínt, ezért van külön `pink` mód.
-- **Új épülethez három dolog kell:** egy zóna, sík talaj (`sites`) és tiltott hely a növényeknek (`keepOut`).
-- **Lassú próbák:** legfeljebb három fusson egyszerre. Négy magon ennél több időtúllépést ad, ami hibának látszik.
+**Munkamenet**
+
+- **Előbb `git pull`, és egyszerre egy chat dolgozzon a repóban.** Volt már, hogy kettő dolgozott egyszerre.
+- **Nézd is meg, ne csak teszteld.** A legtöbb hibát csak a kép mutatta meg: éjjel, nappal, esőben, a garázsban és versenyben is.
+- **Fényhibánál kapcsold ki egyesével a fényeket**, és hasonlítsd össze a képeket. Így derült ki, hogy a szegélyfény és a ragyogás mosta el az autókat.
+- **Mutass eredetit és javítottat egymás mellett**, azonos helyről.
+- **A képlapot az új felvételek után rakd össze.** Egyszer a régi képek kerültek bele, mert a próba még futott.
+- **Lassú próbák:** legfeljebb három fusson egyszerre. A teljes sor nem fér bele 10 percbe, oszd több részre.
+
+**Képek**
+
+- **Drive-linket kérj, ne a chatbe húzott képet:** a chat lekicsinyíti.
+- **2K kép elég egy autóhoz**, a 4K drágább.
+- **Az autós prompt akkor jó, ha** fotót kér (nem „technical sheet”, mert abból rajz lesz), négy nézetet, perspektíva és árnyék nélkül, tiszta magenta háttéren. A jó promptok: `docs/image-prompts.md`.
+- **Hasonló promptból hasonló autó lesz.** Minden autónál más legyen a lámpa, a tető és a hátulja.
+- **Az eredeti képet változtatás nélkül mentsd el először**, mert benne van a Google aláírt MI-jelölése.
+- **A te többi játékodban is lehet jó kép.** Az új esőfelhők a Dark Frontierből jöttek.
+
+**Beállítások**
+
+- **Másik Tejút-képnél** a sáv szögét a vágóban (`MIDDLE`, `SLOPE`) és a `MILKY` értékeiben is át kell írni.
+- **A `restyle-cars.py` az eredeti képekre való** (`13d50a3`), a már átrajzoltra ne futtasd újra.
+- **Az itteni FPS nem valódi.** Csak két változat összehasonlítására jó.
 
 ## 4. Hibák, amiket már megoldottunk
 
 | Hiba | Ok | Megoldás |
 | --- | --- | --- |
-| Frissítés után 2–3 percig nem indult a játék | A régi és az új fájlok keveredtek | Egyetlen `index.html`, a képek nevében ujjlenyomat, hiányzó kép újratöltése |
-| A hiányzó kép hiányzó maradt | Az `immutable` fejléc a 404-et is eltette | Nincs `immutable` az `/assets/*` útvonalon, ne is tedd vissza |
-| A domb rálógott a Nordwald körhintájára | A talaj nem követte a döntött utat | `dip` a `heightfield.js` fájlban, és teszt minden pályára |
-| Zavaró hold, sötét növények, túl narancs naplemente | Rossz fényértékek | Hold kivéve, kékebb és világosabb naplemente |
-| A kipufogó az autó alatt lebegett | Rossz magasság a mérőlapon | `exhaust.y` a `carSheets.js` fájlban |
-| Szürke, borús lett a nyári ég | A kép fényereje túl alacsony volt | `uTint` nappalra az `environment.js` fájlban |
-| Sárgásbarna lett a fű | A kép túl meleg színű | Színarány a `make-tile.py` végén |
-| Hibás (NaN) képpontok az Ardenne pályán | Domborzati kép (bump) a lelátó vékony lépcsőin, messziről nézve | A lelátó betonja domborzat nélküli |
-| Piros felület takarta a pályaválasztót, „OFF” felirattal | Egy böngésző-bővítmény saját `slider` stílusa ráült a hangerő-sorra | Egyedi osztálynevek (`tn-...`) és teszt |
-| Tejszerűen fakó fényezés | Az autók oldala csak a világos eget tükrözte | Külön tükrözött környezet fasorral és úttal (`CAR_SKY`) |
-| Éjjel elmosódott, fekete kocsik, sötét felnik | A szegélyfény a sima felületekre is ráterült, a lámpák túl erősen ragyogtak | Szegélyfény csak az éleken, `FILL_LIGHT`, saját felnik (`wheelFace`) |
+| Éjjel fehér fátyol az autón, sötét felnik | A szegélyfény a sima felületekre és az ablakra is ráterült | Csak az éleken világít, halvány fény a kamera felől, saját felnik |
+| A fényszóró kiégette az elöl menő autót | A fényezés fényének nem volt felső határa | A fény 0,5 fölött lassan 1 alá simul (`carMesh.js`) |
+| Dupla lámpa az autó elején | A lámpát az oldalsó, a felső és az első kép is rárajzolta | A lámpa mindig az első vagy a hátsó képről jön (`photoCar.js`) |
+| Teljesen fekete lett a Colosse 16 hátulja | Azon a nézeten nincs kék festés, a vágó nem tudott fényerőt mérni | Alapérték, ha nincs festés (`cut-carsheet.py`) |
+| Tejszerű fényezés | Az autók csak a világos eget tükrözték | Külön tükrözött környezet az autóknak (`CAR_SKY`) |
+| Kilógó kipufogó és hátsó lemezek | Rossz méretek | `inset` és `y` a `carSheets.js`, `aeroParts` a `carBody.js` fájlban |
+| A szektoridők egymásra csúsztak | Három tizedes nem fért ki kis ablakban | Két tizedes |
+| Csempés házfal a faluban | Napfoltos deszkakép ismétlődött | Egy sima deszkadarab a fal teljes magasságában (`BOARDS`) |
+| Piros felület takarta a pályaválasztót | Egy böngésző-bővítmény a `slider` nevű elemet formázta | Saját osztálynevek (`tn-...`) és teszt |
+| Hibás (NaN) képpontok a lelátón | Domborzati kép (bump) vékony lépcsőkön | Ott nincs bump |
+| Frissítés után nem indult a játék | A régi és az új fájlok keveredtek | Egyetlen `index.html`, ujjlenyomat a képek nevében |
+| A hiányzó kép hiányzó maradt | Az `immutable` fejléc a 404-et is eltette | Nincs `immutable` az `/assets/*` útvonalon |
+| A domb rálógott az útra | A talaj nem követte a döntött kanyart | `dip` a `heightfield.js` fájlban, teszttel |
 | Elszállt a shader | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj shaderbe |
-| A képpont-próba „elhasalt” | Két perc alatt nem fért bele négy autó | `CAR=tsubame` egyetlen autóra |
 
-## 5. Állapot 2026-12-24-én
+## 5. Ellenőrzött állapot (`d1c5c19`)
 
-- 72 teszt zöld (többek közt: sík talaj az épületsorok alatt, gumifalak helye, egyedi osztálynevek).
+- 72 teszt jó.
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
-- A Nordwald és az Ardenne pályán nincs hibás (NaN) képpont. 3 képpont értéke itt is kicsit negatív egy-egy nézetben (Ardenne 90 s, Nordwald 95 s, motorháztető-nézet).
-- Az új részek nem lassítanak mérhetően (`cost.cjs`, régi és új változat ugyanazon a gépen).
-
-## 6. Állapot 2026-12-23-án (`08e26f1`)
-
-- 50 teszt zöld.
-- Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó.
-- A memória nem nő újraindításkor és pályaváltáskor.
-- A gépi vezető a Tsubame S autóval mind a négy pályán végigment, szárazon és esőben is. Ez az `e4f1b98` commiton futott.
+- 40 verseny (tíz autó, négy pálya, kilenc ellenfél, egy kör, gépi vezető): mind célba ért, senki nem akadt el.
+- Mind a négy pálya végignézve 48 képen, különböző napszakban és időben.
+- Az élő oldalon az új kép töltődik.
 - Az üveg-panel telefonon és asztali gépen is megvan.
