@@ -5,7 +5,9 @@ import { clamp, lerp, lerpAngle } from '../core/math.js';
 import { CARS, getCar } from '../physics/carSpecs.js';
 import { SEA_LEVEL } from '../track/heightfield.js';
 import { CameraRig } from './cameraRig.js';
+import { getTexture } from './assets.js';
 import { CarModel, RIM_LIGHT } from './carMesh.js';
+import { SHEETS } from './carSheets.js';
 import { Effects } from './effects.js';
 import { Environment, TIMES } from './environment.js';
 import { LightEffects } from './lightEffects.js';
@@ -149,6 +151,14 @@ export class World {
     if (this.pipeline) this.pipeline.bloom.strength = { day: 0.14, sunrise: 0.24 }[time] ?? 0.4;
   }
 
+  /** Pictures of cars that are not on screen leave the graphics memory; they return by themselves when needed. */
+  #releaseSheets() {
+    const used = new Set(this.cars.map(({ model }) => model.geometry.photo));
+    for (const [id, { file }] of Object.entries(SHEETS)) {
+      if (!used.has(id)) for (const name of [file, `${file}-mask`]) getTexture(`${name}.webp`)?.dispose();
+    }
+  }
+
   #clearCars() {
     for (const entry of this.cars) { entry.model.dispose(); entry.beam?.removeFromParent(); entry.beam?.material.dispose(); }
     this.cars = [];
@@ -188,6 +198,7 @@ export class World {
       }
       this.cars.push({ entry, model, beam, pose: {} });
     }
+    this.#releaseSheets();
     this.#clearLine();
     this.line = buildRacingLine(session.track, session.profile);
     this.line.visible = false;
@@ -205,6 +216,7 @@ export class World {
     this.lights.attach(model);
     this.scene.add(model.root);
     this.cars.push({ entry: null, model, beam: null, pose });
+    this.#releaseSheets();
     if (this.line) this.line.visible = false;
     if (this.arch) this.arch.root.visible = false;
   }

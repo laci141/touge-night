@@ -107,7 +107,7 @@ export class Menu {
     const spec = getCar(settings.car);
     const stats = displayStats(spec);
     $('car-name').textContent = spec.name;
-    $('car-type').textContent = spec.archetype;
+    $('car-type').textContent = `${spec.archetype}, ${CARS.indexOf(spec) + 1} of ${CARS.length}`;
     $('car-blurb').textContent = spec.blurb;
     const values = { 'Top speed': `${stats.topSpeedKmh} km/h`, Acceleration: `${stats.zeroToHundred.toFixed(1)} s`, Grip: `${spec.muFront.toFixed(2)} g`, Rotation: `${Math.round(spec.drift.angle * 57.3)}°` };
     $('car-stats').replaceChildren(...Object.entries(stats.bars).map(([name, v]) => {

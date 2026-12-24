@@ -8,6 +8,10 @@ const TONES = {
   four: { bank: [1, 0.86, 0.94, 0.8], pitch: 118, decay: 95, rasp: 0.5, gain: 0.8 },
   light: { bank: [1, 0.8, 0.95, 0.76], pitch: 138, decay: 105, rasp: 0.6, gain: 0.76 },
   six: { bank: [1, 0.93, 0.97, 0.9, 1, 0.92], pitch: 165, decay: 130, rasp: 0.35, gain: 0.82 },
+  eight: { bank: [1, 0.94, 0.98, 0.92, 1, 0.93, 0.97, 0.9], pitch: 205, decay: 165, rasp: 0.32, gain: 0.8 },
+  muscle: { bank: [1, 0.62, 0.95, 0.8, 0.7, 1, 0.66, 0.88], pitch: 92, decay: 70, rasp: 0.55, gain: 0.88 },
+  sixteen: { bank: Array.from({ length: 16 }, (_, i) => 1 - (i % 3) * 0.05), pitch: 150, decay: 120, rasp: 0.3, gain: 0.84 },
+  electric: { bank: Array(12).fill(1), pitch: 640, decay: 60, rasp: 0.02, gain: 0.42 },
   ten: { bank: [1, 0.9, 0.98, 0.92, 1, 0.88, 0.96, 0.93, 1, 0.9], pitch: 235, decay: 190, rasp: 0.28, gain: 0.78 },
 };
 

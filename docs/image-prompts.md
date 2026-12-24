@@ -35,9 +35,9 @@ Clear night sky far from any city: the Milky Way as a broad diagonal band with d
 
 # Car sheets
 
-16:9, 2K (2720 x 1530) is enough. One new chat per car, no other car attached. Hand over the original file through Drive, because the chat shrinks pictures. No separate wing: the body is one closed shell. The first five cars are done. Names for `raw/`: `car-falke.jpg`, `car-fiamma.jpg`, `car-raiden.jpg`, `car-colosse.jpg`, `car-outlaw.jpg`.
+16:9, 2K (2720 x 1530) is enough. One new chat per car, no other car attached. Hand over the original file through Drive, because the chat shrinks pictures. No separate wing: the body is one closed shell. All ten cars are done; the prompts stay as patterns for new ones.
 
-Learned: nearly equal prompts gave nearly equal cars; "technical sheet" gave a cartoon; without "must not resemble any existing car" a real model came out. With the pattern below three of three pictures were usable at the first try.
+Learned: nearly equal prompts gave nearly equal cars; "technical sheet" gave a cartoon; without "must not resemble any existing car" a real model came out. With the pattern below eight of eight pictures were usable at the first try.
 
 ## Falke 9
 

@@ -36,7 +36,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 
 ## Tests
 
-- `npm test` (57 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (72 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
 - Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together; `rest` needs about two minutes.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.

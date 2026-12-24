@@ -90,7 +90,8 @@ function buildFromPhotos(spec, id) {
     (mirror.dark ? stalks : painted).push(mirrorShell().scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
     stalks.push(box(0.12, 0.03, 0.07, s * half * (mirror.x - 0.1), mirror.y - 0.055, mirror.z));
   }
-  const pipes = f.exhaust.x.map((x) => pipe(half * x, f.exhaust.y, f.tailZ + f.exhaust.inset, f.exhaust.radius));
+  const exhaust = f.exhaust ?? { x: [] }; // electric cars have none
+  const pipes = exhaust.painted ? [] : exhaust.x.map((x) => pipe(half * x, exhaust.y, f.tailZ + exhaust.inset, exhaust.radius));
   // Lamps in little housings, drawn down below the bonnet by day.
   const popups = f.popups && [-1, 1].map((s) => {
     const { at: [x, z], bonnet, size: [w, h, d] } = f.popups;
@@ -102,12 +103,12 @@ function buildFromPhotos(spec, id) {
   });
   return {
     popups,
-    photo: id, body: { paint: photoBody(id, spec.width) }, painted: painted.length ? merge(painted) : null, pipes: merge(pipes.map((p) => p.tube)),
+    photo: id, body: { paint: photoBody(id, spec.width) }, painted: painted.length ? merge(painted) : null, pipes: pipes.length ? merge(pipes.map((p) => p.tube)) : null,
     fittings: merge([...stalks, ...pipes.map((p) => p.hole), ...wells(spec.width, f)]),
     wheel: wheels(f.wheelR, width), radius: f.wheelR, axleZ: [f.axleZ[1], f.axleZ[0]],
     wheelX: [half - width / 2 - 0.012, half - width / 2 - 0.02],
     headlamps: f.lamps.head.map((p) => new THREE.Vector3(...p)), taillamps: f.lamps.tail.map((p) => new THREE.Vector3(...p)),
-    exhausts: f.exhaust.x.map((x) => new THREE.Vector3(half * x, f.exhaust.y, f.tailZ + f.exhaust.inset - 0.1)),
+    exhausts: exhaust.x.map((x) => new THREE.Vector3(half * x, exhaust.y, f.tailZ + exhaust.inset - 0.1)),
   };
 }
 

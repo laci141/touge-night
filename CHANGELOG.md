@@ -9,9 +9,11 @@
 - Photographed Milky Way in the night sky, ahead of the start line on every circuit.
 - Tests for level ground under rows of buildings and for the place of the tyre walls.
 - Ryusei 4, a fifth car: a four-door rally sedan with strong traction.
+- Five more cars, ten in all: Falke 9 (rear-engined), Fiamma V8 (supercar), Raiden E4 (electric, 494 km/h), Colosse 16 (two-tone hypercar) and Outlaw V8 (muscle coupe), each with its own handling and engine sound.
 - Races with 3, 5, 7 or 9 rivals; the list on screen shows the leader and the cars around you.
 
 ### Changed
+- Pictures of cars that are not on screen leave the graphics memory.
 - Vanta X1 and Tsubame S have new bodies from photo sheets; the game downloads about 1 MB less.
 - Kaze R has a new body from a photo sheet with about five times the detail: lamp interiors, panel gaps, vents, intercooler.
 - Meridian GT has a new body from a photo sheet: black roof, side intakes, full-width tail light, two exhausts.

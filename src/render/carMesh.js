@@ -63,7 +63,7 @@ const FLAME_SHADER = {
     }`,
 };
 
-const RIMS = { hatch: '#c4c6c8', coupe: '#8e9297', gt: '#d5d8dc', hyper: '#4a4d52', rally: '#eceae4' };
+const RIMS = { hatch: '#c4c6c8', coupe: '#8e9297', gt: '#d5d8dc', hyper: '#4a4d52', rally: '#eceae4', falke: '#c4c6c8', fiamma: '#7d8186', raiden: '#4a4d52', colosse: '#c9ccd0', outlaw: '#9a9da1' };
 
 export class CarModel {
   constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false } = {}) {

@@ -1,6 +1,6 @@
 # Touge Night: átadás (2026-12-24, Europe/Bucharest)
 
-**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **A következő munka: öt új autó.** Az első öt kocsi új képe kész.
+**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, tíz autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **Mind a tíz autó kész**, a következő munkát te választod.
 
 | Mi | Hol |
 | --- | --- |
@@ -15,7 +15,7 @@
 2. Írd be ezt:
 
 ```text
-Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. Csatolom a következő autó képének Drive-linkjét, építsd be úgy, mint a Kaze R-t.
+Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. Mutasd meg, mi van hátra, és ajánld a következő munkát.
 ```
 
 ---
@@ -24,8 +24,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 
 **A következő munka:**
 
-- [ ] Öt új autó képe: Falke 9, Fiamma V8, Raiden E4, Colosse 16, Outlaw V8. A promptok a `docs/image-prompts.md` végén vannak. Minta: a `rally` (Ryusei 4) a `tools/assets/cut-carsheet.py`, a `carSheets.js` és a `carSpecs.js` fájlban.
-- [ ] Tíz autónál a képek sok videómemóriát kérnek (autónként kb. 45 MB): csak a versenyben lévő autókét kell betölteni.
+- [ ] Nincs kijelölt munka. Ötlet: a felnik mind a tíz autón egyformák, kapjon mindegyik sajátot a képéről.
 
 **Kész (2026-12-24):**
 
@@ -36,6 +35,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
 | Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
 | Vanta X1, Tsubame S új képből, és az új Ryusei 4 | Garázs és minden pálya | `hyper`, `hatch`, `rally` ugyanott |
+| Falke 9, Fiamma V8, Raiden E4, Colosse 16, Outlaw V8 | Garázs és minden pálya | `carSpecs.js`, `carSheets.js`, hangok az `audio.js` fájlban |
 | Verseny 3, 5, 7 vagy 9 ellenféllel | Race mód | `RIVAL_COUNTS` a `menu.js`, `RIVALS` a `session.js` fájlban |
 | Új Meridian GT fotóból, fekete tetővel | Garázs és minden pálya | `gt` ugyanott |
 | Új Kaze R, kb. ötször részletesebb képből | Garázs és minden pálya | `cut-carsheet.py`, `coupe` a `carSheets.js` fájlban |
@@ -48,6 +48,8 @@ A gumifal csak a látványt változtatja: az autó ugyanott és ugyanúgy ütkö
 
 **Csak te tudod ellenőrizni:**
 
+- [ ] Verseny kilenc ellenféllel High beállításon: folyamatos-e (kb. 450 MB videómemória a tíz autó képe)
+- [ ] Az öt új motorhang, főleg a Raiden E4 villanymotorja
 - [ ] FPS a saját gépeden High beállításon, főleg a Shiomi Coast kikötőjénél (ez a legnehezebb pálya)
 - [ ] Igazi videokártyán és telefonon: a benzinkút éjjel, és a korlát közelről
 - [ ] Tejút a saját képernyődön: elég fényes-e, nem zavar-e vezetés közben. Az erejét a `vec3(.34, .345, .37)` állítja az `environment.js` fájlban.
@@ -129,7 +131,7 @@ Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és
 
 ## 5. Állapot 2026-12-24-én
 
-- 57 teszt zöld (többek közt: sík talaj az épületsorok alatt, gumifalak helye, egyedi osztálynevek).
+- 72 teszt zöld (többek közt: sík talaj az épületsorok alatt, gumifalak helye, egyedi osztálynevek).
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
 - A Nordwald és az Ardenne pályán nincs hibás (NaN) képpont. 3 képpont értéke itt is kicsit negatív egy-egy nézetben (Ardenne 90 s, Nordwald 95 s, motorháztető-nézet).
 - Az új részek nem lassítanak mérhetően (`cost.cjs`, régi és új változat ugyanazon a gépen).

@@ -193,7 +193,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
     uEnds: { value: new THREE.Vector2(f.noseZ, -f.tailZ) },
     uCabin: { value: new THREE.Vector3(f.z(lerp(c0, c1, 0.25)), f.z(lerp(c2, c3, 0.35)), f.shape.roof) },
     uBelt: { value: new THREE.Vector4(f.z(c0), f.y(f.deck[0]), f.z(c3), f.y(f.deck[1])) },
-    uBlack: { value: f.blackPillars ? 1 : 0 }, uGloss: { value: f.white ? 0 : 0.12 }, uTone: { value: f.tone ?? 0 }, uFace: { value: f.tone ? 1.75 : 1.12 },
+    uBlack: { value: f.blackPillars ? 1 : 0 }, uGloss: { value: f.white ? 0 : 0.12 }, uTone: { value: f.tone ?? 0 }, uLacquer: { value: f.gloss ? 0.9 : 0.08 }, uFace: { value: f.tone ? 1.75 : 1.12 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -202,7 +202,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uTone, uFace, uBrake, uHead, uStripe;
+        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uTone, uLacquer, uFace, uBrake, uHead, uStripe;
         varying vec3 vAt; varying vec3 vFace; vec3 gMask; vec3 gPhoto;
         void addView(vec2 uv, float w, vec2 dx, vec2 dy){ if (w < .004) return; gPhoto += textureGrad(uPhoto, uv, dx, dy).rgb * w; gMask += textureGrad(uMask, uv, dx, dy).rgb * w; }
         vec2 look(int i, vec2 p){ return clamp(uView[i].xz + uView[i].yw * p, uTile[i].xz, uTile[i].yw); }`)
@@ -236,11 +236,11 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         if (uTone > 0.) painted = coat * clamp(shade / uTone, .03, 1.5);
         diffuseColor.rgb = mix(gPhoto, painted, gMask.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, gPhoto * .1, gMask.g);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(.6, roughnessFactor, gMask.r), .05, gMask.g);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(mix(.6, .3, uLacquer), roughnessFactor, gMask.r), .05, gMask.g);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= gMask.r;')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
-        material.clearcoat *= clamp(gMask.r + gMask.g + gMask.b, .08, 1.); // no lacquer on grilles, rubber and wheel arches
+        material.clearcoat *= clamp(gMask.r + gMask.g + gMask.b, uLacquer, 1.); // no lacquer on grilles, rubber and wheel arches
         #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float lit = gMask.b * (.35 + 1.9 * dot(gPhoto, vec3(.6, .3, .1)));
