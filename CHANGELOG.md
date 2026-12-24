@@ -14,6 +14,7 @@
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
+- Rain at sunrise and sunset has new clouds, lit from below, taken from Dark Frontier; lightning no longer whitens the picture there.
 - Headlights no longer burn out the car ahead, and the wet road has no white patch without a lamp above it.
 - High draws the cars finer: more pixels in the garage and in races, and panel gaps that catch light; the resolution still drops by itself on slow computers, separately for garage and race.
 - Cars are clearly visible at night, in the garage and in races: edge light only where the body bends, less glow on the headlights, a faint light on the backs of the cars and long soft reflections along the flanks.
@@ -29,6 +30,8 @@
 - Project memory: details and lessons of the petrol station release (`08e26f1`).
 
 ### Fixed
+- Sector times ran into each other in small windows.
+- Side walls of the village houses showed a pattern of tiles.
 - A browser extension could cover the circuit panel in red, because it styled a class name the game used too.
 - Streaks in the drawn part of the Milky Way.
 

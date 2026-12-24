@@ -116,6 +116,7 @@ The first start picks a level from the GPU name; without a graphics card it is L
 - **Car sheet, old style:** four views stacked front, rear, left side, top, noses to the left. Add the car to `tools/assets/cut-car.py` and its outlines to `carSheets.js`.
 - **Far view:** a wide landscape under a grey sky with magenta above it, then `tools/assets/cut-panorama.py` makes it repeat.
 - **Surface tile:** `tools/assets/level-tile.py`. **Drive-in front:** `tools/assets/cut-facade.py`.
+- **Evening rain clouds:** `tools/assets/cut-rainsky.py`, used by `apply()` for rain at sunrise and sunset.
 - **Milky Way:** `tools/assets/cut-milkyway.py` keeps the glow and drops sky and most stars.
 - **Sky, houses, lighthouse:** `cut-sky.py`, `cut-houses.py`, `cut-lighthouse.py` in `tools/assets/`. **Vehicle or boat from a four-view sheet:** `build-vehicle.py`. **Seamless surface:** `make-tile.py`.
 - **Guardrail, petrol station, drink machines, torii:** `tools/assets/cut-roadside.py` makes all of them from `raw/`.

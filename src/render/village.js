@@ -10,7 +10,7 @@ import { packedModel } from './models.js';
 // First row and height of the strips, as in tools/assets/cut-houses.py. Each house is one column.
 const SHEET = { width: 1600, height: 552, column: 320, gutter: 8 };
 const STRIP = { roof: [8, 88], upper: [112, 160], eaves: [288, 56], ground: [360, 184] };
-const BOARDS = { x: [10, 70], y: [262, 168] }; // plain planks of the first house, for the side walls
+const BOARDS = { x: [13, 76], y: [257, 228] }; // weathered planks of the first house, below its sunny patch; upright, so they can be drawn out over a whole side wall
 const HALF = 2.5;
 const DEEP = 5.8;
 
@@ -39,7 +39,7 @@ function houseGeometry(kind) {
       const near = [side * HALF, z];
       const far = [side * HALF, z - DEEP / 3];
       const [a, b] = side > 0 ? [near, far] : [far, near];
-      quad([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], ...wall);
+      quad([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], Math.floor(tile / 3) % 2 ? [wall[0][1], wall[0][0]] : wall[0], [tile % 3, (tile % 3) + 1].map((row) => wall[1][0] + ((wall[1][1] - wall[1][0]) * row) / 3));
     }
     const gable = side > 0 ? [[HALF, 5.95, 0], [HALF, 5.95, -DEEP]] : [[-HALF, 5.95, -DEEP], [-HALF, 5.95, 0]];
     quad([...gable, [side * HALF, 7.3, -DEEP / 2], [side * HALF, 7.3, -DEEP / 2]], ...wall);

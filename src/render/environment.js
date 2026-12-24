@@ -119,6 +119,7 @@ export class Environment {
     this.renderer = renderer;
     this.shared = shared;
     this.storm = new Storm();
+    this.flashGain = 1;
     this.sunDir = new THREE.Vector3(0, 1, 0); // where the light comes from; the sky may show the sun a little lower
     this.group = new THREE.Group();
     scene.add(this.group);
@@ -339,7 +340,10 @@ export class Environment {
     u.uDisc.value = rain ? 0 : preset.disc;
     u.uCloud.value = rain ? 1 : { night: 0.02, sunrise: 0.34, day: 0.2 }[timeId] ?? 0.42;
 
-    const clouds = cloudSea || getTexture(rain ? 'sky-storm.webp' : { day: 'sky-day.webp', sunset: 'sky-sunset.webp' }[timeId] ?? '');
+    // Rain at sunrise and sunset has clouds of its own, already in the colours of the evening.
+    const evening = rain && ['sunrise', 'sunset'].includes(timeId) && getTexture('sky-rain.webp');
+    this.flashGain = evening ? 0.35 : 1; // these clouds are bright already
+    const clouds = cloudSea || evening || getTexture(rain ? 'sky-storm.webp' : { day: 'sky-day.webp', sunset: 'sky-sunset.webp' }[timeId] ?? '');
     u.uPhoto.value = clouds ? 1 : 0;
     u.uClouds.value = clouds;
     u.uMilky.value = getTexture('sky-milkyway.webp');
@@ -349,10 +353,11 @@ export class Environment {
     if (cloudSea) u.uFrame.value.set(0.5 / Math.PI, 0.291 - Math.atan2(u.uSunDir.value.x, u.uSunDir.value.z) / (Math.PI * 2), -0.502, 0.845);
     else u.uFrame.value.set(1 / Math.PI, 0, 0, timeId === 'day' && !rain ? 1.02 : 1.344); // summer clouds stay low
     if (rain) {
-      u.uTint.value.set(preset.storm).multiplyScalar(preset.stormPower);
+      if (evening) u.uTint.value.setRGB(...(timeId === 'sunrise' ? [1.6, 1.5, 1.45] : [1.25, 1.18, 1.22]));
+      else u.uTint.value.set(preset.storm).multiplyScalar(preset.stormPower);
       // Sea, wet road and haze take the colours of the storm picture.
-      u.uHorizon.value.setRGB(0.095, 0.112, 0.127).multiply(u.uTint.value);
-      u.uTop.value.setRGB(0.05, 0.076, 0.13).multiply(u.uTint.value);
+      u.uHorizon.value.setRGB(...(evening ? [0.2, 0.15, 0.19] : [0.095, 0.112, 0.127])).multiply(u.uTint.value);
+      u.uTop.value.setRGB(...(evening ? [0.12, 0.125, 0.23] : [0.05, 0.076, 0.13])).multiply(u.uTint.value);
     }
     if (!rain) u.uTint.value.setRGB(...(timeId === 'day' ? [1.62, 1.72, 1.86] : [1.12, 1.08, 1]));
 
@@ -401,7 +406,7 @@ export class Environment {
   update(camera, focus, dt, gentle) {
     const { storm, skyUniforms: u } = this;
     storm.update(dt, this.shared.uRain.value > 0.5, focus.yaw ?? 0, gentle);
-    u.uFlash.value = storm.flash;
+    u.uFlash.value = storm.flash * this.flashGain;
     u.uBolt.value = storm.bolt;
     u.uStrike.value = storm.azimuth;
     u.uSeed.value = storm.seed;

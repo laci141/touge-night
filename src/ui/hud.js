@@ -154,7 +154,7 @@ export class Hud {
     this.sectorCells.forEach((cell, i) => {
       const done = Number.isFinite(player.sectors[i]);
       const running = player.lap > 0 && player.sector === i && phase === 'racing';
-      const text = done && !running ? player.sectors[i].toFixed(3) : running ? (session.time - player.sectorStart).toFixed(1) : '--.---';
+      const text = done && !running ? player.sectors[i].toFixed(2) : running ? (session.time - player.sectorStart).toFixed(1) : '--.---';
       const cls = running ? 'now' : done ? session.sectorColors[i] ?? '' : '';
       if (cell.firstChild.data !== text) cell.firstChild.data = text;
       if (cell.className !== cls) cell.className = cls;

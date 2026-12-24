@@ -9,6 +9,7 @@
 | Parked car (`sedan`), storm clouds, port skyline, crane, container, ship, radio telescope, barrel, moss and ivy in `assets/` | Taken from the owner's games Dark Frontier and Ashfall; the pictures were generated with Google Gemini | |
 | Pit building, grandstand, tyre wall and half-timbered houses (`pits*`, `grandstand`, `tyrewall`, `timbered*` in `assets/`), Milky Way (`assets/sky-milkyway.webp`) | Generated with AI picture tools by the project owner, then cut out with `cut-circuit.py` and `cut-milkyway.py` in `tools/assets/` | |
 | Photo sheets of all cars (`raw/car-*.jpg`, `assets/car-*.webp`) | Generated with Google Gemini by the project owner, then cut out with `tools/assets/cut-carsheet.py`; prompts and checksums in `docs/car-origins.md` | |
+| Rain clouds at sunrise and sunset (`assets/sky-rain.webp`) | Taken from the owner's game Dark Frontier, cut with `tools/assets/cut-rainsky.py` | |
 | 3D engine | [Three.js](https://threejs.org) | MIT |
 | Barlow and Barlow Condensed | [Google Fonts](https://fonts.google.com/specimen/Barlow) | OFL 1.1 |
 

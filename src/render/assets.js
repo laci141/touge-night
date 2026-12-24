@@ -64,7 +64,7 @@ export async function loadAssets(plants) {
     texture('asphalt.webp', { repeat: true }), texture('concrete.webp', { repeat: true }), texture('moss.webp', { repeat: true }),
     ...['ivy', 'sedan', 'keitruck', 'boat', 'trawler', 'petrol', 'petrol-glow', 'vending', 'vending-glow', 'torii', 'torii-rope', 'barrel', 'dish', 'lighthouse', 'houses', 'houses-glow', 'pits', 'pits-glow', 'grandstand', 'tyrewall', 'timbered', 'timbered-glow', 'crane', 'container', 'shipbridge'].map((name) => texture(`${name}.webp`)), texture('drivein.webp'), texture('drivein-glow.webp'),
     ...['basalt', 'tunnel', 'hull', 'slope', 'guardrail'].map((name) => texture(`${name}.webp`, { repeat: true })),
-    ...['sky-day', 'sky-sunset', 'sky-storm', 'sky-cloudsea'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true, smooth: false })),
+    ...['sky-day', 'sky-sunset', 'sky-storm', 'sky-rain', 'sky-cloudsea'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true, smooth: false })),
     texture('sky-milkyway.webp'), // with smaller copies, so its stars do not flicker on small screens
     ...['range', 'valley', 'ridge', 'islands', 'port'].map((name) => texture(`${name}.webp`, { repeat: true, upright: true })),
     ...plants.flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-normal.webp`, { srgb: false })]),
