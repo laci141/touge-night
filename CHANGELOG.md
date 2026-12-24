@@ -3,6 +3,9 @@
 ## 2026-12-24
 
 ### Added
+- Daily challenge: one circuit, car, time of day and surface a day, the same for everyone, with days in a row and a text to share. It leaves the garage settings alone.
+- Medals: bronze, silver and gold for lap times on every circuit and surface (12 in all), measured by what the car can do, so slow cars count as much as fast ones. Laps driven before count too.
+- `daily.cjs` checks both in the browser.
 - Pit building with lit garages and a covered grandstand with a crowd on the start straights of Nordwald Ring and Ardenne GT.
 - Red and white tyre walls on the outside of the tight corners of both circuits.
 - A street of half-timbered houses on Nordwald Ring, with windows that glow at night.
@@ -38,6 +41,9 @@
 - Project memory and handoff rewritten: the day's work, lessons and solved errors; outdated notes removed.
 
 ### Fixed
+- After a finished time trial the autopilot drove on in the player's name and could set records.
+- The text to share linked to an old copy of the game.
+- Finishing 7th to 10th showed "undefined place".
 - Sector times ran into each other in small windows.
 - Side walls of the village houses showed a pattern of tiles.
 - A browser extension could cover the circuit panel in red, because it styled a class name the game used too.

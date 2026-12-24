@@ -3,6 +3,8 @@
 
 import { formatDelta, formatTime } from '../core/math.js';
 import { CARS, displayStats, FINISHES, getCar } from '../physics/carSpecs.js';
+import { dailyChallenge } from '../race/daily.js';
+import { MEDALS, medalFor, medalTargets, nextMedal, wonMedal } from '../race/medals.js';
 import { DIFFICULTY, MODES, WEATHER } from '../race/session.js';
 import { CAMERA_LABELS } from '../render/cameraRig.js';
 import { TIMES } from '../render/environment.js';
@@ -27,6 +29,17 @@ export const KEYS = [
   ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
   ['Camera', 'C'], ['Pause', 'Esc or P'], ['Racing line', 'L'], ['Mute', 'M'], ['Full screen', 'F'],
 ];
+
+const HOURS = { night: 'at night', sunrise: 'at sunrise', sunset: 'at sunset', day: 'by day' };
+const ROADS = { dry: 'dry', wet: 'wet', rain: 'in the rain' };
+const disc = (medal) => el('i', { className: `tn-medal ${medal?.id ?? ''}`.trim(), ariaHidden: 'true' });
+const goalTime = (seconds) => formatTime(seconds).slice(0, -2); // targets are whole tenths
+/** What a lap won, and what the next medal takes. */
+function verdict(track, spec, weather, lap) {
+  const medal = Number.isFinite(lap) ? medalFor(track, spec, weather, lap) : null;
+  const next = nextMedal(track, spec, weather, medal);
+  return { medal, next, text: `${medal ? `${medal.label} medal.` : 'No medal yet.'}${next ? ` ${next.label} takes ${goalTime(next.time)}.` : ''}` };
+}
 
 function radios(fieldset, name, options, current, onChange) {
   fieldset.querySelectorAll('label').forEach((n) => n.remove());
@@ -59,8 +72,8 @@ function outline(track) {
 
 export class Menu {
   /** @param on { change(key), start, resume, restart, quit, exportGhost, importGhost } */
-  constructor(settings, getTrack, records, on) {
-    Object.assign(this, { settings, getTrack, records, on });
+  constructor(settings, getTrack, records, dailyLog, on) {
+    Object.assign(this, { settings, getTrack, records, dailyLog, on });
     const set = (key) => (value) => { settings[key] = value; on.change(key); this.refresh(); };
     const simple = (map) => Object.entries(map).map(([value, o]) => ({ value, content: [o.label] }));
 
@@ -69,7 +82,7 @@ export class Menu {
     radios($('opt-opponents'), 'opponents', RIVAL_COUNTS.map((value) => ({ value, content: [String(value)] })), settings.opponents, set('opponents'));
     radios($('opt-track'), 'track', TRACKS.map((def) => {
       const track = getTrack(def.id);
-      const text = el('div', {}, def.name, el('small', {}, `${(track.length / 1000).toFixed(1)} km`, el('i', { textContent: `. ${def.tagline}` })));
+      const text = el('div', {}, def.name, el('small', {}, `${(track.length / 1000).toFixed(1)} km`, el('i', { textContent: `. ${def.tagline}` })), el('span', { className: 'tn-won', id: `won-${def.id}` }));
       return { value: def.id, content: [outline(track), text] };
     }), settings.track, set('track'));
     radios($('opt-time'), 'time', simple(TIMES), settings.time, set('time'));
@@ -93,7 +106,7 @@ export class Menu {
     };
     $('car-prev').addEventListener('click', step(-1));
     $('car-next').addEventListener('click', step(1));
-    for (const [id, action] of [['start', 'start'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'restart'], ['result-quit', 'quit']]) {
+    for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'restart'], ['result-quit', 'quit']]) {
       $(id).addEventListener('click', () => on[action]());
     }
     this.#wireGhosts();
@@ -133,6 +146,37 @@ export class Menu {
       [ghost?.imported ? 'Imported ghost' : 'Your ghost', ghost ? formatTime(ghost.lapTime) : 'None yet'],
     ];
     $('best').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+    this.#medals(spec);
+    this.#daily();
+  }
+
+  /** Targets for the chosen car, and what has been won on every circuit: dry, wet, rain. */
+  #medals(spec) {
+    const { settings, records } = this;
+    let count = 0;
+    for (const def of TRACKS) {
+      const track = this.getTrack(def.id);
+      const won = Object.keys(WEATHER).map((weather) => wonMedal(records, track, weather));
+      count += won.filter(Boolean).length;
+      $(`won-${def.id}`).replaceChildren(...won.map((medal, i) => Object.assign(disc(medal), { title: `${Object.values(WEATHER)[i].label}: ${medal ? medal.label : 'no medal yet'}` })));
+    }
+    const track = this.getTrack(settings.track);
+    const won = wonMedal(records, track, settings.weather);
+    const rank = won ? MEDALS.findIndex((m) => m.id === won.id) : MEDALS.length;
+    const goals = medalTargets(track, spec, settings.weather).map((medal, i) => el('span', { className: i >= rank ? 'won' : '', title: `${medal.label}${i >= rank ? ', won' : ''}` }, disc(medal), goalTime(medal.time)));
+    $('medals').replaceChildren(el('small', { textContent: `Medals ${count}/${TRACKS.length * Object.keys(WEATHER).length}` }), ...goals.reverse());
+  }
+
+  #daily() {
+    const today = dailyChallenge();
+    const track = this.getTrack(today.track);
+    const spec = getCar(today.car);
+    const best = this.dailyLog.best(today.date);
+    const streak = this.dailyLog.streak(today.day);
+    const { medal, text } = verdict(track, spec, today.weather, best);
+    $('daily-what').textContent = `${track.name} ${HOURS[today.time]}, ${ROADS[today.weather]}. ${spec.name}`;
+    $('daily-goal').replaceChildren(...(Number.isFinite(best) ? [disc(medal), `${formatTime(best)}. ${text}`] : [text.replace('No medal yet. ', '')]));
+    $('daily-streak').textContent = streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row` : 'New every day';
   }
 
   #wireGhosts() {
@@ -180,13 +224,21 @@ export class Menu {
 
   results(session, results) {
     const { mode, outcome, rows, place } = results;
-    const ordinal = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][place];
+    const ordinal = ['', '1st', '2nd', '3rd'][place] ?? `${place}th`;
     $('result-title').textContent = mode === 'race' ? (place === 1 ? 'You won' : `${ordinal} place`)
       : outcome === 'eliminated' ? 'Out of time' : mode === 'checkpoint' ? 'You made it' : 'Time trial results';
     $('result-note').textContent = mode === 'race' ? `${session.track.name}, ${session.laps} laps. Best lap ${formatTime(results.bestLap)}.`
       : mode === 'checkpoint' ? `${results.gates} gates passed${outcome === 'finished' ? `, ${results.clock.toFixed(1)} s left` : ''}.`
         : `${session.track.name}. Best lap ${formatTime(results.bestLap)}${results.bestLap <= this.records.personal(session.track.id, session.weather, session.player.spec.id).lap + 1e-9 ? ', your record in this car' : ''}.`;
-    this.#challenge(session, results.bestLap);
+    if (session.daily) {
+      const streak = this.dailyLog.streak(session.daily.day);
+      $('result-title').textContent = 'Daily challenge';
+      $('result-note').textContent = `${session.daily.date}. ${session.track.name}, ${ROADS[session.weather]}, ${session.player.spec.name}. Best lap ${formatTime(results.bestLap)}${streak > 1 ? `. ${streak} days in a row` : ''}.`;
+    }
+    const { medal, text } = verdict(session.track, session.player.spec, session.weather, results.bestLap);
+    $('result-medal').hidden = !Number.isFinite(results.bestLap);
+    $('result-medal').replaceChildren(disc(medal), text);
+    this.#challenge(session, results.bestLap, medal);
 
     const table = $('result-table');
     table.replaceChildren();
@@ -212,12 +264,12 @@ export class Menu {
   }
 
   /** One line to paste to a friend. The link is the page's canonical address, not this frame's. */
-  #challenge(session, time) {
+  #challenge(session, time, medal) {
     $('challenge').hidden = !Number.isFinite(time);
     if (!Number.isFinite(time)) return;
     const link = document.querySelector('link[rel=canonical]')?.href ?? '';
-    const road = { dry: 'dry', wet: 'wet', rain: 'in the rain' }[session.weather];
-    const text = `${session.track.name}, ${road}, ${session.player.spec.name}: ${formatTime(time)}. Can you beat it? ${link}`.trim();
+    const road = ROADS[session.weather];
+    const text = `${session.daily ? `Daily challenge ${session.daily.date}. ` : ''}${session.track.name}, ${road}, ${session.player.spec.name}: ${formatTime(time)}${medal ? `, ${medal.label.toLowerCase()} medal` : ''}. Can you beat it? ${link}`.trim();
     $('challenge-text').textContent = text;
     $('challenge-copy').textContent = 'Copy challenge';
     $('challenge-copy').onclick = async () => {

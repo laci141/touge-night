@@ -50,7 +50,8 @@ In a time trial, pause and choose **Finish and see results** for your lap table 
 
 - **Circuits:** Kurokami Pass (2.7 km, five hairpins, 71 m of climb), Shiomi Coast (3.4 km, sea cliffs, a red arch bridge, a tunnel and a lighthouse), plus two variants: Nordwald Ring (3.9 km, banked carousel) and Ardenne GT (4.4 km, wide and fast).
 - **Cars:** Kaze R (drift coupe), Meridian GT (balanced), Vanta X1 (hypercar, brake early), Tsubame S (light 1980s hatchback with pop-up lamps), Ryusei 4 (four-door rally sedan), Falke 9 (rear-engined), Fiamma V8 (supercar), Raiden E4 (electric), Colosse 16 (luxury hypercar), Outlaw V8 (muscle coupe). Races with up to ten cars. Metallic, matte or striped paint.
-- **Modes:** time trial against your ghost, race against 3 to 5 rivals, checkpoint (+10 s per gate).
+- **Modes:** time trial against your ghost, race against 3 to 9 rivals, checkpoint (+10 s per gate).
+- **Daily challenge and medals:** the same circuit, car and weather for everyone each day (new at midnight UTC), and bronze, silver and gold lap times on every circuit and surface.
 - **Conditions:** starry night, sunrise (above a sea of clouds on Kurokami), day or sunset; dry, wet or rain.
 - **Timing:** three sectors per lap. Green is a personal best, purple is the best in any car on that circuit and surface.
 - **Ghost sharing:** the garage can export your best lap as a text code and load one from a friend.

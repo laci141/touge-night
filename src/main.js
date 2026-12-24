@@ -7,6 +7,8 @@ import { load, save } from './core/storage.js';
 import { CARS, getCar } from './physics/carSpecs.js';
 import { decodeGhost, encodeGhost } from './race/ghost.js';
 import { Coach } from './race/coach.js';
+import { DailyLog, dailyChallenge } from './race/daily.js';
+import { medalFor, nextMedal, wonMedal } from './race/medals.js';
 import { Records } from './race/records.js';
 import { DIFFICULTY, MODES, RaceSession, WEATHER } from './race/session.js';
 import { TIMES } from './render/environment.js';
@@ -59,6 +61,8 @@ class Game {
     this.settings.quality ??= gpu.quality;
     $('quality-note').hidden = !gpu.software;
     this.records = new Records();
+    this.dailyLog = new DailyLog();
+    this.daily = null; // the challenge being driven; the garage settings stay as they are
     this.tracks = new Map();
     this.screen = 'loading';
     this.audio = new AudioEngine();
@@ -92,9 +96,9 @@ class Game {
     this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
     this.world.setTrack(this.getTrack(this.settings.track));
     this.hud = new Hud();
-    this.menu = new Menu(this.settings, this.getTrack, this.records, {
+    this.menu = new Menu(this.settings, this.getTrack, this.records, this.dailyLog, {
       change: (key) => this.onSetting(key),
-      start: () => this.startRace(), resume: () => this.resume(), restart: () => this.startRace(), quit: () => this.showMenu(),
+      start: () => this.startRace(), daily: () => { this.daily = dailyChallenge(); this.startRace(); }, resume: () => this.resume(), restart: () => this.startRace(), quit: () => this.showMenu(),
       finish: () => { this.session.finishTrial(); this.resume(); },
       exportGhost: () => {
         const ghost = this.records.loadGhost(this.settings.track, this.settings.weather);
@@ -301,6 +305,11 @@ class Game {
 
   showMenu() {
     this.session = null;
+    if (this.daily) {
+      this.daily = null;
+      this.world.setTrack(this.getTrack(this.settings.track));
+      this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
+    }
     this.setScreen('menu');
     this.menu.refresh();
     this.#showCar();
@@ -319,10 +328,12 @@ class Game {
   }
 
   startRace() {
-    const { settings } = this;
+    const { daily } = this;
+    const settings = daily ? { ...this.settings, mode: 'trial', track: daily.track, car: daily.car, time: daily.time, weather: daily.weather } : this.settings;
     this.audio.unlock();
     const track = this.getTrack(settings.track);
     this.world.setTrack(track);
+    if (daily) this.world.setConditions(settings.time, WEATHER[settings.weather]);
     const spec = getCar(settings.car);
     let ghost = settings.mode === 'trial' ? this.records.loadGhost(settings.track, settings.weather) : null;
     // Storage can be unavailable; an imported ghost still works for this visit.
@@ -332,6 +343,8 @@ class Game {
       difficulty: settings.difficulty, opponents: settings.opponents, ghost, records: this.records, seed: (Date.now() & 0xffff) + 1,
       assist: settings.assist,
     });
+    this.session.daily = daily;
+    this.#setTarget();
     this.world.setSession(this.session);
     this.hud.start(this.session, this.records);
     this.lastClock = Infinity;
@@ -339,6 +352,12 @@ class Game {
     this.hud.guided = !!this.coach;
     this.setScreen('race');
     document.activeElement?.blur?.();
+  }
+
+  /** The next medal on this circuit and surface, shown while there is no ghost to compare with. */
+  #setTarget() {
+    const { track, weather, player } = this.session;
+    this.session.target = nextMedal(track, player.spec, weather, wonMedal(this.records, track, weather));
   }
 
   pause() {
@@ -393,6 +412,12 @@ class Game {
 
   #onEvent(event) {
     const { audio, hud, world } = this;
+    if (event.type === 'lap') {
+      const { session } = this;
+      event.medal = medalFor(session.track, session.player.spec, session.weather, event.time);
+      if (session.daily) this.dailyLog.submit(session.daily.date, event.time);
+      this.#setTarget();
+    }
     hud.handle(event);
     switch (event.type) {
       case 'light': audio.cue('light'); break;

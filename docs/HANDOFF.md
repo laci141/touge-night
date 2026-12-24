@@ -33,13 +33,14 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [ ] Elég óvatosak-e az ellenfelek. Az ő hibájukból versenyenként kb. 8 helyett 2 koccanás lett, ugyanakkora tempóval. Ha te mész nekik, az ugyanúgy koccanás (`aiDriver.js`, négy állítható érték a fájl elején).
 - [ ] Az új nappali és éjszakai esőfelhők: elég látványosak-e, éjjel elég világos-e az ég (`stormPower` az `environment.js` fájlban)
 - [ ] A Tejút elég fényes-e, nem zavar-e vezetés közben
+- [ ] Jó-e az érmek nehézsége (`factor` a `medals.js` fájlban) és tetszik-e a napi kihívás kártyája
 - [ ] Igazi telefon, Safari és Firefox. Eddig csak Chromiumban néztük.
 
 **Claude megcsinálhatja, ha kéred:**
 
 - [ ] 3 képpont értéke kicsit negatív egy-egy nézetben (Kurokami eső 62,5 mp, Ardenne 90 mp, Nordwald 95 mp). A képen nem látszik, az oka nincs kiderítve.
 
-**Ötletek, nincs eldöntve:** érmek, napi kihívás, szellemautó megosztása linkkel, autótuning.
+**Ötletek, nincs eldöntve:** szellemautó megosztása linkkel, autótuning.
 
 ## 2. Ami 2026-12-24-én elkészült
 
@@ -106,7 +107,7 @@ A korábbi napok munkája a `CHANGELOG.md` fájlban van.
 
 ## 5. Ellenőrzött állapot (`d1c5c19`)
 
-- 73 teszt jó.
+- 78 teszt jó.
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
 - 40 verseny (tíz autó, négy pálya, kilenc ellenfél, egy kör, gépi vezető): mind célba ért, senki nem akadt el.
 - Mind a négy pálya végignézve 48 képen, különböző napszakban és időben.

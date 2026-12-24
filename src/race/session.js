@@ -256,7 +256,8 @@ export class RaceSession {
 
   /** Sector and lap crossings with sub-step interpolation, so times do not quantise to the step. */
   #updateTiming(entry, before, dt) {
-    if (entry.finished) return;
+    // After the finish the autopilot drives on; its laps are not the player's.
+    if (entry.finished || (entry.isPlayer && this.phase === 'finished')) return;
     const { car } = entry;
     const { length, sectorCount } = this.track;
     const sectorLength = length / sectorCount;

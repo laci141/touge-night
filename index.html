@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A playable 3D racing game set on a Japanese mountain pass at night. The player drives a 1990s-style drift coupe, a mid-engine GT or a hypercar with the keyboard through wet hairpins, drifts to refill nitro, and races a ghost, AI rivals or a checkpoint clock. Dark, wet asphalt with lamp and tail-light reflections, light beams, rock faces, cedars, bamboo and red maples, and frosted-glass panels. Also known as a touge, drift or arcade driving game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<link rel="canonical" href="https://claude.ai/artifact/Sectj6z3HhCeTLnmx85Z3B">
+<link rel="canonical" href="https://touge-night.laszlokasa6.workers.dev/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap">
@@ -38,7 +38,9 @@
 <link rel="modulepreload" href="src/physics/keyboardDriver.js">
 <link rel="modulepreload" href="src/physics/vehicle.js">
 <link rel="modulepreload" href="src/race/coach.js">
+<link rel="modulepreload" href="src/race/daily.js">
 <link rel="modulepreload" href="src/race/ghost.js">
+<link rel="modulepreload" href="src/race/medals.js">
 <link rel="modulepreload" href="src/race/records.js">
 <link rel="modulepreload" href="src/race/session.js">
 <link rel="modulepreload" href="src/render/assets.js">
@@ -101,11 +103,17 @@
 <main id="menu" hidden>
   <section class="glass" id="panel-mode" aria-label="Race setup">
     <h1>Touge Night</h1>
+    <button type="button" id="daily" class="tn-daily">
+      <span class="tn-daily-head"><b>Daily challenge</b><span id="daily-streak"></span></span>
+      <span id="daily-what"></span>
+      <span id="daily-goal"></span>
+    </button>
     <fieldset class="rows" id="opt-mode"><legend>Mode</legend></fieldset>
     <div id="mode-extra">
       <fieldset class="segments" id="opt-difficulty"><legend>Pace</legend></fieldset>
       <fieldset class="segments" id="opt-opponents"><legend>Rivals</legend></fieldset>
     </div>
+    <div id="medals" role="group" aria-label="Medal times"></div>
     <dl id="best"></dl>
     <div class="launch">
       <button type="button" class="primary" id="start">Start driving</button>
@@ -200,6 +208,7 @@
   <div class="glass">
     <h2 id="result-title"></h2>
     <p id="result-note"></p>
+    <p id="result-medal" hidden></p>
     <div class="scroll"><table id="result-table"></table></div>
     <div id="challenge" hidden>
       <p id="challenge-text"></p>

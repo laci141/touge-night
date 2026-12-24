@@ -104,7 +104,7 @@ export class Hud {
       case 'lap': {
         const title = event.color === 'purple' ? 'Overall best lap' : event.color === 'green' ? 'Personal best lap' : 'Lap complete';
         const delta = Number.isFinite(event.delta) ? `  ${formatDelta(event.delta)}` : '';
-        if (session.phase !== 'finished') this.message(title, formatTime(event.time) + delta, event.color, 3.2);
+        if (session.phase !== 'finished') this.message(title, formatTime(event.time) + delta + (event.medal ? `, ${event.medal.label.toLowerCase()} medal` : ''), event.color, 3.2);
         break;
       }
       case 'ghost': if (event.first) this.queued = ['Ghost saved', 'The blue car now drives your best lap', '', 2.6]; break;
@@ -136,7 +136,7 @@ export class Hud {
     const lapLabel = player.lap === 0 ? (mode === 'race' ? 'Grid' : 'Warm-up')
       : Number.isFinite(session.laps) ? `Lap ${Math.min(player.lap, session.laps)}/${session.laps}` : `Lap ${player.lap}`;
     this.#text('hud-lap', lapLabel);
-    this.#text('hud-place', mode === 'race' ? `P${player.place}` : mode === 'checkpoint' ? `Gate ${session.gatesPassed}` : 'Time trial');
+    this.#text('hud-place', mode === 'race' ? `P${player.place}` : mode === 'checkpoint' ? `Gate ${session.gatesPassed}` : session.daily ? 'Daily' : 'Time trial');
     if (mode === 'checkpoint') {
       this.#text('hud-time', session.clock.toFixed(1));
       this.#className('hud-time', session.clock < 5 ? 'low' : '');
@@ -146,7 +146,7 @@ export class Hud {
       const trial = ghostOn && mode === 'trial';
       const show = trial && Number.isFinite(session.delta);
       const whose = session.ghost?.imported ? 'imported ghost' : 'your ghost';
-      const hint = !trial ? '' : session.ghost ? `Racing ${whose}` : 'First full lap sets your ghost';
+      const hint = !trial ? '' : session.target ? `${session.target.label} ${formatTime(session.target.time).slice(0, -2)}` : session.ghost ? `Racing ${whose}` : 'First full lap sets your ghost';
       this.#text('hud-delta', show ? `${formatDelta(session.delta, 2)} to ghost` : hint);
       this.#className('hud-delta', show ? (session.delta > 0 ? 'up' : 'down') : 'hint');
     }
