@@ -90,8 +90,8 @@ body.touch[data-screen=race] { touch-action: none; overscroll-behavior: none; }
 body.touch[data-screen=race] #touch { display: block; }
 #touch { position: absolute; inset: 0; -webkit-touch-callout: none; }
 /* Steering on the left, pedals on the right. --gap keeps a thumb from touching two of them. */
-#touch { --w: min(75px, (100vw - 62px - 2 * var(--gap)) / 4); --h: 62px; --mid: 55px; --low: 42px; --gap: 18px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(8px + var(--h) + var(--gap)); --size: 19px; --small: 17px; }
-#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 15px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: var(--size); letter-spacing: -.01em; color: rgb(var(--tone)); border-color: rgba(var(--tone), .6); opacity: var(--seen); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
+#touch { --w: 58px; --h: 48px; --mid: 42px; --low: 32px; --gap: 18px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(8px + var(--h) + var(--gap)); --size: 16px; --small: 14px; }
+#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 13px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: var(--size); letter-spacing: -.01em; color: rgb(var(--tone)); border-color: rgba(var(--tone), .6); opacity: var(--seen); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
 #touch button.held { background: rgba(var(--tone), .34); border-color: rgb(var(--tone)); opacity: 1; }
 #touch [data-key=left] { left: 8px; bottom: 8px; } #touch [data-key=right] { left: var(--second); bottom: 8px; }
 #touch [data-key=up] { right: 8px; bottom: 8px; } #touch [data-key=down] { right: var(--second); bottom: 8px; }
@@ -122,17 +122,18 @@ body.touch #tacho { width: 80px; height: 40px; }
 body.touch #hud-boost, body.touch #hud-keys { display: none; }
 body.touch #hud-lights { top: 8px; gap: 4px; padding: 6px 7px !important; } body.touch #hud-lights i { width: 14px; height: 14px; }
 body.touch #hud-message { left: 142px; right: 164px; top: 40px; font-size: 18px; } body.touch #hud-message small { font-size: 12.5px; }
-body.touch #hud-tip { top: auto; bottom: 168px; max-width: calc(100% - 16px); font-size: 14px; padding: 5px 11px !important; }
-body.touch #hud-drift { bottom: 170px; font-size: 18px; } body.touch #hud-drift small { font-size: 13px; }
-body.touch #hud-fps { left: 50%; bottom: 149px; transform: translateX(-50%); font-size: 10.5px; white-space: nowrap; }
+body.touch #hud-tip { top: auto; bottom: 140px; max-width: calc(100% - 16px); font-size: 14px; padding: 5px 11px !important; }
+body.touch #hud-drift { bottom: 142px; font-size: 18px; } body.touch #hud-drift small { font-size: 13px; }
+body.touch #hud-fps { left: 50%; bottom: 122px; transform: translateX(-50%); font-size: 10.5px; white-space: nowrap; }
 @media (max-width: 560px) {
   /* Too narrow for notes between the panels: they go right under them, in one line. */
   body.touch #hud-lights { top: 150px; } body.touch #hud-message { left: 8px; right: 8px; top: 136px; font-size: 19px; }
   body.touch[data-lights] #hud-message { top: 184px; }
-  /* The big buttons leave a narrow column for speed and gear. */
-  body.touch #hud-tacho { width: 46px; height: 62px; padding: 4px 2px !important; } body.touch #tacho { width: 40px; height: 52px; }
 }
-@media (max-width: 379px) { #touch { --size: 18px; --small: 15px; } }
+@media (max-width: 384px) {
+  /* The narrowest phones have less room between the buttons: speed above, gear below. */
+  body.touch #hud-tacho { width: 60px; height: 62px; padding: 4px 3px !important; } body.touch #tacho { width: 52px; height: 52px; }
+}
 @media (max-height: 460px) {
   /* Sideways there is room between the panels, and none above the buttons. */
   body.touch #hud-drift { bottom: 62px; } body.touch #hud-fps { bottom: 58px; }
@@ -140,6 +141,6 @@ body.touch #hud-fps { left: 50%; bottom: 149px; transform: translateX(-50%); fon
   body.touch[data-lights] #hud-tip { top: 42px; } body.touch #hud-message { top: 44px; } body.touch[data-lights] #hud-message { top: 76px; }
 }
 @media (min-width: 761px) and (min-height: 600px) {
-  body.touch #touch { --w: 99px; --h: 78px; --mid: 68px; --low: 50px; --size: 22px; --small: 19px; }
+  body.touch #touch { --w: 76px; --h: 60px; --mid: 52px; --low: 38px; --size: 18px; --small: 16px; }
   body.touch #touch [data-press=pause] { width: 40px; height: 40px; font-size: 13px; }
 }

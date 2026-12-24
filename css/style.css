@@ -131,8 +131,8 @@ body.touch #button-look { display: grid; }
 #button-look .swatches { width: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); }
 #button-look .swatches legend { grid-column: 1 / -1; }
 #button-look .swatches span { width: auto; }
-.tn-sample { display: flex; gap: 10px; justify-content: center; padding: 12px; border-radius: 12px; background: linear-gradient(120deg, #6b5a86, #a77f8f 45%, #4d5a3c); }
-.tn-sample span { display: grid; place-items: center; width: 73px; height: 52px; border-radius: 15px; font: 600 19px/1 var(--text); color: rgb(var(--tone)); background: rgba(12,16,20,.36); border: 1px solid rgba(var(--tone), .6); opacity: var(--seen); }
+.tn-sample { display: flex; gap: 18px; justify-content: center; padding: 12px; border-radius: 12px; background: linear-gradient(120deg, #6b5a86, #a77f8f 45%, #4d5a3c); }
+.tn-sample span { display: grid; place-items: center; width: 58px; height: 48px; border-radius: 13px; font: 600 16px/1 var(--text); color: rgb(var(--tone)); background: rgba(12,16,20,.36); border: 1px solid rgba(var(--tone), .6); opacity: var(--seen); }
 
 /* Medals and the daily challenge */
 .tn-medal { display: inline-block; flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.07); vertical-align: -2px; }
