@@ -251,6 +251,14 @@ export class Hud {
     g.fillStyle = hot ? '#ff4d36' : '#f4f0e7';
     g.fillRect(0, height - 4, width * revs, 3);
     g.textBaseline = 'alphabetic';
+    if (width < 60) { // upright phone: speed above, gear below
+      g.textAlign = 'center';
+      g.font = `700 25px ${FONT}`;
+      g.fillText(String(Math.round(Math.abs(car.forwardSpeed) * 3.6)), width / 2, 20);
+      g.font = `italic 800 19px ${FONT}`;
+      g.fillText(car.reversing ? 'R' : String(car.gear + 1), width / 2, height - 11);
+      return;
+    }
     g.textAlign = 'right';
     g.font = `700 29px ${FONT}`;
     g.fillText(String(Math.round(Math.abs(car.forwardSpeed) * 3.6)), width * 0.56, height - 11);

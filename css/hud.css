@@ -89,13 +89,15 @@ body[data-lights] #hud-tip { top: 72px; } body[data-lights] #hud-message { top: 
 body.touch[data-screen=race] { touch-action: none; overscroll-behavior: none; }
 body.touch[data-screen=race] #touch { display: block; }
 #touch { position: absolute; inset: 0; -webkit-touch-callout: none; }
-#touch button { position: absolute; width: 58px; height: 48px; min-height: 0; padding: 0; border-radius: 13px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: 13.5px; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
+/* Steering on the left, pedals on the right. --gap keeps a thumb from touching two of them. */
+#touch { --w: min(75px, (100vw - 62px - 2 * var(--gap)) / 4); --h: 62px; --mid: 55px; --low: 42px; --gap: 12px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(14px + var(--h)); }
+#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 15px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: 16px; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
 #touch button.held { background: rgba(244,240,231,.3); border-color: rgba(255,255,255,.5); }
-#touch [data-key=left] { left: 8px; bottom: 8px; } #touch [data-key=right] { left: 72px; bottom: 8px; }
-#touch [data-key=up] { right: 8px; bottom: 8px; } #touch [data-key=down] { right: 72px; bottom: 8px; }
-#touch [data-key=handbrake] { right: 8px; bottom: 62px; height: 42px; } #touch [data-key=nitro] { right: 72px; bottom: 62px; height: 42px; }
-#touch [data-key=reset], #touch [data-press] { height: 32px; font-size: 12px; background: rgba(12,16,20,.28); color: var(--dim); }
-#touch [data-key=reset] { left: 8px; bottom: 62px; } #touch [data-press=camera] { left: 72px; bottom: 62px; }
+#touch [data-key=left] { left: 8px; bottom: 8px; } #touch [data-key=right] { left: var(--second); bottom: 8px; }
+#touch [data-key=up] { right: 8px; bottom: 8px; } #touch [data-key=down] { right: var(--second); bottom: 8px; }
+#touch [data-key=handbrake] { right: 8px; bottom: var(--above); height: var(--mid); } #touch [data-key=nitro] { right: var(--second); bottom: var(--above); height: var(--mid); }
+#touch [data-key=reset], #touch [data-press] { height: var(--low); font-size: 14px; background: rgba(12,16,20,.28); color: var(--dim); }
+#touch [data-key=reset] { left: 8px; bottom: var(--above); } #touch [data-press=camera] { left: var(--second); bottom: var(--above); }
 #touch [data-press=pause] { right: 124px; top: 8px; width: 34px; height: 34px; }
 #touch [data-press=pause]::before { content: ""; display: block; width: 11px; height: 12px; margin: auto; border: solid var(--ink); border-width: 0 4px; }
 /* The nitro button fills up with the charge that is left. */
@@ -120,23 +122,23 @@ body.touch #tacho { width: 80px; height: 40px; }
 body.touch #hud-boost, body.touch #hud-keys { display: none; }
 body.touch #hud-lights { top: 8px; gap: 4px; padding: 6px 7px !important; } body.touch #hud-lights i { width: 14px; height: 14px; }
 body.touch #hud-message { left: 142px; right: 164px; top: 40px; font-size: 18px; } body.touch #hud-message small { font-size: 12.5px; }
-body.touch #hud-tip { top: auto; bottom: 114px; max-width: calc(100% - 16px); font-size: 14px; padding: 5px 11px !important; }
-body.touch #hud-drift { bottom: 116px; font-size: 18px; } body.touch #hud-drift small { font-size: 13px; }
-body.touch #hud-fps { left: 50%; bottom: 58px; transform: translateX(-50%); font-size: 10.5px; white-space: nowrap; }
+body.touch #hud-tip { top: auto; bottom: 154px; max-width: calc(100% - 16px); font-size: 14px; padding: 5px 11px !important; }
+body.touch #hud-drift { bottom: 156px; font-size: 18px; } body.touch #hud-drift small { font-size: 13px; }
+body.touch #hud-fps { left: 50%; bottom: 137px; transform: translateX(-50%); font-size: 10.5px; white-space: nowrap; }
 @media (max-width: 560px) {
   /* Too narrow for notes between the panels: they go right under them, in one line. */
   body.touch #hud-lights { top: 150px; } body.touch #hud-message { left: 8px; right: 8px; top: 136px; font-size: 19px; }
   body.touch[data-lights] #hud-message { top: 184px; }
+  /* The big buttons leave a narrow column for speed and gear. */
+  body.touch #hud-tacho { width: 46px; height: 62px; padding: 4px 2px !important; } body.touch #tacho { width: 40px; height: 52px; }
 }
 @media (max-height: 460px) {
   /* Sideways there is room between the panels, and none above the buttons. */
+  body.touch #hud-drift { bottom: 62px; } body.touch #hud-fps { bottom: 58px; }
   body.touch #hud-tip { top: 8px; bottom: auto; max-width: calc(100% - 330px); }
   body.touch[data-lights] #hud-tip { top: 42px; } body.touch #hud-message { top: 44px; } body.touch[data-lights] #hud-message { top: 76px; }
 }
 @media (min-width: 761px) and (min-height: 600px) {
-  body.touch #touch button { width: 76px; height: 60px; font-size: 15px; }
-  body.touch #touch [data-key=right] { left: 90px; } body.touch #touch [data-key=down] { right: 90px; }
-  body.touch #touch [data-key=handbrake] { bottom: 74px; height: 52px; } body.touch #touch [data-key=nitro] { right: 90px; bottom: 74px; height: 52px; }
-  body.touch #touch [data-key=reset], body.touch #touch [data-press=camera] { bottom: 74px; height: 38px; } body.touch #touch [data-press=camera] { left: 90px; }
+  body.touch #touch { --w: 99px; --h: 78px; --mid: 68px; --low: 50px; } body.touch #touch button { font-size: 18px; }
   body.touch #touch [data-press=pause] { width: 40px; height: 40px; font-size: 13px; }
 }
