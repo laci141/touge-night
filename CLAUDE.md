@@ -18,7 +18,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 
 - **A `src` file:** add its `modulepreload` line to `index.html`.
 - **A picture:** original in `raw/`, cut version in `assets/`, name in `loadAssets` (`src/render/assets.js`), source in `CREDITS.md`.
-- **A place beside the road:** a zone in `src/track/trackData.js`, flat ground in `src/track/heightfield.js` (`sites`), the building in its own file in `src/render/` (pattern: `petrol.js`), called from `props.js`; add it to `keepOut` there so no tree grows in it.
+- **A place beside the road:** a zone in `src/track/trackData.js`, flat ground in `src/track/heightfield.js` (`sites`), the building in its own file in `src/render/` (pattern: `petrol.js`), called from `props.js`; add it to `keepOut` there so no tree grows in it. For a whole row on a straight add its type to `FRONTAGE` (`src/track/track.js`): ground, paving room and `keepOut` follow by themselves (pattern: `pits.js`, tools in `photoKit.js`).
 - **A car:** `src/physics/carSpecs.js`, measurements in `src/render/carSheets.js`, rims in `carMesh.js`, engine tone in `src/audio/audio.js`, pictures with `tools/assets/cut-car.py`.
 - **A sky:** `tools/assets/cut-sky.py`, then `apply()` and `TIMES` in `src/render/environment.js`.
 
@@ -31,10 +31,11 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - A lamp in front of a bright object burns it out: use `halo: false`, and do not bake the lamp's light into that object.
 - The guardrail picture repeats every 12 m (three fields of 4 m) so that its bolts meet the posts. Keep both in step.
 - Pink blossom needs the `pink` mode of `cut-plant.py`; the normal magenta cleaning removes the pink.
+- No `bumpMap` on thin steps or posts that are seen from far away: it divides by zero there and gives NaN pixels (`nan.cjs` finds them).
 
 ## Tests
 
-- `npm test` (50 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (52 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
 - Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together; `rest` needs about two minutes.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.

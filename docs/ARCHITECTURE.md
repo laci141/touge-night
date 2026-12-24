@@ -81,6 +81,8 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 - **Village and lighthouse** (`village.js`, `lighthouse.js`): photos straightened into strips on simple houses, and one photo wrapped round a turned outline.
 - **Container port** (`port.js`): stands in the sea where the circuit's `port` says. Cranes and the ship's bridge are pictures on two cards each; `tools/assets/cut-object.py` cuts such pictures.
 - **Old walls** (`concrete.js`): the concrete photo with moss mixed in by noise, and ivy cards along the upper edges. **Vehicles and barrels** (`models.js`) come from packed files shared with Ashfall and Dark Frontier.
+- **Race circuits** (`pits.js`, `grandstand.js`, `timbered.js`): straight front photos over real shapes. `photoKit.js` holds the common tools; its `Sheet` names parts of a picture in pixels of the raw file. The rows of the grandstand stand on steps, one strip of the picture each. Zones of these types (`FRONTAGE` in `track.js`) get level ground that follows the slope of the road, paving, and no plants.
+- **Tyre walls** (`tyreWall.js`): `Track.tyreWalls()` finds the outside of corners under 60 m on `forest` circuits. The stacks stand where the guardrail was; collisions are unchanged.
 - **Drive-in** (`driveIn.js`): one straightened photo folded over a simple building, plus a glow picture for the night.
 - **Pipeline** (`pipeline.js`): the scene is drawn multisampled into one floating-point image, then copied clean, bloomed at half size and graded onto the screen. The clean copy replaces NaN and infinite pixels, because bloom would spread a single one over half the picture. Avoid `pow()` on values that can round below zero; real GPUs return NaN there while software renderers may not.
 - **Warm-up** (`World.warmUp`): one hidden car of each type stays loaded, which keeps its shader programs alive, and compilation targets the off-screen image the scene really uses.
@@ -112,6 +114,7 @@ The first start picks a level from the GPU name; without a graphics card it is L
 - **Surface tile:** `tools/assets/level-tile.py`. **Drive-in front:** `tools/assets/cut-facade.py`.
 - **Sky, houses, lighthouse:** `cut-sky.py`, `cut-houses.py`, `cut-lighthouse.py` in `tools/assets/`. **Vehicle or boat from a four-view sheet:** `build-vehicle.py`. **Seamless surface:** `make-tile.py`.
 - **Guardrail, petrol station, drink machines, torii:** `tools/assets/cut-roadside.py` makes all of them from `raw/`.
+- **Pit building, grandstand, tyre wall, timbered houses:** `tools/assets/cut-circuit.py` makes all of them from `raw/`.
 - **Strip of grass:** `tools/assets/cut-strip.py` first, for ragged ends, then `cut-plant.py`.
 - **Car model:** `tools/assets/build-car-model.mjs` turns the GLB into the small JSON file.
 
@@ -125,7 +128,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests | 50 of 50 pass |
+| Unit tests (2026-12-24) | 52 of 52 pass |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |
 | On/off key bot on Kurokami in the wet (Kaze R) | 1:42.9 |

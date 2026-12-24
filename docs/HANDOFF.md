@@ -1,44 +1,43 @@
-# Touge Night: átadás (2026-12-23, Europe/Bucharest)
+# Touge Night: átadás (2026-12-24, Europe/Bucharest)
 
-**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. **A következő munka: boxépület, lelátó, gumifal és favázas német házak a Nordwald és az Ardenne pályára.**
+**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal és a favázas német házak voltak. **A következő munka: Tejút az éjszakai égre.**
 
 | Mi | Hol |
 | --- | --- |
 | Játék | https://touge-night.laszlokasa6.workers.dev (minden push után magától frissül, 1–4 perc) |
 | Repó (nyilvános) | https://github.com/laci141/touge-night, ág: `main` |
-| Utolsó játékot érintő commit | `08e26f1` |
+| Utolsó játékot érintő commit | `git log -1 --format=%h -- src assets` kiírja |
 | claude.ai oldal | Régi változat, nem frissítjük. A fenti cím az érvényes. |
 
 ## Így folytasd az új chatben
 
 1. Nyiss új Claude Code chatet, és válaszd ki a `laci141/touge-night` repót.
-2. Csatold az elkészült képeket (6–9.), és írd be ezt:
+2. Írd be ezt:
 
 ```text
-Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. A csatolt képekből építsd be a boxépületet, a lelátót, a gumifalat és a favázas német házakat.
+Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. A raw/milkyway.jpg képből építsd be a Tejutat az éjszakai égre.
 ```
-
-Ha még nincs kép, a kész promptok itt vannak: `docs/image-prompts.md`.
 
 ---
 
 ## 1. Ami még hátravan
 
-**A következő munka (a képek még nem készültek el):**
+**A következő munka:**
 
-- [ ] **6. Boxépület** a Nordwald és az Ardenne rajtegyeneséhez
-- [ ] **7. Lelátó nézőkkel** a boxszal szemben
-- [ ] **8. Gumifal** a kanyarok külső oldalára
-- [ ] **9. Favázas német házak** a Nordwald mellé
+- [ ] **5. Tejút** az éjszakai égre. A kép megvan: `raw/milkyway.jpg`. Minta: `tools/assets/cut-sky.py`, majd `apply()` és `TIMES` az `environment.js` fájlban.
 
-| Mi | Hová | Melyik meglévő kód a minta |
+**Kész (2026-12-24):**
+
+| Mi | Hol a pályán | Hol a kódban |
 | --- | --- | --- |
-| Boxépület | Nordwald 65–500 m, Ardenne 50–315 m (ezek a rajtnál lévő egyenesek) | `src/render/petrol.js` (kép ráhajtva dobozokra, éjjeli ablakfény külön képből) |
-| Lelátó | Ugyanott, a másik oldalon | `petrol.js`; a nézők sorai lépcsős lapok legyenek, ne egy sík kép |
-| Gumifal | A szűk kanyarok külső íve, a korlát előtt vagy helyette | A korlát szalagja a `src/render/trackMesh.js` fájlban |
-| Német házak | Nordwald egyik hosszú egyenese, például 1290–1415 m | `src/render/village.js` és `tools/assets/cut-houses.py` |
+| Boxépület, éjjel kivilágítva | Nordwald és Ardenne, a rajtnál jobbra | `src/render/pits.js` |
+| Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
+| Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
+| Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
+| Közös eszközök képből készült épülethez | | `src/render/photoKit.js` |
+| Képvágó mind a négyhez | | `tools/assets/cut-circuit.py` |
 
-Minden új helyhez kell egy sor a `zones` listába (`src/track/trackData.js`), és sík talaj a `src/track/heightfield.js` fájlban (`sites`). Fák ne nőjenek bele: `keepOut` a `props.js` fájlban.
+A gumifal csak a látványt változtatja: az autó ugyanott és ugyanúgy ütközik, mint a korlátnál.
 
 **Csak te tudod ellenőrizni:**
 
@@ -55,10 +54,9 @@ Minden új helyhez kell egy sor a `zones` listába (`src/track/trackData.js`), �
 
 **Későbbi ötletek (nincs eldöntve):**
 
-- [ ] 5. kép: Tejút az éjszakai égre (prompt kész)
 - [ ] Érmek, napi kihívás, szellemautó megosztása linkkel, autótuning
 
-## 2. Mai kész munkák
+## 2. A 2026-12-23-i kész munkák
 
 | Commit | Mi készült el |
 | --- | --- |
@@ -115,10 +113,18 @@ Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és
 | A kipufogó az autó alatt lebegett | Rossz magasság a mérőlapon | `exhaust.y` a `carSheets.js` fájlban |
 | Szürke, borús lett a nyári ég | A kép fényereje túl alacsony volt | `uTint` nappalra az `environment.js` fájlban |
 | Sárgásbarna lett a fű | A kép túl meleg színű | Színarány a `make-tile.py` végén |
+| Hibás (NaN) képpontok az Ardenne pályán | Domborzati kép (bump) a lelátó vékony lépcsőin, messziről nézve | A lelátó betonja domborzat nélküli |
 | Elszállt a shader | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj shaderbe |
 | A képpont-próba „elhasalt” | Két perc alatt nem fért bele négy autó | `CAR=tsubame` egyetlen autóra |
 
-## 5. A nap végi állapot (`08e26f1`)
+## 5. Állapot 2026-12-24-én
+
+- 52 teszt zöld (kettő új: sík talaj az épületsorok alatt, gumifalak helye).
+- Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
+- A Nordwald és az Ardenne pályán nincs hibás (NaN) képpont. 3 képpont értéke itt is kicsit negatív egy-egy nézetben (Ardenne 90 s, Nordwald 95 s, motorháztető-nézet).
+- Az új részek nem lassítanak mérhetően (`cost.cjs`, régi és új változat ugyanazon a gépen).
+
+## 6. Állapot 2026-12-23-án (`08e26f1`)
 
 - 50 teszt zöld.
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó.

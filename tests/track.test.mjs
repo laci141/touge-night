@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CARS } from '../src/physics/carSpecs.js';
 import { profileFor } from '../src/race/session.js';
 import { Heightfield, SEA_LEVEL } from '../src/track/heightfield.js';
-import { Track } from '../src/track/track.js';
+import { FRONTAGE, Track } from '../src/track/track.js';
 import { TRACKS } from '../src/track/trackData.js';
 import { clearance } from '../tools/plot-tracks.mjs';
 
@@ -68,6 +68,37 @@ test('the coast road stays dry, with water under its bridge and rock over its tu
   const { height, cols, rows } = terrain;
   for (let c = 0; c < cols; c++) assert.ok(height[c] < SEA_LEVEL - 3 && height[(rows - 1) * cols + c] < SEA_LEVEL - 3);
   for (let r = 0; r < rows; r++) assert.ok(height[r * cols] < SEA_LEVEL - 3 && height[r * cols + cols - 1] < SEA_LEVEL - 3);
+});
+
+test('rows of buildings stand on ground that follows the road, clear of every other stretch', () => {
+  for (const track of tracks) {
+    const terrain = new Heightfield(track);
+    for (const zone of track.zones.filter((z) => FRONTAGE.includes(z.type))) {
+      const side = zone.side === 'left' ? 1 : -1;
+      const span = track.deltaS(zone.s0, zone.s1);
+      for (let u = 0; u <= span; u += 6) {
+        const p = track.toWorld(zone.s0 + u, 0);
+        assert.ok(Math.abs(p.curvature) < 1 / 300, `${track.id} ${zone.type}: the row stands on a straight`);
+        for (const out of [6, 12, 20]) {
+          const w = track.toWorld(zone.s0 + u, side * (p.rail + out));
+          const gap = p.y - terrain.heightAt(w.x, w.z);
+          assert.ok(gap > 0.05 && gap < 1.1, `${track.id} ${zone.type} u ${u} out ${out}: ${gap.toFixed(2)}`);
+          assert.ok(terrain.distanceAt(w.x, w.z) > p.rail + out - 5, 'no other road here');
+        }
+      }
+    }
+  }
+});
+
+test('tyre walls line the outside of tight corners on the race circuits only', () => {
+  for (const track of tracks) {
+    const walls = track.tyreWalls();
+    assert.equal(walls.length, track.def.scenery === 'forest' ? track.corners().length : 0);
+    for (const c of walls.length ? track.corners() : []) {
+      assert.ok(track.behindTyres(walls, c.apexS, -c.side));
+      assert.ok(!track.behindTyres(walls.filter((w) => w.side !== c.side), c.apexS, c.side), 'never on the inside');
+    }
+  }
 });
 
 test('nothing blocks the road: terrain stays below the asphalt on every circuit', () => {

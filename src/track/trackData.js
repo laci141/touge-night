@@ -156,7 +156,11 @@ export const TRACKS = [
       [74, 582, 20, 51],           // 19
     ],
     zones: [
+      { type: 'pits', side: 'right', from: 0.375, to: 0.55 },
+      { type: 'grandstand', side: 'left', from: 0.4, to: 0.59 },
       { type: 'vending', side: 'right', from: 0.6, to: 0.7 },
+      { type: 'timbered', side: 'left', from: 4.24, to: 4.77 },
+      { type: 'timbered', side: 'right', from: 4.29, to: 4.72 },
     ],
   },
   {
@@ -200,6 +204,8 @@ export const TRACKS = [
     ],
     zones: [
       { type: 'vending', side: 'left', from: 0.3, to: 0.4 },
+      { type: 'pits', side: 'right', from: 0.4, to: 0.68 },
+      { type: 'grandstand', side: 'left', from: 0.43, to: 0.72 },
     ],
   },
 ];

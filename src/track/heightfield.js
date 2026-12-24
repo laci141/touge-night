@@ -3,6 +3,7 @@
 // On the coast the outside ends in cliffs and sinks below the sea.
 
 import { clamp, fbm2, lerp, smoothstep } from '../core/math.js';
+import { FRONTAGE } from './track.js';
 
 const MARGIN = 230;
 const NEAR = 64;
@@ -31,12 +32,23 @@ export class Heightfield {
       const s = zone.s0 + track.deltaS(zone.s0, zone.s1) / 2;
       const p = track.toWorld(s, 0);
       const side = zone.side === 'left' ? 1 : -1;
-      return { ...track.toWorld(s, side * (p.rail + 8)), y: p.y - Math.tan(p.bank) * side * p.rail - 0.4, heading: p.heading };
+      return { ...track.toWorld(s, side * (p.rail + 8)), y: p.y - Math.tan(p.bank) * side * p.rail - 0.4, heading: p.heading, slope: 0, long: 14, deep: 12 };
     });
+    // Rows of buildings: short pads one after the other that rise and fall with the road.
+    for (const zone of track.zones.filter((q) => FRONTAGE.includes(q.type))) {
+      const span = track.deltaS(zone.s0, zone.s1);
+      const count = Math.ceil(span / 24);
+      const side = zone.side === 'left' ? 1 : -1;
+      for (let i = 0; i < count; i++) {
+        const p = track.toWorld(zone.s0 + ((i + 0.5) / count) * span, 0);
+        const at = track.toWorld(zone.s0 + ((i + 0.5) / count) * span, side * (p.rail + 12));
+        this.sites.push({ x: at.x, z: at.z, y: p.y - Math.tan(p.bank) * side * p.rail - 0.4, heading: p.heading, slope: p.slope, long: span / count / 2 + 2, deep: 13 });
+      }
+    }
     this.#build();
   }
 
-  /** Flat ground under the drive-in and the petrol station; the hill is cut back around them. */
+  /** Flat ground under the buildings; the hill is cut back around them. */
   #level(y, x, z) {
     return this.sites.reduce((height, site) => this.#pad(site, height, x, z), y);
   }
@@ -44,9 +56,9 @@ export class Heightfield {
   #pad(site, y, x, z) {
     const dx = x - site.x;
     const dz = z - site.z;
-    const along = Math.abs(dx * Math.sin(site.heading) + dz * Math.cos(site.heading));
+    const along = dx * Math.sin(site.heading) + dz * Math.cos(site.heading);
     const out = Math.abs(dx * Math.cos(site.heading) - dz * Math.sin(site.heading));
-    return lerp(site.y, y, smoothstep(0, 11, Math.hypot(Math.max(0, along - 14), Math.max(0, out - 12))));
+    return lerp(site.y + site.slope * along, y, smoothstep(0, 11, Math.hypot(Math.max(0, Math.abs(along) - site.long), Math.max(0, out - site.deep))));
   }
 
   #build() {

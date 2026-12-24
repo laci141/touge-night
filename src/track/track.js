@@ -7,6 +7,9 @@ import { solveRacingLine } from './racingLine.js';
 
 const SECTORS = 3;
 
+/** Zones with a row of buildings on level ground, and paving up to the guardrail. */
+export const FRONTAGE = ['pits', 'grandstand', 'timbered'];
+
 export class Track {
   constructor(def) {
     this.def = def;
@@ -48,11 +51,11 @@ export class Track {
   }
 
   inZone(s, type) {
-    for (const zone of this.zones) {
-      if (zone.type !== type) continue;
-      if (zone.s0 <= zone.s1 ? s >= zone.s0 && s <= zone.s1 : s >= zone.s0 || s <= zone.s1) return zone;
-    }
-    return null;
+    return this.zones.find((zone) => zone.type === type && this.#within(zone, s)) ?? null;
+  }
+
+  #within(zone, s) {
+    return zone.s0 <= zone.s1 ? s >= zone.s0 && s <= zone.s1 : s >= zone.s0 || s <= zone.s1;
   }
 
   sample(s, out = {}) {
@@ -156,6 +159,7 @@ export class Track {
   /** True where nothing can grow right behind the guardrail: walls, cliffs, roofs, houses, and the bridge. */
   walled(s, side) {
     if (this.inZone(s, 'tunnel') || this.inZone(s, 'bridge') || (side < 0 && this.inZone(s, 'village'))) return true;
+    if (this.zones.some((zone) => FRONTAGE.includes(zone.type) && (zone.side === 'left' ? 1 : -1) === side && this.#within(zone, s))) return true;
     return ['wall', 'cliff', 'shed'].some((type) => {
       const zone = this.inZone(s, type);
       return zone && (type === 'shed' ? -1 : zone.side === 'left' ? 1 : -1) === side;
@@ -187,6 +191,18 @@ export class Track {
       ...c, s0: c.i0 * this.ds, s1: c.i1 * this.ds, apexS: c.apex * this.ds,
       radius: 1 / c.peak, hairpin: 1 / c.peak < 24 && c.turn > 1.9,
     }));
+  }
+
+  /** Tyre walls of the race circuits: the outside of every corner tighter than 60 m, from just before it
+   *  to where a car that ran wide would end up. */
+  tyreWalls() {
+    if (this.def.scenery !== 'forest') return [];
+    return this.corners().map((c) => ({ side: -c.side, s0: c.s0 - 4, length: this.deltaS(c.s0, c.s1) + 22 }));
+  }
+
+  /** True where one of these walls stands in place of the guardrail. */
+  behindTyres(walls, s, side) {
+    return walls.some((w) => w.side === side && mod(s - w.s0, this.length) <= w.length);
   }
 
   headingError(proj, yaw) {

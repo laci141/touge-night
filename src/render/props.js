@@ -5,18 +5,22 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp } from '../core/math.js';
+import { FRONTAGE } from '../track/track.js';
 import { getTexture } from './assets.js';
 import { buildHarbour, buildObservatory } from './coast.js';
 import { concreteMaterial, hangIvy } from './concrete.js';
 import { buildDriveIn } from './driveIn.js';
+import { buildGrandstand, STAND } from './grandstand.js';
 import { groundMaterial } from './ground.js';
 import { buildLighthouse, LAMP_HEIGHT } from './lighthouse.js';
 import { withBakedLight } from './lighting.js';
 import { Nature } from './nature.js';
 import { buildPetrol } from './petrol.js';
+import { buildPits, PITS } from './pits.js';
 import { buildPort, CRANES } from './port.js';
 import { buildCliff, scatterRocks } from './rocks.js';
 import { buildBridge, buildTunnel } from './structures.js';
+import { buildTimbered, planTimbered } from './timbered.js';
 import { chevronTexture, checkerTexture, signTexture, vendingTexture } from './textures.js';
 import { extrudeAlong } from './trackMesh.js';
 import { buildVillage } from './village.js';
@@ -31,7 +35,7 @@ const sideSign = (side) => (side === 'left' ? 1 : -1);
 
 /** Decides where every light source goes; returns placement lists reused by buildProps. */
 export function planLights(track, field) {
-  const plan = { poles: [], vending: [], chevrons: [], mirrors: [], shedLamps: [] };
+  const plan = { poles: [], vending: [], chevrons: [], mirrors: [], shedLamps: [], rows: new Map() };
   const touge = track.def.scenery !== 'forest'; // narrow, lit mountain roads
   const p = {};
   const corners = track.corners();
@@ -127,6 +131,33 @@ export function planLights(track, field) {
         field.add({ x: w.x, y: w.y + 3.4, z: w.z, color: '#e8f4ff', power: 5, range: 22, s, mirror: 1.6, halo: false });
       }
       plan.petrol = { s, side };
+    }
+    if (zone.type === 'pits' || zone.type === 'grandstand') {
+      // As many buildings as fit, side by side; stands leave a gap for the stairs.
+      const side = sideSign(zone.side);
+      const pits = zone.type === 'pits';
+      const wide = pits ? PITS.width : STAND.width + 2.6;
+      const span = track.deltaS(zone.s0, zone.s1);
+      const count = Math.floor(span / wide);
+      const spots = Array.from({ length: count }, (_, i) => zone.s0 + span / 2 + (i - (count - 1) / 2) * wide);
+      plan.rows.set(zone, { side, spots });
+      for (const s of spots) {
+        for (const ds of pits ? [-13.5, 0, 13.5] : [-15, -5, 5, 15]) {
+          track.toWorld(s + ds, 0, p);
+          const w = track.toWorld(s + ds, side * (p.rail + (pits ? PITS.out - 2.5 : STAND.out - 1.6)), {});
+          field.add({ x: w.x, y: p.y + (pits ? 3.4 : 11.2), z: w.z, color: pits ? '#fff0d6' : '#fff3dc', power: pits ? 2 : 9, range: pits ? 20 : 30, s: s + ds, mirror: pits ? 1.2 : 1, pool: pits ? 0.7 : 1, halo: !pits });
+        }
+      }
+    }
+    if (zone.type === 'timbered') {
+      const side = sideSign(zone.side);
+      const houses = planTimbered(track, zone, side);
+      plan.rows.set(zone, { side, houses });
+      for (const { s } of houses) {
+        track.toWorld(s, 0, p);
+        const w = track.toWorld(s, side * (p.rail + 2.4), {});
+        field.add({ x: w.x, y: p.y + 2.5, z: w.z, color: '#ffb765', power: 2.6, range: 16, s, mirror: 1, pool: 0.5, halo: false });
+      }
     }
     if (zone.type === 'lighthouse') {
       const side = sideSign(zone.side);
@@ -292,6 +323,9 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
     if (zone.type === 'bridge') buildBridge(group, track, zone, sectionRange(zone), lit, field, concrete);
     if (zone.type === 'tunnel') buildTunnel(roofs, track, sectionRange(zone), field, shared, oldWall, groundMaterial(shared, true), ivy);
     if (zone.type === 'village') buildVillage(group, track, zone, sideSign(zone.side), lit, field, concrete, lampSwitches);
+    if (zone.type === 'pits') buildPits(group, track, zone, plan.rows.get(zone), lit, field, lampSwitches);
+    if (zone.type === 'grandstand') buildGrandstand(group, track, zone, plan.rows.get(zone), lit, field, lampSwitches);
+    if (zone.type === 'timbered') buildTimbered(group, track, zone, plan.rows.get(zone), lit, field, lampSwitches);
     if (zone.type === 'harbour') buildHarbour(group, track, zone, sideSign(zone.side), lit, field, concrete, lampSwitches);
     if (zone.type === 'shed') {
       const { from, to } = sectionRange(zone);
@@ -353,6 +387,10 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   const gantry = buildGantry(group, track, lit, field);
   lights?.buildLamps(group, field);
   const keepOut = track.zones.filter((z) => ['drivein', 'petrol', 'torii'].includes(z.type)).map((z) => track.toWorld(z.s0 + track.deltaS(z.s0, z.s1) / 2, sideSign(z.side) * 12));
+  for (const zone of track.zones.filter((z) => FRONTAGE.includes(z.type))) {
+    const span = track.deltaS(zone.s0, zone.s1);
+    for (let u = 0; u <= span; u += 9) for (const out of [14, 28]) keepOut.push(track.toWorld(zone.s0 + Math.min(u, span), sideSign(zone.side) * (track.half[0] + track.railGap + out)));
+  }
   scatterRocks(group, track, terrain, shared, field, keepOut, Math.round(trees / 14));
   const nature = new Nature(group, track, terrain, shared, field, { trees, grass }, keepOut);
 

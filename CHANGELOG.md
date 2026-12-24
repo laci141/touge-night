@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+### Added
+- Pit building with lit garages and a covered grandstand with a crowd on the start straights of Nordwald Ring and Ardenne GT.
+- Red and white tyre walls on the outside of the tight corners of both circuits.
+- A street of half-timbered houses on Nordwald Ring, with windows that glow at night.
+- Tests for level ground under rows of buildings and for the place of the tyre walls.
+
 ### Changed
 - Project memory: details and lessons of the petrol station release (`08e26f1`).
 

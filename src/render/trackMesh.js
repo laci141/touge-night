@@ -8,6 +8,7 @@ import { getTexture } from './assets.js';
 import { NOISE_GLSL } from './glsl.js';
 import { groundMaterial } from './ground.js';
 import { MAX_REFLECTIONS, withBakedLight } from './lighting.js';
+import { buildTyreWalls } from './tyreWall.js';
 
 function createRoadMaterial(track, shared) {
   const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
@@ -332,11 +333,12 @@ export function buildTrackMeshes(track, shared, field) {
     ? { map: beam, color: '#b4b8b9', metalness: 0.15, roughness: 0.55, side: THREE.DoubleSide }
     : { color: '#7f8486', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), shared);
   const earth = groundMaterial(shared, track.def.scenery === 'coast');
-  const blocked = (i, side) => !!track.inZone(i * track.ds, 'tunnel') || track.zones.some((z) => (z.type === 'wall' && (z.side === 'left' ? 1 : -1) === side && track.inZone(i * track.ds, 'wall') === z));
+  const tyres = getTexture('tyrewall.webp') ? track.tyreWalls() : [];
+  const blocked = (i, side) => track.behindTyres(tyres, i * track.ds, side) || !!track.inZone(i * track.ds, 'tunnel') || track.zones.some((z) => (z.type === 'wall' && (z.side === 'left' ? 1 : -1) === side && track.inZone(i * track.ds, 'wall') === z));
   const bridge = track.zones.find((z) => z.type === 'bridge');
   const banks = bridge ? [[Math.round(bridge.s1 / track.ds), Math.round(bridge.s0 / track.ds) + track.n]] : [[0, track.n]];
   for (const side of [-1, 1]) {
-    // Split the rail wherever a retaining wall replaces it.
+    // Split the rail wherever a retaining wall or a tyre wall replaces it.
     let from = 0;
     for (let i = 0; i < track.n + 2; i += 2) {
       const stop = i >= track.n || blocked(i, side);
@@ -349,6 +351,7 @@ export function buildTrackMeshes(track, shared, field) {
     }
     for (const [a, b] of banks) group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, SKIRT, { from: a, to: b, step: 3 })), earth));
   }
+  buildTyreWalls(group, track, tyres, (options) => withBakedLight(new THREE.MeshStandardMaterial(options), shared), field);
 
   // Posts and reflectors.
   const spacing = 4;
