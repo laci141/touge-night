@@ -75,7 +75,7 @@ function wells(width, f) {
   for (const axle of f.axleZ) {
     for (const s of [-1, 1]) {
       list.push(new THREE.CylinderGeometry(radius, radius, 0.4, 20, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(s * (width / 2 - 0.3), f.wheelR, axle));
-      list.push(box(0.04, 0.6, radius * 2, s * (width / 2 - 0.48), 0.42, axle));
+      list.push(box(0.04, 0.44, radius * 2, s * (width / 2 - 0.48), 0.5, axle));
     }
   }
   return list;

@@ -24,7 +24,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 
 **A következő munka:**
 
-- [ ] Új négynézetű kép a Meridian GT, a Vanta X1, a Tsubame S és egy új autó, a Ryusei 4 számára. A promptok a `docs/image-prompts.md` végén vannak. Minta: a Kaze R (`coupe`) a `tools/assets/cut-carsheet.py` és a `carSheets.js` fájlban. A Vanta X1 most igazi 3D modell: össze kell hasonlítani a kettőt.
+- [ ] Új négynézetű kép a Vanta X1, a Tsubame S és egy új autó, a Ryusei 4 számára. A promptok a `docs/image-prompts.md` végén vannak. Minta: a Meridian GT (`gt`) és a Kaze R (`coupe`) a `tools/assets/cut-carsheet.py` és a `carSheets.js` fájlban. A Vanta X1 most igazi 3D modell: össze kell hasonlítani a kettőt.
 
 **Kész (2026-12-24):**
 
@@ -34,6 +34,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
 | Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
 | Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
+| Új Meridian GT fotóból, fekete tetővel | Garázs és minden pálya | `gt` ugyanott |
 | Új Kaze R, kb. ötször részletesebb képből | Garázs és minden pálya | `cut-carsheet.py`, `coupe` a `carSheets.js` fájlban |
 | Szebb fényezés minden autón: fákat és utat tükröz, nem csak eget | | `CAR_SKY` a `carMesh.js` és az `environment.js` fájlban |
 | Tejút fényképből, a rajttal szemben | Mind a négy pálya, éjjel, eső nélkül | `galaxy()` és `centerOn()` az `environment.js` fájlban, kép: `cut-milkyway.py`. Másik képnél a sáv szögét a vágóban (`MIDDLE`, `SLOPE`) és a `MILKY` értékeiben is át kell írni. |

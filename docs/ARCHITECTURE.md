@@ -71,7 +71,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 ## Rendering
 
 - **Kaze R and Meridian GT** (`photoCar.js`) are each built from one sheet with four photo views. The outlines in `carSheets.js`, measured in sheet pixels, drive a lofted shell; the photos are projected back onto it, and the surface normal picks the view. A mask marks paint, glass and lamps, so colours, finishes and brake lights still work.
-- **New car sheets** (`tone` in `carSheets.js`, now the Kaze R): the paint is stored as grey, so gaps and creases stay visible under every colour. Phones load the sheet at half size.
+- **New car sheets** (`tone` in `carSheets.js`, now the Kaze R and the Meridian GT): the paint is stored as grey, so gaps and creases stay visible under every colour. Phones load the sheet at half size.
 - **Car reflections** (`CAR_SKY`): `environment.js` builds a second small studio with a line of trees and the road in it, only for cars.
 - **Vanta X1** (`carBody.js`) uses a simplified model fitted to the car's size. The light bar is projected onto the tail by ray casting.
 - **Plants** (`nature.js`) are stars of crossed cards that share one photo, plus level cards for the top-down camera. Cards seen edge-on are dropped. A normal picture lets headlights shape them. The list is in `plants.js`.

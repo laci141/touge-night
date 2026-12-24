@@ -35,44 +35,57 @@ Clear night sky far from any city: the Milky Way as a broad diagonal band with d
 
 # Car sheets
 
-16:9 at the highest resolution (the Kaze R came as 5440 x 3060). Hand over the original file through Drive, because the chat shrinks pictures. No separate wing: the body is one closed shell. Names for `raw/`: `car-coupe.jpg`, `car-gt.jpg`, `car-hyper.jpg`, `car-hatch.jpg`, `car-rally.jpg`.
+16:9, 2K (2720 x 1530) is enough. One new chat per car, no other car attached. Hand over the original file through Drive, because the chat shrinks pictures. No separate wing: the body is one closed shell. Kaze R and Meridian GT are done. Names for `raw/`: `car-hyper.jpg`, `car-hatch.jpg`, `car-rally.jpg`.
 
-## Kaze R (done)
-
-```text
-Technical four-view photo sheet of ONE single car, an original fictional late 1990s Japanese two-door drift coupe: long low bonnet, slim swept headlights with visible inner lenses, wide front bumper with a large mesh intake and visible intercooler, flared fenders, side skirts, small ducktail lip on the boot, wide red tail lamps with inner segments, one round exhaust. Proportions: 4.32 m long, 1.84 m wide, 1.27 m high.
-Layout, landscape 16:9: the left two thirds hold the exact side view at the top with the nose pointing LEFT, and directly below it the exact top view from above with the nose pointing LEFT, both the same length. The right third holds the exact front view at the top and the exact rear view below it, both the same size. The same car with identical details in all four views, each view complete, large, with a clear gap between them, nothing overlapping or cropped.
-True orthographic views, no perspective, no lens distortion. Body paint one solid medium blue #2F6DB5, satin, clean. Opaque very dark tinted windows. Crisp fine detail: panel gaps, door handles, rubber seals, wipers, grille mesh, vents, lamp interiors, brake discs behind the wheels, tyre tread. Flat even studio light, no strong highlights, no reflections of surroundings, no shadow on the ground. Flat solid magenta background, exactly #FF00FF, no gradient, no pink tint on the car. No text, no logos, no badges, no licence plate, no people, no lines or labels. Photorealistic, razor sharp, highest resolution.
-```
-
-## Meridian GT
-
-```text
-Technical four-view photo sheet of ONE single car, an original fictional 1990s mid-engined two-seat GT sports car: low pointed nose, cabin set far forward, black roof pillars, large air intakes behind the doors, long flat rear deck with engine cover vents, low integrated rear lip, full-width red tail lamp band with inner segments, black lower diffuser with two round exhausts. Proportions: 4.52 m long, 1.92 m wide, 1.17 m high.
-Layout, landscape 16:9: the left two thirds hold the exact side view at the top with the nose pointing LEFT, and directly below it the exact top view from above with the nose pointing LEFT, both the same length. The right third holds the exact front view at the top and the exact rear view below it, both the same size. The same car with identical details in all four views, each view complete, large, with a clear gap between them, nothing overlapping or cropped.
-True orthographic views, no perspective, no lens distortion. Body paint one solid medium blue #2F6DB5, satin, clean. Opaque very dark tinted windows. Crisp fine detail: panel gaps, door handles, rubber seals, wipers, grille mesh, vents, lamp interiors, brake discs behind the wheels, tyre tread. Flat even studio light, no strong highlights, no reflections of surroundings, no shadow on the ground. Flat solid magenta background, exactly #FF00FF, no gradient, no pink tint on the car. No text, no logos, no badges, no licence plate, no people, no lines or labels. Photorealistic, razor sharp, highest resolution.
-```
+Learned: nearly equal prompts gave nearly equal cars; "technical sheet" gave a cartoon; without "must not resemble any existing car" a real model came out.
 
 ## Vanta X1
 
 ```text
-Technical four-view photo sheet of ONE single car, an original fictional modern hypercar: very low wide wedge shape, teardrop cabin, thin sharp LED headlights, deep front intakes with carbon fibre splitter, sculpted doors with large side intakes, carbon fibre side skirts, louvred engine cover, thin full-width red LED tail light, large carbon diffuser with two centre exhausts, no separate wing. Proportions: 4.66 m long, 2.02 m wide, 1.13 m high.
-Layout, landscape 16:9: the left two thirds hold the exact side view at the top with the nose pointing LEFT, and directly below it the exact top view from above with the nose pointing LEFT, both the same length. The right third holds the exact front view at the top and the exact rear view below it, both the same size. The same car with identical details in all four views, each view complete, large, with a clear gap between them, nothing overlapping or cropped.
-True orthographic views, no perspective, no lens distortion. Body paint one solid medium blue #2F6DB5, satin, clean, carbon parts dark grey. Opaque very dark tinted windows. Crisp fine detail: panel gaps, door handles, rubber seals, wipers, grille mesh, vents, lamp interiors, brake discs behind the wheels, tyre tread. Flat even studio light, no strong highlights, no reflections of surroundings, no shadow on the ground. Flat solid magenta background, exactly #FF00FF, no gradient, no pink tint on the car. No text, no logos, no badges, no licence plate, no people, no lines or labels. Photorealistic, razor sharp, highest resolution.
+Four real studio PHOTOGRAPHS of one real car, taken with a professional camera and placed on one wide 16:9 picture. The car is a modern HYPERCAR, extremely low and wide. One unbroken line runs from the pointed nose over a black glass teardrop canopy to the tail. Its height is one quarter of its length and the wheels reach almost to the top of the fenders.
+Front: two razor-thin white light strips, each bent once like a tick mark, above two deep open air channels and a dark carbon splitter.
+Side: the door skin folds inwards and feeds a tall black intake in front of the rear wheel; dark carbon sill.
+Top: a narrow black louvred spine from the canopy to the tail.
+Rear: one hair-thin red light line across the full width, below it an open black mesh panel, a tall carbon diffuser with five fins and two round exhausts side by side in the centre. No wing.
+Wheels: dark, with many thin turbine blades.
+Picture layout: on the left two thirds the exact side view at the top and the exact view from straight above below it, both with the nose pointing LEFT and equally long. On the right third the exact front view at the top and the exact rear view below it, equally wide. The same car with the same details in all four, each one large, complete and separate, seen without perspective.
+Paint: one solid medium blue #2F6DB5, satin. Windows opaque black. Soft even light, no shadow on the ground, nothing reflected. Background flat solid magenta #FF00FF.
+The design is original and must not resemble any existing car or brand: no logo, no badge, no lettering, no licence plate, blank wheel centres. Real photographs with real paint, glass, rubber and metal, NOT an illustration, NOT a cartoon, no black outlines.
 ```
 
 ## Tsubame S
 
 ```text
-Technical four-view photo sheet of ONE single car, an original fictional 1980s Japanese lightweight three-door hatchback coupe: boxy wedge shape, closed pop-up headlights flush in the bonnet, slim black grille, small orange indicators in the front bumper, matte black lower body, bumpers and wheel arch trims, sloping glass hatch, small rear lip, square red and orange tail lamps with ribbed lenses, one small exhaust, simple 1980s alloy wheels. Proportions: 4.20 m long, 1.67 m wide, 1.31 m high.
-Layout, landscape 16:9: the left two thirds hold the exact side view at the top with the nose pointing LEFT, and directly below it the exact top view from above with the nose pointing LEFT, both the same length. The right third holds the exact front view at the top and the exact rear view below it, both the same size. The same car with identical details in all four views, each view complete, large, with a clear gap between them, nothing overlapping or cropped.
-True orthographic views, no perspective, no lens distortion. Upper body paint one solid medium blue #2F6DB5, satin, clean. Opaque very dark tinted windows. Crisp fine detail: panel gaps, door handles, rubber seals, wipers, grille mesh, vents, lamp interiors, brake discs behind the wheels, tyre tread. Flat even studio light, no strong highlights, no reflections of surroundings, no shadow on the ground. Flat solid magenta background, exactly #FF00FF, no gradient, no pink tint on the car. No text, no logos, no badges, no licence plate, no people, no lines or labels. Photorealistic, razor sharp, highest resolution.
+Four real studio PHOTOGRAPHS of one real car, taken with a professional camera and placed on one wide 16:9 picture. The car is a small, light, BOXY three-door HATCHBACK from the middle of the 1980s. Straight lines, flat panels, sharp corners, thin pillars, tall windows. Its height is almost one third of its length and the wheels are small with thick tyres. No body kit, no flared fenders, no large air intakes.
+Two colours: blue above the middle of the doors; matte black below it, including both bumpers, the sills and the wheel arch trims.
+Front: a flat upright nose with one full-width narrow black band; two closed pop-up lamp lids lie flush in the bonnet; one slim clear lamp at each end of the black bumper.
+Side: one long rear side window with a slanted rear edge and three short black air slots behind it; a thin black rubbing strip.
+Top: flat bonnet with one shallow raised rectangle in the middle, a black sunroof.
+Rear: a sloping glass hatch with a small black lip, one wide ribbed lamp panel, red outside and clear inside, with a black centre, and one thin exhaust on the left.
+Wheels: small silver discs with twelve round holes.
+Picture layout: on the left two thirds the exact side view at the top and the exact view from straight above below it, both with the nose pointing LEFT and equally long. On the right third the exact front view at the top and the exact rear view below it, equally wide. The same car with the same details in all four, each one large, complete and separate, seen without perspective.
+Paint: one solid medium blue #2F6DB5, satin. Windows opaque black. Soft even light, no shadow on the ground, nothing reflected. Background flat solid magenta #FF00FF.
+The design is original and must not resemble any existing car or brand: no logo, no badge, no lettering, no licence plate, blank wheel centres. Real photographs with real paint, glass, rubber and metal, NOT an illustration, NOT a cartoon, no black outlines.
 ```
 
-## Ryusei 4 (a new, fifth car)
+## Ryusei 4
 
 ```text
-Technical four-view photo sheet of ONE single car, an original fictional late 1990s Japanese four-door all-wheel-drive rally sedan: upright compact body, large bonnet scoop and two bonnet vents, square headlights with visible inner lenses, big front bumper with a large mesh intake and round fog lamps, boxy flared fenders, low boot lip, vertical red tail lamps with inner segments, one large round exhaust, multi-spoke rally wheels. Proportions: 4.40 m long, 1.78 m wide, 1.41 m high.
-Layout, landscape 16:9: the left two thirds hold the exact side view at the top with the nose pointing LEFT, and directly below it the exact top view from above with the nose pointing LEFT, both the same length. The right third holds the exact front view at the top and the exact rear view below it, both the same size. The same car with identical details in all four views, each view complete, large, with a clear gap between them, nothing overlapping or cropped.
-True orthographic views, no perspective, no lens distortion. Body paint one solid medium blue #2F6DB5, satin, clean. Opaque very dark tinted windows. Crisp fine detail: panel gaps, door handles, rubber seals, wipers, grille mesh, vents, lamp interiors, brake discs behind the wheels, tyre tread. Flat even studio light, no strong highlights, no reflections of surroundings, no shadow on the ground. Flat solid magenta background, exactly #FF00FF, no gradient, no pink tint on the car. No text, no logos, no badges, no licence plate, no people, no lines or labels. Photorealistic, razor sharp, highest resolution.
+Four real studio PHOTOGRAPHS of one real car, taken with a professional camera and placed on one wide 16:9 picture. The car is a FOUR-DOOR rally SEDAN from the late 1990s: tall, upright, with three clear boxes, engine, cabin and a short boot. Two doors and two door handles on each side. Its height is one third of its length. Not a coupe and not low.
+Front: two pairs of round lamps, each pair behind one square clear cover; a closed blue panel between them; below it one very wide black mesh opening with two large round yellow fog lamps inside it.
+Side: square-edged box fenders over all four wheels, black mud flaps, a black sill.
+Top: a wide low air scoop in the middle of the bonnet, two black slotted vents beside it, a small roof vent.
+Rear: tall narrow red lamps standing upright at both corners, a black panel between them, a small lip on the boot, one large round exhaust on the right. No wing.
+Wheels: white, with ten straight spokes.
+Picture layout: on the left two thirds the exact side view at the top and the exact view from straight above below it, both with the nose pointing LEFT and equally long. On the right third the exact front view at the top and the exact rear view below it, equally wide. The same car with the same details in all four, each one large, complete and separate, seen without perspective.
+Paint: one solid medium blue #2F6DB5, satin. Windows opaque black. Soft even light, no shadow on the ground, nothing reflected. Background flat solid magenta #FF00FF.
+The design is original and must not resemble any existing car or brand: no logo, no badge, no lettering, no licence plate, blank wheel centres. Real photographs with real paint, glass, rubber and metal, NOT an illustration, NOT a cartoon, no black outlines.
+```
+
+## Repair a picture that looks drawn, or like a real model
+
+Attach the picture.
+
+```text
+Edit this picture. Keep the layout, the position and size of all four views, the proportions, the blue paint and the magenta background exactly as they are. Make it a real studio photograph: remove all black outlines and flat shading, show real paint, glass lamps with reflectors inside, rubber seals, metal mesh and tyre tread. Change the grille, the lamps and the wheels in all views so that the car does not resemble any existing model. Remove every logo, badge and lettering.
 ```

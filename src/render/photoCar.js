@@ -146,6 +146,17 @@ export function photoBody(id, width) {
   };
   soften(11, cols - 12, cols, 6);
   soften(half - 6, half + 4, 1, 3);
+  // Nose and tail turn into their flat caps without an edge.
+  if (f.tone) rows.forEach((row, r) => {
+    const z = row[0][2];
+    const ahead = 1 - smoothstep(0, 0.13, f.noseZ - z);
+    const behind = 1 - smoothstep(0, 0.13, z - f.tailZ);
+    for (let c = 0; c < cols && ahead + behind > 0; c++) {
+      const i = r * cols + c;
+      v.fromBufferAttribute(n, i).lerp(new THREE.Vector3(0, 0, ahead > behind ? 1 : -1), Math.max(ahead, behind)).normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+  });
   // Cap triangles can be degenerate, and a zero normal turns into a white pixel, so set them outright.
   for (let i = 0; i < cols * 2; i++) g.attributes.normal.setXYZ(shell + i, 0, 0, i < cols ? 1 : -1);
   return g;
