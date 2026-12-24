@@ -20,7 +20,7 @@ import { QUALITY, World } from './render/world.js';
 import { Track } from './track/track.js';
 import { getTrackDef, TRACKS } from './track/trackData.js';
 import { Hud } from './ui/hud.js';
-import { Menu, RIVAL_COUNTS } from './ui/menu.js';
+import { Menu, RIVAL_COUNTS, TONES } from './ui/menu.js';
 
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); });
@@ -29,16 +29,17 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const DEFAULTS = {
   mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
   opponents: 5, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
-  assist: false, tips: true, fps: false, folded: {},
+  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100,
 };
 
 function loadSettings() {
   const settings = { ...DEFAULTS, ...load('settings', {}) };
-  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, quality: QUALITY, camera: CAMERA_LABELS };
+  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, quality: QUALITY, camera: CAMERA_LABELS, tone: TONES };
   for (const [key, map] of Object.entries(allowed)) if (!Object.hasOwn(map, settings[key])) settings[key] = DEFAULTS[key];
   if (!TRACKS.some((t) => t.id === settings.track)) settings.track = DEFAULTS.track;
   if (!CARS.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
   if (!RIVAL_COUNTS.includes(settings.opponents)) settings.opponents = DEFAULTS.opponents;
+  settings.seen = Math.min(100, Math.max(25, Number(settings.seen) || DEFAULTS.seen));
   settings.colors = { ...settings.colors };
   settings.folded = { ...settings.folded };
   return settings;
@@ -109,6 +110,7 @@ class Game {
       },
       importGhost: (code) => this.importGhost(code),
     });
+    this.#dressButtons();
     this.#bindInput();
     this.#watchSize();
     await progress('Warming up the engine', 80);
@@ -280,6 +282,14 @@ class Game {
     save('settings', this.settings);
   }
 
+  /** Colour of the words and outlines of the touch buttons, and how strongly the buttons show. */
+  #dressButtons() {
+    const { tone, seen } = this.settings;
+    document.documentElement.style.setProperty('--tone', TONES[tone][1]);
+    document.documentElement.style.setProperty('--seen', seen / 100);
+    $('seen-value').textContent = `${seen}%`;
+  }
+
   onSetting(key) {
     const { settings, world } = this;
     this.saveSettings();
@@ -291,6 +301,7 @@ class Game {
       world.setQuality(settings.quality);
       this.applySize();
     }
+    if (key === 'tone' || key === 'seen') this.#dressButtons();
     if (key === 'camera') world.rig.mode = settings.camera;
     if (key === 'volume') this.audio.setVolume(settings.volume / 100, settings.muted);
     if (['track', 'car', 'color', 'finish', 'quality'].includes(key)) this.#showCar();

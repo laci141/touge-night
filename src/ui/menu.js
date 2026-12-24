@@ -26,6 +26,8 @@ const MODE_NOTES = {
   checkpoint: 'Ten more seconds at every gate',
 };
 export const RIVAL_COUNTS = [3, 5, 7, 9];
+/** Colours for the words and outlines of the touch buttons. */
+export const TONES = { white: ['White', '244, 240, 231'], ice: ['Ice blue', '127, 220, 255'], green: ['Green', '67, 224, 139'], yellow: ['Yellow', '255, 214, 74'], orange: ['Orange', '255, 150, 60'], red: ['Red', '255, 92, 72'], pink: ['Pink', '255, 140, 205'] };
 const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps']];
 export const KEYS = [
   ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
@@ -100,6 +102,9 @@ export class Menu {
     }
     $('opt-volume').value = settings.volume;
     $('opt-volume').addEventListener('input', (e) => { settings.volume = Number(e.target.value); on.change('volume'); });
+    radios($('opt-tone'), 'tone', Object.entries(TONES).map(([value, [label, rgb]]) => ({ value, content: [], style: ['--c', `rgb(${rgb})`], label })), settings.tone, set('tone'));
+    $('opt-seen').value = settings.seen;
+    $('opt-seen').addEventListener('input', (e) => { settings.seen = Number(e.target.value); on.change('seen'); });
     const step = (by) => () => {
       const i = CARS.findIndex((c) => c.id === settings.car);
       settings.car = CARS[(i + by + CARS.length) % CARS.length].id;

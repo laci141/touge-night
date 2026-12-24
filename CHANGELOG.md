@@ -3,6 +3,7 @@
 ## 2026-12-24
 
 ### Added
+- Touch buttons can be coloured (words and outlines, seven colours) and made see-through from 100 down to 25 %, with a sample in the garage; a pressed button always shows in full.
 - Challenge a friend: a time trial lap, sent as a link of about 1,500 characters that holds the whole lap. The friend races a blue ghost with your name above it, in the same car and weather, has three laps to beat it and can send a lap back. No server.
 - `challenge.cjs` plays it through in two browsers.
 - Daily challenge: one circuit, car, time of day and surface a day, the same for everyone, with days in a row and a text to share. It leaves the garage settings alone.

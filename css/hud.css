@@ -90,20 +90,20 @@ body.touch[data-screen=race] { touch-action: none; overscroll-behavior: none; }
 body.touch[data-screen=race] #touch { display: block; }
 #touch { position: absolute; inset: 0; -webkit-touch-callout: none; }
 /* Steering on the left, pedals on the right. --gap keeps a thumb from touching two of them. */
-#touch { --w: min(75px, (100vw - 62px - 2 * var(--gap)) / 4); --h: 62px; --mid: 55px; --low: 42px; --gap: 18px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(8px + var(--h) + var(--gap)); --size: 21px; --small: 18px; }
-#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 15px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: var(--size); letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
-#touch button.held { background: rgba(244,240,231,.3); border-color: rgba(255,255,255,.5); }
+#touch { --w: min(75px, (100vw - 62px - 2 * var(--gap)) / 4); --h: 62px; --mid: 55px; --low: 42px; --gap: 18px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(8px + var(--h) + var(--gap)); --size: 19px; --small: 17px; }
+#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 15px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: var(--size); letter-spacing: -.01em; color: rgb(var(--tone)); border-color: rgba(var(--tone), .6); opacity: var(--seen); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
+#touch button.held { background: rgba(var(--tone), .34); border-color: rgb(var(--tone)); opacity: 1; }
 #touch [data-key=left] { left: 8px; bottom: 8px; } #touch [data-key=right] { left: var(--second); bottom: 8px; }
 #touch [data-key=up] { right: 8px; bottom: 8px; } #touch [data-key=down] { right: var(--second); bottom: 8px; }
 #touch [data-key=handbrake] { right: 8px; bottom: var(--above); height: var(--mid); } #touch [data-key=nitro] { right: var(--second); bottom: var(--above); height: var(--mid); }
-#touch [data-key=reset], #touch [data-press] { height: var(--low); font-size: var(--small); background: rgba(12,16,20,.28); color: var(--dim); }
+#touch [data-key=reset], #touch [data-press] { height: var(--low); font-size: var(--small); background: rgba(12,16,20,.28); color: rgba(var(--tone), .78); }
 #touch [data-key=reset] { left: 8px; bottom: var(--above); } #touch [data-press=camera] { left: var(--second); bottom: var(--above); }
 #touch [data-press=pause] { right: 124px; top: 8px; width: 34px; height: 34px; }
-#touch [data-press=pause]::before { content: ""; display: block; width: 11px; height: 12px; margin: auto; border: solid var(--ink); border-width: 0 4px; }
+#touch [data-press=pause]::before { content: ""; display: block; width: 11px; height: 12px; margin: auto; border: solid rgb(var(--tone)); border-width: 0 4px; }
 /* The nitro button fills up with the charge that is left. */
 #touch [data-key=nitro]::before { content: ""; position: absolute; inset: 0; background: rgba(63,170,222,.62); transform-origin: 50% 100%; transform: scaleY(var(--nitro, 0)); }
 #touch [data-key=nitro] span { position: relative; }
-#touch [data-key=nitro].empty { color: var(--dim); }
+#touch [data-key=nitro].empty { color: rgba(var(--tone), .6); }
 
 body.touch #hud > .glass { padding: 6px 9px; border-radius: 12px; }
 body.touch #hud-status { left: 8px; top: 8px; width: 128px; }
@@ -132,7 +132,7 @@ body.touch #hud-fps { left: 50%; bottom: 149px; transform: translateX(-50%); fon
   /* The big buttons leave a narrow column for speed and gear. */
   body.touch #hud-tacho { width: 46px; height: 62px; padding: 4px 2px !important; } body.touch #tacho { width: 40px; height: 52px; }
 }
-@media (max-width: 379px) { #touch { --size: 19px; --small: 16px; } }
+@media (max-width: 379px) { #touch { --size: 18px; --small: 15px; } }
 @media (max-height: 460px) {
   /* Sideways there is room between the panels, and none above the buttons. */
   body.touch #hud-drift { bottom: 62px; } body.touch #hud-fps { bottom: 58px; }
@@ -140,6 +140,6 @@ body.touch #hud-fps { left: 50%; bottom: 149px; transform: translateX(-50%); fon
   body.touch[data-lights] #hud-tip { top: 42px; } body.touch #hud-message { top: 44px; } body.touch[data-lights] #hud-message { top: 76px; }
 }
 @media (min-width: 761px) and (min-height: 600px) {
-  body.touch #touch { --w: 99px; --h: 78px; --mid: 68px; --low: 50px; --size: 24px; --small: 21px; }
+  body.touch #touch { --w: 99px; --h: 78px; --mid: 68px; --low: 50px; --size: 22px; --small: 19px; }
   body.touch #touch [data-press=pause] { width: 40px; height: 40px; font-size: 13px; }
 }
