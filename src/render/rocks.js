@@ -66,8 +66,8 @@ export function buildCliff(track, zone, shared, field) {
   return mesh;
 }
 
-function boulderGeometry(seed) {
-  const g = new THREE.IcosahedronGeometry(1, 5);
+function boulderGeometry(seed, detail) {
+  const g = new THREE.IcosahedronGeometry(1, detail);
   const p = g.attributes.position;
   const uv = new Float32Array(p.count * 2);
   const v = new THREE.Vector3();
@@ -85,7 +85,7 @@ function boulderGeometry(seed) {
   return g;
 }
 
-export function scatterRocks(group, track, terrain, shared, field, keepOut, total) {
+export function scatterRocks(group, track, terrain, shared, field, keepOut, total, detail = 5) {
   const rng = createRng(808);
   const coast = track.def.scenery === 'coast';
   const material = rockMaterial(shared, 'boulder.webp', 3);
@@ -110,7 +110,7 @@ export function scatterRocks(group, track, terrain, shared, field, keepOut, tota
       placed++;
     }
     if (!items.length) continue;
-    const mesh = new THREE.InstancedMesh(boulderGeometry(kind * 7.3 + 1), material, items.length);
+    const mesh = new THREE.InstancedMesh(boulderGeometry(kind * 7.3 + 1, detail), material, items.length);
     const light = new Float32Array(items.length * 3);
     items.forEach(({ x, z, size }, i) => {
       const y = terrain.heightAt(x, z) - size * 0.18;

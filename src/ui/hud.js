@@ -1,5 +1,5 @@
 // In-race display. Text nodes are written only when their content changes, canvases are redrawn at the
-// rate the eye needs (tachometer every frame, map and standings at 15 and 5 Hz).
+// rate the eye needs (tachometer every frame, on phones every other one, map and standings at 15 and 5 Hz).
 
 import { getCar } from '../physics/carSpecs.js';
 import { clamp, formatDelta, formatTime } from '../core/math.js';
@@ -8,9 +8,16 @@ import { CAMERA_LABELS } from '../render/cameraRig.js';
 const $ = (id) => document.getElementById(id);
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
+const sizes = new Map();
+
 function fitCanvas(canvas) {
   const ratio = Math.min(2, devicePixelRatio || 1);
-  const { clientWidth, clientHeight } = canvas;
+  // Asking for the size makes the browser lay out the page, so it is asked only when it may have changed.
+  if (!sizes.has(canvas)) {
+    new ResizeObserver(() => sizes.set(canvas, [canvas.clientWidth, canvas.clientHeight])).observe(canvas);
+    sizes.set(canvas, [canvas.clientWidth, canvas.clientHeight]);
+  }
+  const [clientWidth, clientHeight] = sizes.get(canvas);
   if (canvas.width !== Math.round(clientWidth * ratio) || canvas.height !== Math.round(clientHeight * ratio)) {
     canvas.width = Math.round(clientWidth * ratio);
     canvas.height = Math.round(clientHeight * ratio);
@@ -48,6 +55,7 @@ export class Hud {
     this.records = records;
     this.slow = 0;
     this.mapClock = 0;
+    this.tachoClock = 0;
     this.keyClock = 14;
     this.cache.clear();
     $('hud-keys').classList.remove('gone');
@@ -91,13 +99,13 @@ export class Hud {
     this.message(`${CAMERA_LABELS[mode]} camera`, '', '', 0.9);
   }
 
-  /** Frames per second over the last half second, plus the internal resolution the game settled on. */
-  countFrame(dt, scale) {
+  /** Frames per second over the last half second, the resolution the game settled on, and the milliseconds its code takes per picture. */
+  countFrame(dt, scale, busy) {
     const { fps } = this;
     fps.frames++;
     fps.time += dt;
     if (fps.time < 0.5) return;
-    this.#text('hud-fps', `${Math.round(fps.frames / fps.time)} fps, ${Math.round(scale * 100)}% resolution`);
+    this.#text('hud-fps', `${Math.round(fps.frames / fps.time)} fps, ${Math.round(scale * 100)}%, code ${busy.toFixed(1)} ms`);
     fps.frames = 0;
     fps.time = 0;
   }
@@ -191,7 +199,8 @@ export class Hud {
       }
     }
 
-    this.#drawTacho(car);
+    // Phones show a small one with a number, and 30 times a second is enough for that.
+    if ((this.tachoClock -= dt) <= 0 || !document.body.classList.contains('touch')) { this.tachoClock = 1 / 31; this.#drawTacho(car); }
     if ((this.mapClock -= dt) <= 0) { this.mapClock = 1 / 15; this.#drawMap(ghostOn); }
     if ((this.slow -= dt) <= 0) { this.slow = 0.2; this.#board(); }
     if (phase === 'racing' && this.keyClock > 0 && (this.keyClock -= dt) <= 0) $('hud-keys').classList.add('gone');

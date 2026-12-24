@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Heightfield } from '../track/heightfield.js';
 import { groundMaterial } from './ground.js';
+import { tiled } from './tiles.js';
 
 export class Terrain extends Heightfield {
   buildMesh(shared, field) {
@@ -27,6 +28,6 @@ export class Terrain extends Heightfield {
     field.bakeGeometry(geometry);
     const mesh = new THREE.Mesh(geometry, groundMaterial(shared, this.track.def.scenery === 'coast'));
     mesh.receiveShadow = true;
-    return mesh;
+    return tiled(mesh, 260);
   }
 }

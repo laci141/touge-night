@@ -5,7 +5,7 @@ import { clamp, lerp, lerpAngle } from '../core/math.js';
 import { CARS, getCar } from '../physics/carSpecs.js';
 import { SEA_LEVEL } from '../track/heightfield.js';
 import { CameraRig } from './cameraRig.js';
-import { getTexture } from './assets.js';
+import { getTexture, setSharpness } from './assets.js';
 import { CarModel, FILL_LIGHT, RIM_LIGHT } from './carMesh.js';
 import { SHEETS } from './carSheets.js';
 import { Effects } from './effects.js';
@@ -19,11 +19,16 @@ import { Terrain } from './terrain.js';
 import { beamTexture, glowTexture } from './textures.js';
 import { buildRacingLine, buildTrackMeshes } from './trackMesh.js';
 
+// rocks: how finely boulders are cut. sharpness: looks per texture on surfaces seen at a low angle; phones pay for each one.
+// carDetail: metres from the camera within which other cars are drawn in full.
 export const QUALITY = {
-  high: { label: 'High', pixelRatio: 2, sharp: [1.5, 1.25], bloom: true, shadows: true, sunShadows: true, trees: 3600, grass: 2.6, reflections: 20, samples: 4 },
-  medium: { label: 'Medium', pixelRatio: 1.25, bloom: true, shadows: false, sunShadows: true, trees: 2600, grass: 2.6, reflections: 14, samples: 4 },
-  low: { label: 'Low', pixelRatio: 1, bloom: false, shadows: false, sunShadows: false, trees: 1100, grass: 1.5, reflections: 8, samples: 0 },
+  high: { label: 'High', pixelRatio: 2, sharp: [1.5, 1.25], bloom: true, shadows: true, sunShadows: true, trees: 3600, grass: 2.6, reflections: 20, samples: 4, rocks: 5, sharpness: 8, carDetail: 80 },
+  medium: { label: 'Medium', pixelRatio: 1.25, bloom: true, shadows: false, sunShadows: true, trees: 2600, grass: 2.6, reflections: 14, samples: 4, rocks: 5, sharpness: 8, carDetail: 50 },
+  low: { label: 'Low', pixelRatio: 1, bloom: false, shadows: false, sunShadows: false, trees: 1100, grass: 1.5, reflections: 6, samples: 0, rocks: 2, sharpness: 2, carDetail: 20 },
 };
+
+/** For groups that never move: three.js would otherwise work out the place of every part again for each picture. */
+const standStill = () => {};
 
 const POSE_ANGLES = ['yaw', 'pitch', 'roll'];
 const POSE_LINEAR = ['x', 'y', 'z', 'bodyRoll', 'bodyPitch', 'wheelSpin', 'steerAngle', 'rpm'];
@@ -71,8 +76,10 @@ export class World {
   }
 
   setQuality(id) {
+    const before = this.quality;
     this.qualityId = id;
     this.quality = QUALITY[id];
+    setSharpness(this.quality.sharpness);
     this.renderer.shadowMap.enabled = this.quality.sunShadows;
     this.high.castShadow = this.quality.shadows;
     // Every light costs time on every pixel, so Low keeps only the ones that matter most.
@@ -87,6 +94,12 @@ export class World {
     if (this.conditions) this.setConditions(this.conditions.time, this.conditions.weather);
     this.scene.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; });
     this.resize(this.width ?? 4, this.height ?? 4);
+    // Trees, grass and rocks belong to the level too: plant the circuit again.
+    if (this.track && before.trees !== this.quality.trees) {
+      const { track } = this;
+      this.track = null;
+      this.setTrack(track);
+    }
   }
 
   get renderScale() { return this.scales[this.session ? 1 : 0]; }
@@ -124,8 +137,8 @@ export class World {
     const field = new LampField();
     const plan = planLights(track, field);
     const terrain = new Terrain(track);
-    const { group } = buildTrackMeshes(track, this.shared, field);
-    this.props = buildProps(track, terrain, this.shared, field, plan, { trees: this.quality.trees, grass: this.quality.grass, lights: this.lights });
+    const { group } = buildTrackMeshes(track, this.shared, field, !this.quality.bloom);
+    this.props = buildProps(track, terrain, this.shared, field, plan, { trees: this.quality.trees, grass: this.quality.grass, rocks: this.quality.rocks, lights: this.lights });
     this.trackGroup.add(terrain.buildMesh(this.shared, field), group, this.props.group);
     const coast = track.def.scenery === 'coast';
     if (coast) this.trackGroup.add(buildSea(terrain, this.environment.skyUniforms, this.shared));
@@ -133,6 +146,7 @@ export class World {
     this.trackGroup.traverse((o) => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     this.scene.add(this.trackGroup);
     this.trackGroup.updateMatrixWorld(true);
+    this.trackGroup.updateMatrixWorld = standStill;
     this.field = field;
     this.reflections = new ReflectionPicker(this.shared, field, track);
     this.environment.centerOn(track);
@@ -279,6 +293,7 @@ export class World {
       }
       this.warm.add(new CarModel(CARS[0], { ghost: true }).root, new CarModel(CARS[0], { finish: 'stripes' }).root, new CarModel(CARS[2], { finish: 'stripes' }).root);
       this.scene.add(this.warm);
+      this.warm.updateMatrixWorld = standStill;
     }
     // Programs differ between screen and off-screen targets, so compile for the one the scene is drawn to.
     this.renderer.setRenderTarget(this.pipeline?.sceneTarget ?? null);
@@ -309,6 +324,7 @@ export class World {
       const sim = entry.car;
       interpolate(entry.prev, sim, alpha, pose);
       model.setPose(pose);
+      if (!entry.isPlayer) model.setDistance(this.rig.camera.position.distanceTo(model.root.position), this.quality.carDetail);
       const braking = sim.brake > 0.05 || sim.handbrake || (session.phase === 'countdown' && !entry.isPlayer);
       model.setLights({ brake: braking ? 1 : 0, nitro: sim.nitroActive, lampsOn: preset.headlights > 0.3, heat: clamp(sim.brake * sim.speed / 50, 0, 1) }, dt, this.time);
       model.root.visible = !(entry.isPlayer && this.rig.mode === 'hood') && !(sim.ghosted && Math.sin(this.time * 34) > 0.35);

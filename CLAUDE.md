@@ -36,6 +36,8 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - No `bumpMap` on thin steps or posts that are seen from far away: it divides by zero there and gives NaN pixels (`nan.cjs` finds them).
 - Class names must be the game's own (`tn-...`): browser extensions style common ones such as `slider` or `overlay` on every page.
 - Raise `VERSION` in `src/race/lapLink.js` when a circuit changes shape: laps in old links would no longer fit the road.
+- Long meshes go through `tiled()` or `tiledInstances()` (`src/render/tiles.js`), or all of them is drawn all the time. Groups under `trackGroup` never move: their places are worked out once.
+- `LITE` in a shader is the shorter version for Low. Compare both when changing one.
 
 ## Tests
 

@@ -66,6 +66,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 | Slip recovery | `3.4` and `6.5` in the yaw section of `vehicle.js` | |
 | Surface grip | `WEATHER` in `session.js` | 1.00 dry, 0.93 wet, 0.82 rain |
 | Medal times | `factor` in `medals.js` | gold 1.08, silver 1.15, bronze 1.25 times the ideal lap of the car |
+| Work per level of graphics | `QUALITY` in `world.js` | trees, grass, rocks, `sharpness` (anisotropy), `carDetail` (metres of full cars: 20, 50, 80) |
 | Rival caution | `SIDE_ROOM`, `FOLLOW_GAP`, `FOLLOW_BRAKING`, `REACTION` in `aiDriver.js` | 0.9 m beside, 1.5 m behind, 4 m/s2, 0.35 s |
 | Rival pace | `DIFFICULTY` in `session.js` | 84 %, 90 %, 96 % of the ideal profile |
 | Brake assist margin | `0.9` in `#assistBraking` | brakes to 90 % of the ideal speed |

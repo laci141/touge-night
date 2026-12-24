@@ -170,10 +170,24 @@ function buildFromPhotos(spec, id) {
   };
 }
 
+/** What a car is made of further away: a coarse shell and all four wheels in one piece each for rubber and rims. */
+function distant({ body, wheel, wheelX, axleZ, radius }) {
+  const shell = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(body.paint.attributes)) shell.setAttribute(name, attribute);
+  shell.setIndex(body.paint.userData.coarse);
+  const four = (g) => mergeGeometries([[1, 1], [1, -1], [0, 1], [0, -1]].map(([front, side]) => {
+    const one = g.index ? g.toNonIndexed() : g.clone();
+    return (side > 0 ? one : one.rotateY(Math.PI)).translate(side * wheelX[front], radius, axleZ[front]);
+  }));
+  return { shell, tyres: four(wheel.tyre), faces: wheel.face ? four(wheel.face) : null };
+}
+
 export function carParts(spec) {
   if (!cache.has(spec.id)) {
     const { shape } = spec.body;
-    cache.set(spec.id, buildFromPhotos(spec, SHEETS[shape] ? shape : 'gt'));
+    const parts = buildFromPhotos(spec, SHEETS[shape] ? shape : 'gt');
+    parts.distant = distant(parts);
+    cache.set(spec.id, parts);
   }
   return cache.get(spec.id);
 }

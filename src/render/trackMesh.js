@@ -8,14 +8,16 @@ import { getTexture } from './assets.js';
 import { NOISE_GLSL } from './glsl.js';
 import { groundMaterial } from './ground.js';
 import { MAX_REFLECTIONS, withBakedLight } from './lighting.js';
+import { tiled, tiledInstances } from './tiles.js';
 import { buildTyreWalls } from './tyreWall.js';
 
-function createRoadMaterial(track, shared) {
+/** @param lite for Low: fewer kinds of noise in the wet road, which fills half the picture */
+function createRoadMaterial(track, shared, lite) {
   const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
   const { def } = track;
   const centre = def.scenery === 'forest' ? 0 : 1;
   const photo = getTexture('asphalt.webp');
-  material.defines = { ...material.defines, N_REFL: MAX_REFLECTIONS, ...(photo && { ASPHALT: '' }) };
+  material.defines = { ...material.defines, N_REFL: MAX_REFLECTIONS, ...(photo && { ASPHALT: '' }), ...(lite && { LITE: '' }) };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared, {
       uStartS: { value: track.startS }, uCentre: { value: centre }, uAsphalt: { value: photo },
@@ -78,7 +80,11 @@ function createRoadMaterial(track, shared) {
         float zone = vMark.x * (1. - step(halfW - .35, ad));
         tone = mix(tone, vec3(.17, .042, .028) * (.75 + patchy * .5 + grain), zone * .72);
         float bars = zone * pulse(s / 5., .1);
+        #ifdef LITE
+        float wear = .85 + grain * .5;
+        #else
         float wear = .62 + .38 * smoothstep(.25, .62, vnoise(wp * 2.6));
+        #endif
         float paint = stripe(ad - (halfW - .22), .07);
         vec3 paintColor = vec3(.78);
         float lane = stripe(d, .065) * uCentre;
@@ -123,12 +129,17 @@ function createRoadMaterial(track, shared) {
           vec3 V = cameraPosition - vWorld; float viewDist = length(V); V /= viewDist;
           // Fine normal noise breaks reflections into asphalt-like streaks; it fades out with distance.
           float nearFade = 1. - smoothstep(18., 70., viewDist);
+          #ifdef LITE
+          vec2 jitter = vec2(vnoise(wp * 21.) - .5, grain * 1.4);
+          vec2 swell = vec2(patchy, basin) - .5;
+          #else
           #ifdef ASPHALT
           vec2 jitter = clamp(gSlope * .5, -.5, .5) + (vec2(vnoise(wp * 21.), vnoise(wp * 21. + 41.)) - .5) * .5;
           #else
           vec2 jitter = vec2(vnoise(wp * 21.), vnoise(wp * 21. + 41.)) - .5;
           #endif
           vec2 swell = vec2(vnoise(wp * 2.1), vnoise(wp * 2.1 + 19.)) - .5;
+          #endif
           vec2 tilt = jitter * mix(.085, .012, gPuddle) * nearFade + swell * .02;
           if (uRain > .01) {
             vec2 cell = floor(wp * 3.2); vec2 off = vec2(hash12(cell), hash12(cell + 9.)) * .6 + .2;
@@ -323,12 +334,12 @@ function buildRacingLine(track, profile) {
   return mesh;
 }
 
-export function buildTrackMeshes(track, shared, field) {
+export function buildTrackMeshes(track, shared, field, lite) {
   const group = new THREE.Group();
   const corners = track.corners();
-  const road = new THREE.Mesh(field.bakeGeometry(buildRoadGeometry(track, corners)), createRoadMaterial(track, shared));
+  const road = new THREE.Mesh(field.bakeGeometry(buildRoadGeometry(track, corners)), createRoadMaterial(track, shared, lite));
   road.receiveShadow = true;
-  group.add(road);
+  group.add(tiled(road, 200));
 
   const beam = getTexture('guardrail.webp');
   const rail = withBakedLight(new THREE.MeshStandardMaterial(beam
@@ -347,7 +358,7 @@ export function buildTrackMeshes(track, shared, field) {
       if (stop && i - from > 4) {
         const mesh = new THREE.Mesh(field.bakeGeometry(railPicture(extrudeAlong(track, side, W_BEAM, { from, to: Math.min(i, track.n), step: 2 }))), rail);
         mesh.castShadow = true;
-        group.add(mesh);
+        group.add(tiled(mesh, 250));
       }
       if (stop) from = i + 2;
     }
@@ -389,9 +400,8 @@ export function buildTrackMeshes(track, shared, field) {
     }
   }
   posts.geometry.setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 3));
-  posts.frustumCulled = studs.frustumCulled = false;
-  group.add(posts, studs);
-  return { group, road, studs, corners };
+  group.add(tiledInstances(posts, 250), tiledInstances(studs, 250));
+  return { group, corners };
 }
 
 export { buildRacingLine };

@@ -31,9 +31,13 @@ export function groundMaterial(shared, coast = false) {
         vec3 n = abs(normalize(vGroundN));
         vec3 rock = (texture2D(uCliff, vec2(g.x, vGround.y) / 7.).rgb * n.z + texture2D(uCliff, vec2(g.y, vGround.y) / 7.).rgb * n.x + texture2D(uCliff, g / 7.).rgb * n.y) / (n.x + n.y + n.z);
         // Far slopes carry more trees than the game can draw: they turn into mottled treetops.
-        float crowns = vnoise(g * .19) * .55 + vnoise(g * .47 + 5.) * .45;
-        vec3 woods = mix(vec3(.018, .03, .012), mix(vec3(.05, .07, .024), vec3(.13, .062, .022), smoothstep(.55, .75, vnoise(g * .06 + 9.))), crowns);
-        diffuseColor.rgb = mix(mix(floorColor, rock, steep), woods, smoothstep(38., 170., distance(vGround, cameraPosition)) * .85 * (1. - .75 * steep));
+        diffuseColor.rgb = mix(floorColor, rock, steep);
+        float wooded = smoothstep(38., 170., distance(vGround, cameraPosition)) * .85 * (1. - .75 * steep);
+        if (wooded > .002) {
+          float crowns = vnoise(g * .19) * .55 + vnoise(g * .47 + 5.) * .45;
+          vec3 woods = mix(vec3(.018, .03, .012), mix(vec3(.05, .07, .024), vec3(.13, .062, .022), smoothstep(.55, .75, vnoise(g * .06 + 9.))), crowns);
+          diffuseColor.rgb = mix(diffuseColor.rgb, woods, wooded);
+        }
         // Wet stone and pale sand along the water.
         float above = vGround.y - uShore + (broad - .5) * 2.4;
         vec3 beach = mix(vec3(.05, .046, .04), vec3(.21, .18, .135), smoothstep(.2, 1.6, above)) * (.55 + broad);

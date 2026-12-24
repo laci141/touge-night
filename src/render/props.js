@@ -209,7 +209,7 @@ function instanced(group, geometry, material, items, place, field = null, sample
   return mesh;
 }
 
-export function buildProps(track, terrain, shared, field, plan, { trees = 2400, grass = 2, lights } = {}) {
+export function buildProps(track, terrain, shared, field, plan, { trees = 2400, grass = 2, rocks = 5, lights } = {}) {
   const group = new THREE.Group();
   const roofs = new THREE.Group();
   group.add(roofs);
@@ -391,7 +391,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
     const span = track.deltaS(zone.s0, zone.s1);
     for (let u = 0; u <= span; u += 9) for (const out of [14, 28]) keepOut.push(track.toWorld(zone.s0 + Math.min(u, span), sideSign(zone.side) * (track.half[0] + track.railGap + out)));
   }
-  scatterRocks(group, track, terrain, shared, field, keepOut, Math.round(trees / 14));
+  scatterRocks(group, track, terrain, shared, field, keepOut, Math.round(trees / 14), rocks);
   const nature = new Nature(group, track, terrain, shared, field, { trees, grass }, keepOut);
 
   return {

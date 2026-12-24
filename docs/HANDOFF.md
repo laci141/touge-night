@@ -35,6 +35,7 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [ ] A Tejút elég fényes-e, nem zavar-e vezetés közben
 - [ ] Jó-e az érmek nehézsége (`factor` a `medals.js` fájlban) és tetszik-e a napi kihívás kártyája
 - [ ] A kihívó link igazi telefonon, igazi csevegőappban: átmegy-e egészben
+- [ ] FPS telefonon Low beállításon: korábban 32–36 volt, a rajzolás munkája azóta kb. a felére csökkent. A Show FPS sora a kód idejét is írja (`code ... ms`): 12 ms fölött a processzor a szűk hely, alatta a videókártya
 - [ ] Igazi telefon, Safari és Firefox. Eddig csak Chromiumban néztük.
 
 **Claude megcsinálhatja, ha kéred:**

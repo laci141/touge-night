@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { getTexture } from './assets.js';
+import { tiled } from './tiles.js';
 
 const SHEET = { width: 1152, height: 392, front: 256, disc: 128, top: 264 };
 const RADIUS = 0.33;
@@ -62,6 +63,6 @@ export function buildTyreWalls(group, track, walls, lit, field) {
     geometry.setIndex(index);
     const mesh = new THREE.Mesh(field.bakeGeometry(geometry), material);
     mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
+    group.add(tiled(mesh, 120));
   }
 }

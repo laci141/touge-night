@@ -159,6 +159,18 @@ export function photoBody(id, width) {
       n.setXYZ(i, v.x, v.y, v.z);
     }
   });
+  // The same shell with about a tenth of the triangles, for cars further away: every fourth row and every second or third column.
+  const thin = (count, step) => Array.from({ length: count }, (_, i) => i).filter((i) => i % step === 0 || i === count - 1);
+  const across = [0, 3, 5, 8, 10, 11, 13, 16];
+  const columns = [...across, half - 1, ...across.map((c) => cols - 1 - c).reverse()];
+  const lines = thin(rows.length, 4);
+  const coarse = [];
+  for (let r = 0; r < lines.length - 1; r++) for (let c = 0; c < columns.length - 1; c++) {
+    const [a, b, d, e] = [lines[r] * cols + columns[c], lines[r + 1] * cols + columns[c], lines[r] * cols + columns[c + 1], lines[r + 1] * cols + columns[c + 1]];
+    coarse.push(a, b, d, d, b, e);
+  }
+  coarse.push(...index.slice((rows.length - 1) * (cols - 1) * 6)); // the flat caps
+  g.userData.coarse = coarse;
   // Cap triangles can be degenerate, and a zero normal turns into a white pixel, so set them outright.
   for (let i = 0; i < cols * 2; i++) g.attributes.normal.setXYZ(shell + i, 0, 0, i < cols ? 1 : -1);
   return g;
@@ -225,8 +237,8 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         blend.w *= smoothstep(uEnds.y - .31, uEnds.y - .19, -vAt.z);
         blend /= dot(blend, vec4(1.)) + 1e-4;
         // Lamps come whole from the end views, also where they reach back over the fender.
-        float headAt = textureGrad(uMask, frontUv, vec2(0.), vec2(0.)).b * step(.16, f.z) * smoothstep(uEnds.x - .85, uEnds.x - .75, vAt.z);
-        float tailAt = textureGrad(uMask, rearUv, vec2(0.), vec2(0.)).b * step(.16, -f.z) * smoothstep(uEnds.y - .6, uEnds.y - .5, -vAt.z);
+        float headAt = textureLod(uMask, frontUv, 0.).b * step(.16, f.z) * smoothstep(uEnds.x - .85, uEnds.x - .75, vAt.z);
+        float tailAt = textureLod(uMask, rearUv, 0.).b * step(.16, -f.z) * smoothstep(uEnds.y - .6, uEnds.y - .5, -vAt.z);
         blend = mix(mix(blend, vec4(0., 0., 1., 0.), headAt), vec4(0., 0., 0., 1.), tailAt);
         // Above the waist rail the split follows the roof gutter, not the normal, so the pillars stay clean.
         float belt = mix(uBelt.w, uBelt.y, clamp((vAt.z - uBelt.z) / (uBelt.x - uBelt.z), 0., 1.));
@@ -235,8 +247,19 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         blend = mix(blend, vec4(gutter, 1. - gutter, 0., 0.), cabin);
         // Nearly every pixel uses one view, so skip the others; the gradients are taken before the branch.
         gPhoto = gMask = vec3(0.);
+        #ifdef LITE
+        // On Low only the strongest view, looked up once at a fixed size: gradients are slow on phones.
+        float most = max(max(blend.x, blend.y), max(blend.z, blend.w));
+        vec4 dSide = vec4(dFdx(sideUv), dFdy(sideUv)), dTop = vec4(dFdx(topUv), dFdy(topUv)), dFront = vec4(dFdx(frontUv), dFdy(frontUv)), dRear = vec4(dFdx(rearUv), dFdy(rearUv));
+        vec2 at = blend.x == most ? sideUv : blend.y == most ? topUv : blend.z == most ? frontUv : rearUv;
+        vec4 grow = blend.x == most ? dSide : blend.y == most ? dTop : blend.z == most ? dFront : dRear;
+        vec2 size = vec2(textureSize(uPhoto, 0)); grow *= size.xyxy;
+        float level = .5 * log2(max(min(dot(grow.xy, grow.xy), dot(grow.zw, grow.zw)) * 2., 1e-4));
+        gPhoto = textureLod(uPhoto, at, level).rgb; gMask = textureLod(uMask, at, level + log2(float(textureSize(uMask, 0).x) / size.x)).rgb;
+        #else
         addView(sideUv, blend.x, dFdx(sideUv), dFdy(sideUv)); addView(topUv, blend.y, dFdx(topUv), dFdy(topUv));
         addView(frontUv, blend.z, dFdx(frontUv), dFdy(frontUv)); addView(rearUv, blend.w, dFdx(rearUv), dFdy(rearUv));
+        #endif
         float pillar = uBlack * cabin * gutter * (1. - gMask.g);
         gMask.r *= 1. - pillar; gPhoto = mix(gPhoto, vec3(.012), pillar);
         float shade = dot(gPhoto, vec3(.3, .5, .2));

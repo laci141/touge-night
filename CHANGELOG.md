@@ -21,6 +21,12 @@
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
+- Much less work per picture, above all on Low and on phones (about half the drawing time and 40 to 65 % fewer triangles in a software renderer), with the same look:
+  - ground, road, guardrails and tyre walls are drawn in tiles, so nothing behind the camera is drawn;
+  - cars further away use a simple shell, one piece for all wheels and no small parts;
+  - on Low, car paint and wet road have shorter shaders and textures are looked up 2 instead of 8 times;
+  - spare cars kept in memory and scenery that never moves are no longer worked out for every picture, and the display no longer makes the browser lay out the page.
+- Show FPS also gives the milliseconds of the game's own code, to tell a slow processor from a slow graphics chip.
 - Rain by day and at night has new clouds: sharper, one picture all the way round the sky, grey instead of blue; the wet road and the cars mirror them by day.
 - Lightning no longer whitens the sky by day, and its bolt comes out of the clouds instead of ending in a flat edge.
 - `view.cjs` shows rain without lightning with `CALM=1`.
@@ -43,6 +49,7 @@
 - Project memory and handoff rewritten: the day's work, lessons and solved errors; outdated notes removed.
 
 ### Fixed
+- Changing Graphics kept the old number of trees until another circuit was chosen.
 - The results on phones scrolled down to the buttons and hid the heading.
 - After a finished time trial the autopilot drove on in the player's name and could set records.
 - The text to share linked to an old copy of the game.

@@ -99,8 +99,15 @@ export class CarModel {
   }
 
   #make(Type, options) {
-    if (this.simple && Type === THREE.MeshPhysicalMaterial) options = { ...options, clearcoat: 0 };
+    // Without lacquer the plain material looks the same and has less to work out.
+    if (this.simple && Type === THREE.MeshPhysicalMaterial) {
+      Type = THREE.MeshStandardMaterial;
+      options = { ...options };
+      delete options.clearcoat;
+      delete options.clearcoatRoughness;
+    }
     const material = new Type(options);
+    if (this.simple && material.isMeshStandardMaterial) material.defines = { ...material.defines, LITE: '' };
     this.materials.push(material);
     return material;
   }
@@ -164,12 +171,14 @@ export class CarModel {
       const material = typeof materials[key] === 'function' ? materials[key]() : materials[key];
       const mesh = this.#add(geometry, material, this.sprung, ['paint', 'trim', 'dark'].includes(key));
       if (key === 'glass') mesh.renderOrder = 4;
+      if (key === 'paint') this.shell = mesh;
     }
+    this.small = [];
     // Bolt-on painted parts share the colour but not the photo or the stripes.
     if (g.painted || g.popups) {
       const plain = withRimLight(make(THREE.MeshPhysicalMaterial, {}));
       applyFinish(plain, color, finish === 'stripes' ? 'solid' : finish);
-      if (g.painted) this.#add(g.painted, plain);
+      if (g.painted) this.small.push(this.#add(g.painted, plain));
       if (g.popups) {
         this.popups = new THREE.Group();
         this.sprung.add(this.popups);
@@ -178,22 +187,24 @@ export class CarModel {
       }
     }
     if (g.tail) this.#add(g.tail, this.tail, this.sprung, false);
-    if (g.pipes) this.#add(g.pipes, metal, this.sprung, false);
-    if (g.fittings) this.#add(g.fittings, dark);
+    if (g.pipes) this.small.push(this.#add(g.pipes, metal, this.sprung, false));
+    if (g.fittings) this.small.push(this.#add(g.fittings, dark));
     if (g.aero) this.#add(g.aero, withRimLight(make(THREE.MeshStandardMaterial, { color: '#2b2e33', roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide })));
 
     // The wheel's own photograph; a little light of its own keeps the spokes visible in the shade of the arch.
     this.face = photo ? withRimLight(make(THREE.MeshStandardMaterial, { map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.1, metalness: 0.3, roughness: 0.42 })) : null;
     this.disc = make(THREE.MeshStandardMaterial, { color: '#7a7f85', metalness: 0.9, roughness: 0.4, emissive: '#ff3a08', emissiveIntensity: 0 });
     if (this.simple) for (const m of this.materials) if (m.clearcoat) m.clearcoat = 0;
+    const tyre = make(THREE.MeshStandardMaterial, { color: '#17181a', roughness: 0.86 });
     this.#addWheels({
-      tyre: make(THREE.MeshStandardMaterial, { color: '#17181a', roughness: 0.86 }),
+      tyre,
       face: this.face,
       rim: make(THREE.MeshStandardMaterial, { color: RIMS[spec.body.shape], metalness: 0.95, roughness: 0.24 }),
       rimDark: make(THREE.MeshStandardMaterial, { color: '#1b1d20', metalness: 0.8, roughness: 0.35 }),
       disc: this.disc,
       caliper: make(THREE.MeshStandardMaterial, { color: '#c4212b', roughness: 0.4 }),
     });
+    this.#addDistant(paint, tyre);
     this.#addFlames();
     if (shadowTexture) this.#addShadow(shadowTexture);
   }
@@ -215,6 +226,29 @@ export class CarModel {
       this.root.add(pivot);
       this.wheels.push({ pivot, spin, front: !!front });
     }
+  }
+
+  /** Coarse stand-ins for a car further away; see setDistance. */
+  #addDistant(paint, tyre) {
+    const { shell, tyres, faces } = this.geometry.distant;
+    this.near = [this.shell, ...this.wheels.map((w) => w.pivot)];
+    this.far = [this.#add(shell, paint), this.#add(tyres, tyre, this.root)];
+    if (faces && this.face) this.far.push(this.#add(faces, this.face, this.root, false));
+    for (const o of this.far) o.visible = false;
+  }
+
+  /** Swaps full detail for the stand-ins beyond `limit` metres. Mirrors, pipes and wheel arches go at one and a half times that. */
+  setDistance(metres, limit) {
+    if (!this.far) return;
+    const away = metres > limit * (this.away ? 0.92 : 1); // a little slack, so it does not flicker at the border
+    const tiny = metres > limit * 1.5 * (this.tiny ? 0.92 : 1);
+    if (away !== !!this.away) {
+      for (const o of this.near) o.visible = !away;
+      for (const o of this.far) o.visible = away;
+    }
+    if (tiny !== !!this.tiny) for (const o of this.small) o.visible = !tiny;
+    this.away = away;
+    this.tiny = tiny;
   }
 
   #addFlames() {
@@ -274,7 +308,7 @@ export class CarModel {
     if (this.popups) {
       this.popupLift = clamp(this.popupLift + (lampsOn ? 1 : -1) * Math.min(dt, 0.1) * 2.2, 0, 1);
       this.popups.position.y = (this.popupLift - 1) * this.geometry.popups[0].drop;
-      this.popups.visible = this.popupLift > 0.02;
+      this.popups.visible = this.popupLift > 0.02 && !this.tiny;
     }
     this.disc.emissiveIntensity = heat * 1.6;
     this.flamePower += ((nitro ? 1 : 0) - this.flamePower) * Math.min(1, dt * 14);

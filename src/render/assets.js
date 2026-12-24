@@ -72,5 +72,14 @@ export async function loadAssets(plants) {
   return !!built && missing.length > 0;
 }
 
+/** How many times a surface seen at a low angle is looked up. Pictures already in use are sent to the graphics card again. */
+export function setSharpness(count) {
+  for (const t of Object.values(store.textures)) {
+    if (!t.generateMipmaps || t.anisotropy === count) continue;
+    t.anisotropy = count;
+    t.needsUpdate = true;
+  }
+}
+
 export const getTexture = (name) => store.textures[name] ?? null;
 export const getModel = (name) => store.models[name] ?? null;

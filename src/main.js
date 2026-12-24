@@ -293,7 +293,7 @@ class Game {
     }
     if (key === 'camera') world.rig.mode = settings.camera;
     if (key === 'volume') this.audio.setVolume(settings.volume / 100, settings.muted);
-    if (['track', 'car', 'color', 'finish'].includes(key)) this.#showCar();
+    if (['track', 'car', 'color', 'finish', 'quality'].includes(key)) this.#showCar();
   }
 
   #showCar(place = this.settings) {
@@ -400,16 +400,20 @@ class Game {
   }
 
   step(dt) {
-    if (this.session && (this.screen === 'race' || this.screen === 'results')) this.session.step(dt, this.input.keys);
+    if (!this.session || (this.screen !== 'race' && this.screen !== 'results')) return;
+    const begun = performance.now();
+    this.session.step(dt, this.input.keys);
+    this.stepping = (this.stepping ?? 0) + performance.now() - begun;
   }
 
   render(alpha, dt) {
+    const begun = performance.now();
     const { session, settings, world, screen } = this;
     const running = screen === 'race' || screen === 'results';
     if (session) for (const event of session.drainEvents()) this.#onEvent(event);
     world.render(running ? alpha : 1, dt, {
       showLine: settings.line, showGhost: settings.ghost || !!session?.rival, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
-      showroomShift: innerWidth > 1180 ? { x: 0, y: 0.1 } : { x: 0, y: 0.26 },
+      showroomShift: world.width > 1180 ? { x: 0, y: 0.1 } : { x: 0, y: 0.26 },
     });
     if (session && running) {
       this.hud.update(dt, { ghostOn: settings.ghost || !!session.rival });
@@ -422,7 +426,9 @@ class Game {
         this.lastClock = second;
       }
     }
-    if (settings.fps && session) this.hud.countFrame(dt, world.renderScale);
+    this.busy = (this.busy ?? 0) * 0.95 + (performance.now() - begun + (this.stepping ?? 0)) * 0.05; // milliseconds of code per picture
+    this.stepping = 0;
+    if (settings.fps && session) this.hud.countFrame(dt, world.renderScale, this.busy);
     $('hud-fps').hidden = !settings.fps;
     this.#adaptResolution(dt);
   }
