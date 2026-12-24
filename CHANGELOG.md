@@ -7,6 +7,7 @@
 - Red and white tyre walls on the outside of the tight corners of both circuits.
 - A street of half-timbered houses on Nordwald Ring, with windows that glow at night.
 - Photographed Milky Way in the night sky, ahead of the start line on every circuit.
+- Test for rivals that leave room and drive round a parked car.
 - Tests for level ground under rows of buildings and for the place of the tyre walls.
 - Ryusei 4, a fifth car: a four-door rally sedan with strong traction.
 - Five more cars, ten in all: Falke 9 (rear-engined), Fiamma V8 (supercar), Raiden E4 (electric, 494 km/h), Colosse 16 (two-tone hypercar) and Outlaw V8 (muscle coupe), each with its own handling and engine sound.
@@ -15,6 +16,8 @@
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
+- Rivals leave room beside other cars, see a car moving over and brake earlier behind one: contacts caused by rivals fell by about 70 % at the same pace (80 simulated races).
+- `sim.mjs` counts one long touch as one contact.
 - Rain at sunrise and sunset has new clouds, lit from below, taken from Dark Frontier; lightning no longer whitens the picture there.
 - Headlights no longer burn out the car ahead, and the wet road has no white patch without a lamp above it.
 - High draws the cars finer: more pixels in the garage and in races, and panel gaps that catch light; the resolution still drops by itself on slow computers, separately for garage and race.

@@ -30,13 +30,12 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [ ] A legnehezebb hely: Shiomi Coast, a kikötőnél
 - [ ] Hangok: a motorok (főleg a Raiden E4 villanymotorja), eső, mennydörgés
 - [ ] Milyen vezetni az új autókat
-- [ ] Zavar-e, hogy az ellenfelek nekiütköznek a kocsidnak (lásd lent)
+- [ ] Elég óvatosak-e az ellenfelek. Az ő hibájukból versenyenként kb. 8 helyett 2 koccanás lett, ugyanakkora tempóval. Ha te mész nekik, az ugyanúgy koccanás (`aiDriver.js`, négy állítható érték a fájl elején).
 - [ ] A Tejút elég fényes-e, nem zavar-e vezetés közben
 - [ ] Igazi telefon, Safari és Firefox. Eddig csak Chromiumban néztük.
 
 **Claude megcsinálhatja, ha kéred:**
 
-- [ ] Óvatosabb ellenfelek: egy versenyben 6–170 ütközést számoltunk, a kis koccanásokkal együtt
 - [ ] Szebb felhők nappali és éjszakai esőhöz (ott még a régi kép van)
 - [ ] 3 képpont értéke kicsit negatív egy-egy nézetben (Kurokami eső 62,5 mp, Ardenne 90 mp, Nordwald 95 mp). A képen nem látszik, az oka nincs kiderítve.
 
@@ -107,7 +106,7 @@ A korábbi napok munkája a `CHANGELOG.md` fájlban van.
 
 ## 5. Ellenőrzött állapot (`d1c5c19`)
 
-- 72 teszt jó.
+- 73 teszt jó.
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
 - 40 verseny (tíz autó, négy pálya, kilenc ellenfél, egy kör, gépi vezető): mind célba ért, senki nem akadt el.
 - Mind a négy pálya végignézve 48 képen, különböző napszakban és időben.

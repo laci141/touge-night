@@ -38,7 +38,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 
 ## Tests
 
-- `npm test` (72 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (73 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
 - Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.

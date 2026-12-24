@@ -149,3 +149,35 @@ test('a race with ten cars starts in ten places and the field stays together', (
   const rivals = session.entries.filter((e) => !e.isPlayer).map((e) => e.car.progress);
   assert.ok(Math.min(...rivals) > 100, 'nobody is stuck on the grid');
 });
+
+test('rivals leave room: few contacts in a full field, and a parked car is driven round', () => {
+  const contacts = (session, limit) => {
+    let count = 0;
+    let last = -9;
+    while (session.phase !== 'finished' && session.time < limit) {
+      session.step(DT, {});
+      const touched = session.drainEvents().some((e) => e.type === 'impact');
+      if (touched && session.phase === 'racing') {
+        if (session.time - last > 1) count++;
+        last = session.time;
+      }
+    }
+    return count;
+  };
+  const race = (carId, seed) => new RaceSession({ track: hero, mode: 'race', carId, opponents: 9, laps: 1, seed });
+  let total = 0;
+  for (const [i, carId] of ['kaze', 'meridian', 'vanta', 'tsubame'].entries()) {
+    const session = race(carId, 5 + i);
+    session.keyboard.update = (dt) => session.autopilot.update(dt, session.cars);
+    session.autopilot.skill = 0.93;
+    total += contacts(session, 200);
+    assert.equal(session.phase, 'finished');
+  }
+  assert.ok(total <= 30, `${total} contacts in four races`);
+
+  const parked = race('kaze', 5);
+  parked.keyboard.update = () => ({ steer: 0, throttle: 0, brake: 1, handbrake: false, nitro: false });
+  parked.player.car.place(hero.startS + 700, 0);
+  contacts(parked, 90);
+  for (const e of parked.entries) if (!e.isPlayer) assert.ok(e.car.progress > 1200, `${e.name} is held up at ${e.car.progress.toFixed(0)} m`);
+});

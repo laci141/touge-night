@@ -5,6 +5,11 @@
 import { approach, clamp, createRng, lerp, saturate, wrapAngle } from '../core/math.js';
 import { createInput } from '../physics/vehicle.js';
 
+const SIDE_ROOM = 0.9; // metres kept free beside another car
+const FOLLOW_GAP = 1.5; // metres kept free behind another car
+const FOLLOW_BRAKING = 4; // m/s2 a driver plans with when closing in, well below what the brakes can do
+const REACTION = 0.35; // seconds of sideways movement a driver sees coming
+
 export class AiDriver {
   constructor(car, profile, { skill = 0.95, seed = 1 } = {}) {
     this.car = car;
@@ -12,6 +17,8 @@ export class AiDriver {
     this.skill = skill;
     this.input = createInput();
     this.offset = 0;
+    this.lo = -Infinity;
+    this.hi = Infinity;
     this.stuckTime = 0;
     this.wantsReset = false;
     const rng = createRng(seed);
@@ -32,6 +39,8 @@ export class AiDriver {
     const speed = Math.max(car.forwardSpeed, 0);
     const traffic = this.#readTraffic(cars);
     this.offset = approach(this.offset, traffic.offset, 3.2 * dt);
+    this.lo = traffic.lo;
+    this.hi = traffic.hi;
 
     // Pure pursuit. Shorter lookahead in tight corners keeps the car off the inside rail.
     const bend = Math.abs(track.valueAt(track.lineK, proj.s + speed * 0.35));
@@ -76,48 +85,73 @@ export class AiDriver {
     const { track } = this.car;
     const half = track.valueAt(track.half, s);
     const margin = this.car.halfWidth + 0.35;
-    return clamp(track.valueAt(track.lineD, s) + this.offset + this.bias * 0.4, -(half - margin), half - margin);
+    const wanted = clamp(track.valueAt(track.lineD, s) + this.offset + this.bias * 0.4, this.lo, this.hi);
+    return clamp(wanted, -(half - margin), half - margin);
   }
 
   #aimPoint(s) {
     return this.car.track.toWorld(s, this.#lineOffset(s));
   }
 
-  /** Looks for the nearest car ahead in our lane and picks the roomier side to pass it. */
+  /**
+   * Reads the cars around: which side to pass the nearest one ahead, how fast we may close in on it,
+   * and the strip of road (`lo`..`hi`, metres from the centreline) that cars beside us leave free.
+   */
   #readTraffic(cars) {
     const { car } = this;
     const { track, proj } = car;
+    const edge = proj.half - car.halfWidth - 0.35;
+    const drift = lateralSpeed(car);
     let offset = 0;
     let follow = Infinity;
     let nearest = Infinity;
+    let lo = -Infinity;
+    let hi = Infinity;
     for (const other of cars) {
       if (other === car || other.ghosted) continue;
       const gap = track.deltaS(proj.s, other.proj.s);
+      if (Math.abs(gap) > 90) continue;
       const side = other.proj.d - proj.d;
-      const clearance = car.halfWidth + other.halfWidth + 0.45;
+      const width = car.halfWidth + other.halfWidth;
+      const free = Math.abs(gap) - car.halfLength - other.halfLength;
       const closing = car.speed - other.speed;
-      const range = 9 + Math.max(0, closing) * 1.6;
-      if (gap > 0 && gap < range && gap < nearest) {
+      // Where the other car will be across the road in a moment, so a car moving over is seen early.
+      const soon = other.proj.d + clamp(lateralSpeed(other) * REACTION, -1.2, 1.2);
+
+      // Beside us, or about to be: the strip it needs is not ours, whatever the racing line says.
+      if (free < 1 + Math.abs(closing) * 0.3 && Math.abs(side) > width * 0.6) {
+        if (side > 0) hi = Math.min(hi, Math.min(other.proj.d, soon) - width - SIDE_ROOM);
+        else lo = Math.max(lo, Math.max(other.proj.d, soon) + width + SIDE_ROOM);
+      }
+      if (gap <= 0) continue;
+
+      if (gap < 12 + Math.max(0, closing) * 2 && gap < nearest) {
         nearest = gap;
         const lineHere = track.valueAt(track.lineD, other.proj.s);
-        const room = other.proj.half - this.car.halfWidth - 0.35;
-        const passLeft = other.proj.d + clearance;
-        const passRight = other.proj.d - clearance;
-        const leftOk = passLeft < room;
-        const rightOk = passRight > -room;
+        const passLeft = soon + width + SIDE_ROOM;
+        const passRight = soon - width - SIDE_ROOM;
+        const leftOk = passLeft < edge;
+        const rightOk = passRight > -edge;
         if (leftOk || rightOk) {
           const pickLeft = leftOk && (!rightOk || Math.abs(passLeft - proj.d) < Math.abs(passRight - proj.d));
           offset = (pickLeft ? passLeft : passRight) - lineHere;
         }
-        const blocked = Math.abs(side) < clearance * 0.92;
-        if (blocked && gap < car.halfLength * 2 + 2 + Math.max(0, closing) * 0.55) {
-          follow = Math.max(3, other.speed - 0.5);
-        }
-      } else if (Math.abs(gap) < car.halfLength + other.halfLength + 0.6 && Math.abs(side) < clearance + 0.5) {
-        // Side by side: leave a car's width.
-        offset += side > 0 ? -1.1 : 1.1;
+      }
+      // In our way now or in a moment: arrive behind it at its own speed instead of braking at its bumper.
+      const across = Math.min(Math.abs(side), Math.abs(soon - proj.d - drift * REACTION));
+      if (across < width + 0.15 && free > -1) {
+        const room = Math.max(0, free - FOLLOW_GAP);
+        const allowed = Math.sqrt(other.speed ** 2 + 2 * FOLLOW_BRAKING * room) - (free < FOLLOW_GAP ? 1 : 0);
+        follow = Math.min(follow, Math.max(3, allowed));
       }
     }
-    return { offset: clamp(offset, -7, 7), follow };
+    // Squeezed from both sides: keep to the middle of what is left.
+    if (lo > hi) lo = hi = (lo + hi) / 2;
+    return { offset: clamp(offset, -7, 7), follow, lo, hi };
   }
+}
+
+/** Speed across the road in m/s, positive to the left like `proj.d`. */
+function lateralSpeed(car) {
+  return car.vx * Math.cos(car.proj.heading) - car.vz * Math.sin(car.proj.heading);
 }
