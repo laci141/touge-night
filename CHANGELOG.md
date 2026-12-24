@@ -21,7 +21,7 @@
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
-- Buttons on touch screens are 30 % larger, with twice the gap between left and right and between brake and gas; upright phones show speed and gear in a narrow panel between them.
+- Buttons on touch screens are 30 % larger with larger words and three times the gap, sideways and between the rows; upright phones show speed and gear in a narrow panel between them.
 - Much less work per picture, above all on Low and on phones (about half the drawing time and 40 to 65 % fewer triangles in a software renderer), with the same look:
   - ground, road, guardrails and tyre walls are drawn in tiles, so nothing behind the camera is drawn;
   - cars further away use a simple shell, one piece for all wheels and no small parts;
