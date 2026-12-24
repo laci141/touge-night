@@ -11,7 +11,7 @@ main.js            screen state machine, wires the layers together
 ├── render/        world.js and friends               Three.js, reads the session, never writes it
 │
 ├── race/          session, ghost, records, coach     rules, timing, standings, events, first-lap tips
-│                  medals, daily                     lap medals read from the records; the day's challenge from its date
+│                  medals, daily, lapLink            laps in links; lap medals read from the records; the day's challenge from its date
 ├── ai/            aiDriver                           produces the same input object as the keyboard
 ├── physics/       vehicle, collision, keyboardDriver, carSpecs
 ├── track/         centerline, track, racingLine, trackData
@@ -131,13 +131,17 @@ The first start picks a level from the GPU name; without a graphics card it is L
 
 `TNG1.` followed by base64: a short JSON header, 15 samples per second, and a checksum. Import checks the version, checksum, lengths, circuit, car and value ranges before anything is stored, and all names are inserted as text, never as HTML.
 
+## Laps in links
+
+`lapLink.js` puts a time trial lap behind `#lap=` in the address: name, circuit, car, surface, time of day, lap time and every second ghost sample. Only the change of the change of each value is stored, then compressed, which gives about 1,500 to 2,400 characters. `unpackLap` checks version, checksum, lengths, names and value ranges and answers null for anything else. The lap lives in `game.rival` and `session.rival`; it is never written to the player's records. The part behind `#` never reaches the server. It does not stop cheating: fine among friends, not enough for a public table.
+
 ## Verification
 
 Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (2026-12-24) | 78 of 78 pass |
+| Unit tests (2026-12-24) | 82 of 82 pass |
 | Autopilot, 10 cars x 4 circuits, nine rivals, one lap (2026-12-24) | all 40 races finished, 0 resets; contacts that rivals cause on the player's car fell from 8 to 2 per race at the same pace, with the player driven by the old, less careful driver |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |

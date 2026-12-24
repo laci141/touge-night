@@ -34,6 +34,7 @@ const RESET_COOLDOWN = 5;
 const RESET_HOLD = 1.2;
 const GHOSTED_SECONDS = 2.5;
 const LIGHTS = 5;
+const RIVAL_LAPS = 3;
 
 export function profileFor(track, spec, grip) {
   return computeSpeedProfile(track, {
@@ -45,11 +46,12 @@ export function profileFor(track, spec, grip) {
 const SNAPSHOT = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'bodyRoll', 'bodyPitch', 'wheelSpin', 'steerAngle', 'rpm'];
 
 export class RaceSession {
-  constructor({ track, mode = 'trial', carId, color, finish, weather = 'wet', difficulty = 'street', opponents = 4, laps, ghost = null, records = null, seed = 7, assist = false }) {
-    Object.assign(this, { track, mode, weather, difficulty, ghost, records, assist });
+  constructor({ track, mode = 'trial', carId, color, finish, weather = 'wet', difficulty = 'street', opponents = 4, laps, ghost = null, rival = null, records = null, seed = 7, assist = false }) {
+    Object.assign(this, { track, mode, weather, difficulty, ghost: rival?.ghost ?? ghost, rival, records, assist });
     this.rules = MODES[mode];
     this.grip = WEATHER[weather].grip;
-    this.laps = mode === 'trial' ? Infinity : laps ?? track.def.laps;
+    // A friend's lap may have had a flying start, so a challenge gives three tries.
+    this.laps = rival ? RIVAL_LAPS : mode === 'trial' ? Infinity : laps ?? track.def.laps;
     this.phase = 'countdown';
     this.clock = 0;
     this.time = 0;
@@ -292,7 +294,7 @@ export class RaceSession {
     entry.bestLap = Number.isNaN(entry.bestLap) ? lapTime : Math.min(entry.bestLap, lapTime);
     entry.lap++;
     this.#scoreLap(entry, lapTime);
-    if (entry.lap > this.laps) {
+    if (entry.lap > this.laps || (entry.isPlayer && this.beats(lapTime))) {
       entry.finished = true;
       entry.finishTime = crossing;
       if (entry.isPlayer) this.#finish('finished');
@@ -301,6 +303,11 @@ export class RaceSession {
       entry.sectors = [NaN, NaN, NaN];
       this.#emit('lapStart', { lap: entry.lap, final: entry.lap === this.laps });
     }
+  }
+
+  /** True when a lap is faster than the friend's, to the thousandth that both players see. */
+  beats(time) {
+    return !!this.rival && Math.round(time * 1000) < Math.round(this.rival.ghost.lapTime * 1000);
   }
 
   #scoreSector(entry, index, time) {
@@ -337,7 +344,12 @@ export class RaceSession {
       lapTime: time, sectors: [...entry.sectors], label: `${entry.spec.name}`,
     });
     this.lastTrace = recorded;
-    if (this.mode === 'trial' && (!this.ghost || time < this.ghost.lapTime)) {
+    if (!this.bestTrace || time < this.bestTrace.lapTime) this.bestTrace = recorded;
+    if (this.rival) {
+      // The friend's ghost stays on the road, and never takes the place of the player's own.
+      const own = this.records?.loadGhost(this.track.id, this.weather);
+      if (!own || time < own.lapTime) this.records?.saveGhost(recorded);
+    } else if (this.mode === 'trial' && (!this.ghost || time < this.ghost.lapTime)) {
       this.previousGhost = this.ghost;
       this.ghost = recorded;
       const saved = this.records?.saveGhost(recorded) ?? false;

@@ -40,6 +40,7 @@
 <link rel="modulepreload" href="src/race/coach.js">
 <link rel="modulepreload" href="src/race/daily.js">
 <link rel="modulepreload" href="src/race/ghost.js">
+<link rel="modulepreload" href="src/race/lapLink.js">
 <link rel="modulepreload" href="src/race/medals.js">
 <link rel="modulepreload" href="src/race/records.js">
 <link rel="modulepreload" href="src/race/session.js">
@@ -161,6 +162,7 @@
 </main>
 
 <div id="hud" hidden>
+  <div id="hud-rival" hidden></div>
   <section class="glass" id="hud-status">
     <button type="button" class="fold" data-fold="status" tabindex="-1"></button>
     <div class="big"><span id="hud-place"></span><span id="hud-lap"></span></div>
@@ -213,12 +215,28 @@
     <div id="challenge" hidden>
       <p id="challenge-text"></p>
       <button type="button" id="challenge-copy">Copy challenge</button>
+      <div id="send" hidden>
+        <label for="send-name">Your name</label>
+        <input type="text" id="send-name" maxlength="12" autocomplete="nickname" spellcheck="false">
+        <button type="button" id="send-lap">Challenge a friend</button>
+        <p id="send-status" role="status"></p>
+      </div>
     </div>
     <figure id="trace" hidden><figcaption id="trace-label"></figcaption><canvas id="trace-canvas"></canvas></figure>
     <div class="actions">
       <button type="button" class="primary" id="again">Race again</button>
       <button type="button" id="result-quit">Back to garage</button>
     </div>
+  </div>
+</section>
+
+<section class="tn-screen" id="invite" hidden>
+  <div class="glass">
+    <h2 id="invite-title"></h2>
+    <p id="invite-time"></p>
+    <p id="invite-note"></p>
+    <button type="button" class="primary" id="invite-start"></button>
+    <button type="button" id="invite-quit">Back to garage</button>
   </div>
 </section>
 

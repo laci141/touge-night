@@ -3,6 +3,8 @@
 ## 2026-12-24
 
 ### Added
+- Challenge a friend: a time trial lap, sent as a link of about 1,500 characters that holds the whole lap. The friend races a blue ghost with your name above it, in the same car and weather, has three laps to beat it and can send a lap back. No server.
+- `challenge.cjs` plays it through in two browsers.
 - Daily challenge: one circuit, car, time of day and surface a day, the same for everyone, with days in a row and a text to share. It leaves the garage settings alone.
 - Medals: bronze, silver and gold for lap times on every circuit and surface (12 in all), measured by what the car can do, so slow cars count as much as fast ones. Laps driven before count too.
 - `daily.cjs` checks both in the browser.
@@ -41,6 +43,7 @@
 - Project memory and handoff rewritten: the day's work, lessons and solved errors; outdated notes removed.
 
 ### Fixed
+- The results on phones scrolled down to the buttons and hid the heading.
 - After a finished time trial the autopilot drove on in the player's name and could set records.
 - The text to share linked to an old copy of the game.
 - Finishing 7th to 10th showed "undefined place".

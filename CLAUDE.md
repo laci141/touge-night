@@ -35,12 +35,13 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - `tools/assets/restyle-cars.py` works on the original sheets of commit `13d50a3`, not on its own results.
 - No `bumpMap` on thin steps or posts that are seen from far away: it divides by zero there and gives NaN pixels (`nan.cjs` finds them).
 - Class names must be the game's own (`tn-...`): browser extensions style common ones such as `slider` or `overlay` on every page.
+- Raise `VERSION` in `src/race/lapLink.js` when a circuit changes shape: laps in old links would no longer fit the road.
 
 ## Tests
 
-- `npm test` (78 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (82 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.

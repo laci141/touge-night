@@ -114,12 +114,15 @@ export class CarModel {
 
   #buildGhost() {
     const veil = this.#make(THREE.ShaderMaterial, {
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uColor: { value: new THREE.Color('#8fdcff') }, uFade: { value: 1 } },
+      // Your own ghost is a glow (uSolid 0). A friend's is a blue car that covers the road by uSolid.
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { uColor: { value: new THREE.Color('#8fdcff') }, uFade: { value: 1 }, uSolid: { value: 0 }, uPower: { value: 1 } },
       vertexShader: `varying vec3 vN; varying vec3 vV;
         void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 uColor; uniform float uFade; varying vec3 vN; varying vec3 vV;
-        void main(){ float rim = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.001, 1.0), 2.2); gl_FragColor = vec4(uColor * (0.05 + rim * 0.75), 1.0) * uFade; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uFade, uSolid, uPower; varying vec3 vN; varying vec3 vV;
+        void main(){ float rim = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.001, 1.0), 2.2); 
+          vec3 body = vec3(.07, .3, .62) * (.45 + .75 * clamp(vN.y, 0., 1.)) + uColor * rim * .5;
+          gl_FragColor = uSolid > 0. ? vec4(body * uPower, 1.) * uSolid * uFade : vec4(uColor * (0.05 + rim * 0.75), 0.) * uFade; }`,
     });
     this.veil = veil;
     this.tail = this.#make(THREE.MeshBasicMaterial, { color: '#ff5a4a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });

@@ -2,8 +2,10 @@
 // touches the simulation. All dynamic text goes through textContent.
 
 import { formatDelta, formatTime } from '../core/math.js';
+import { load, save } from '../core/storage.js';
 import { CARS, displayStats, FINISHES, getCar } from '../physics/carSpecs.js';
 import { dailyChallenge } from '../race/daily.js';
+import { cleanName, lapLink, packLap, sendLink } from '../race/lapLink.js';
 import { MEDALS, medalFor, medalTargets, nextMedal, wonMedal } from '../race/medals.js';
 import { DIFFICULTY, MODES, WEATHER } from '../race/session.js';
 import { CAMERA_LABELS } from '../render/cameraRig.js';
@@ -106,10 +108,11 @@ export class Menu {
     };
     $('car-prev').addEventListener('click', step(-1));
     $('car-next').addEventListener('click', step(1));
-    for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'restart'], ['result-quit', 'quit']]) {
+    for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'restart'], ['result-quit', 'quit'], ['invite-start', 'race'], ['invite-quit', 'quit']]) {
       $(id).addEventListener('click', () => on[action]());
     }
     this.#wireGhosts();
+    this.#wireSend();
     $('key-list').replaceChildren(...KEYS.flatMap(([what, key]) => [el('dt', { textContent: what }), el('dd', {}, el('kbd', { textContent: key }))]));
     $('hud-keys').replaceChildren(...KEYS.slice(0, 6).flatMap(([what, key], i) => [i ? '   ' : '', el('kbd', { textContent: key }), ` ${what}`]));
     this.refresh();
@@ -213,6 +216,39 @@ export class Menu {
     $('ghost-close').addEventListener('click', () => { $('ghosts').hidden = true; $('ghost-open').focus(); });
   }
 
+  /** The screen a friend's link opens. @param rival null when the link is damaged */
+  invite(rival) {
+    $('invite-title').textContent = rival ? `${rival.name} challenges you` : 'This link is damaged';
+    $('invite-time').textContent = rival ? formatTime(rival.ghost.lapTime) : '';
+    $('invite-time').hidden = !rival;
+    $('invite-note').textContent = rival
+      ? `The lap to beat on ${this.getTrack(rival.track).name} ${HOURS[rival.time]}, ${ROADS[rival.weather]}. You both drive the ${getCar(rival.car).name}. You have three laps, the best one counts.`
+      : 'Part of it is missing, or it was made with another version of the game. Ask for it again, or set a lap of your own to send.';
+    $('invite-start').textContent = rival ? `Race ${rival.name}'s ghost` : 'Drive my own lap';
+  }
+
+  #wireSend() {
+    const input = $('send-name');
+    input.value = load('name', '');
+    input.addEventListener('input', () => { save('name', input.value); this.#prepareLink(); });
+    $('send-lap').addEventListener('click', async () => {
+      const { sending } = this;
+      const url = await sending.link;
+      if (!url) { $('send-status').textContent = 'This lap is too long for a link.'; return; }
+      const result = await sendLink(url, `${cleanName(input.value)} challenges you! ${sending.text}`, document.body.classList.contains('touch'));
+      if (result === 'failed') { $('challenge-text').textContent = url; getSelection().selectAllChildren($('challenge-text')); }
+      $('send-status').textContent = { shared: 'Sent.', copied: 'Link copied. Paste it to a friend.', cancelled: '', failed: 'Copying was blocked. The link is selected: press Ctrl+C.' }[result];
+    });
+  }
+
+  /** Made before the click: a phone opens its share menu only right after the touch. */
+  #prepareLink() {
+    const { session, text } = this.sending;
+    const link = packLap({ name: $('send-name').value, time: session.timeOfDay, ghost: session.bestTrace }).then((packed) => packed && lapLink(packed)).catch(() => null);
+    this.sending = { session, text, link };
+    $('send-status').textContent = '';
+  }
+
   /** Re-checks the radios after settings changed from outside (ghost import, quality fallback). */
   syncRadios() {
     for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera']) {
@@ -240,11 +276,24 @@ export class Menu {
     $('result-medal').replaceChildren(disc(medal), text);
     this.#challenge(session, results.bestLap, medal);
 
+    const { rival } = session;
+    $('again').textContent = rival ? 'Try again' : 'Race again';
+    if (rival) {
+      const theirs = Math.round(rival.ghost.lapTime * 1000);
+      const mine = Math.round(results.bestLap * 1000);
+      $('result-title').textContent = mine < theirs ? `You beat ${rival.name}` : mine === theirs ? `You matched ${rival.name}` : `${rival.name} was faster`;
+      $('result-note').textContent = `${session.track.name}, ${ROADS[session.weather]}, ${session.player.spec.name}.`;
+    }
+
     const table = $('result-table');
     table.replaceChildren();
     const head = (...cells) => table.append(el('thead', {}, el('tr', {}, ...cells.map((c) => el('th', { textContent: c })))));
     const body = el('tbody');
-    if (mode === 'race') {
+    if (rival) {
+      head('Driver', 'Best lap', 'Gap');
+      const both = [{ name: 'You', time: results.bestLap, me: true }, { name: rival.name, time: rival.ghost.lapTime }].sort((a, b) => a.time - b.time);
+      both.forEach((r, i) => body.append(el('tr', { className: r.me ? 'me' : '' }, el('td', { textContent: r.name }), el('td', { textContent: formatTime(r.time) }), el('td', { textContent: i ? formatDelta(r.time - both[0].time) : '' }))));
+    } else if (mode === 'race') {
       head('Place', 'Driver', 'Car', 'Time', 'Best lap');
       const lead = rows[0].time;
       rows.forEach((r, i) => body.append(el('tr', { className: r.isPlayer ? 'me' : '' },
@@ -269,7 +318,16 @@ export class Menu {
     if (!Number.isFinite(time)) return;
     const link = document.querySelector('link[rel=canonical]')?.href ?? '';
     const road = ROADS[session.weather];
-    const text = `${session.daily ? `Daily challenge ${session.daily.date}. ` : ''}${session.track.name}, ${road}, ${session.player.spec.name}: ${formatTime(time)}${medal ? `, ${medal.label.toLowerCase()} medal` : ''}. Can you beat it? ${link}`.trim();
+    const text = `${session.daily ? `Daily challenge ${session.daily.date}. ` : ''}${session.track.name}, ${road}, ${session.player.spec.name}: ${formatTime(time)}${medal ? `, ${medal.label.toLowerCase()} medal` : ''}. Can you beat it?${session.mode === 'trial' ? '' : ` ${link}`}`.trim();
+    // A time trial sends the lap itself; the other modes only the words.
+    const whole = session.mode === 'trial' && !!session.bestTrace;
+    $('send').hidden = !whole;
+    $('challenge-copy').hidden = whole;
+    if (whole) {
+      this.sending = { session, text };
+      $('send-lap').textContent = session.rival ? 'Send my lap back' : 'Challenge a friend';
+      this.#prepareLink();
+    }
     $('challenge-text').textContent = text;
     $('challenge-copy').textContent = 'Copy challenge';
     $('challenge-copy').onclick = async () => {

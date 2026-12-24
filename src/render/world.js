@@ -392,6 +392,7 @@ export class World {
 
   #updateGhost(session, { showGhost, alpha = 1 }) {
     const ghost = session.ghost;
+    this.rivalTag = null;
     const active = showGhost && ghost && session.mode === 'trial' && session.player.lap > 0 && session.phase === 'racing';
     if (!active) {
       if (this.ghostModel) this.ghostModel.root.visible = false;
@@ -414,6 +415,14 @@ export class World {
     });
     this.ghostModel.setLights({ brake: g.flags & 1 }, 0, 0);
     const gap = Math.hypot(p.x - session.player.car.x, p.z - session.player.car.z);
-    this.ghostModel.veil.uniforms.uFade.value = clamp(gap / 7, 0.12, 1);
+    const { veil } = this.ghostModel;
+    const { uFade, uSolid, uPower } = veil.uniforms;
+    uSolid.value = session.rival ? 0.65 : 0;
+    uPower.value = lerp(0.5, 1.5, clamp(this.environment.preset.ambient / 1.8, 0, 1)) * (this.conditions.time === 'night' ? 0.5 : 1);
+    veil.depthWrite = !!session.rival; // or the far side of the car would show through the near one
+    uFade.value = clamp(gap / 7, session.rival ? 0.3 : 0.12, 1);
+    if (!session.rival || gap < 3 || gap > 120) return; // closer, the name would look like the player's own
+    const at = (this.tagPoint ??= new THREE.Vector3()).set(p.x, p.y + 1.75, p.z).project(this.rig.camera);
+    if (at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1) this.rivalTag = { x: at.x * 0.5 + 0.5, y: 0.5 - at.y * 0.5 };
   }
 }

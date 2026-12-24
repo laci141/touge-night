@@ -163,8 +163,13 @@ td.purple { color: #d5bbff; } td.green { color: var(--green); } td.yellow { colo
 figcaption { color: var(--dim); font-size: 15px; margin-bottom: 6px; }
 #trace canvas { width: 100%; height: 130px; display: block; }
 textarea { width: 100%; resize: vertical; font: 13px/1.4 ui-monospace, Consolas, monospace; color: var(--ink); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 10px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-#challenge { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
-#challenge p { user-select: text; -webkit-user-select: text; color: var(--dim); font-size: 15px; overflow-wrap: anywhere; }
+#challenge { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; }
+#send { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+#send label { color: var(--dim); font-size: 15px; }
+#send input { width: 100%; min-height: 46px; padding: 0 12px; font: 600 17px/1 var(--text); color: var(--ink); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; user-select: text; -webkit-user-select: text; }
+#send-status { grid-column: 1 / -1; min-height: 1.4em; }
+#invite-time { font: 700 44px/1 var(--num); font-variant-numeric: tabular-nums; }
+#challenge p { max-height: 110px; overflow-y: auto; user-select: text; -webkit-user-select: text; color: var(--dim); font-size: 15px; overflow-wrap: anywhere; }
 #ghosts label { color: var(--dim); font-size: 15px; margin-bottom: -6px; }
 #ghost-status { min-height: 1.5em; font-weight: 500; }
 
@@ -187,6 +192,7 @@ textarea { width: 100%; resize: vertical; font: 13px/1.4 ui-monospace, Consolas,
   #panel-mode { grid-area: 3 / 1; } #panel-world { grid-area: 4 / 1; }
   #car-stats { grid-column: 1; grid-row: auto; }
   #challenge { grid-template-columns: minmax(0, 1fr); }
+  #send { grid-template-columns: auto minmax(0, 1fr); } #send button { grid-column: 1 / -1; }
   .paint { grid-column: 1; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 @media (max-height: 820px) and (min-width: 1181px) {

@@ -55,6 +55,8 @@ export class Hud {
     this.queued = null;
     this.message('', '');
     this.tip('');
+    this.tag(null);
+    $('hud-rival').textContent = session.rival?.name ?? '';
     const sectors = $('hud-sectors');
     sectors.replaceChildren(...[0, 1, 2].map((i) => {
       const cell = document.createElement('div');
@@ -78,6 +80,13 @@ export class Hud {
     $('hud-tip').hidden = !text;
   }
 
+  /** The friend's name above their ghost. @param at { x, y } as parts of the picture, or null */
+  tag(at) {
+    const el = $('hud-rival');
+    el.hidden = !at;
+    if (at) el.style.transform = `translate(${(at.x * innerWidth).toFixed(1)}px, ${(at.y * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
   camera(mode) {
     this.message(`${CAMERA_LABELS[mode]} camera`, '', '', 0.9);
   }
@@ -96,7 +105,7 @@ export class Hud {
   handle(event) {
     const { session } = this;
     switch (event.type) {
-      case 'go': this.message('Go!', session.mode === 'trial' && !this.guided ? 'Drive to the start line. The clock starts there' : '', '', 1.8); break;
+      case 'go': this.message('Go!', session.rival ? `${session.laps} laps to beat ${session.rival.name}. The clock starts at the line` : session.mode === 'trial' && !this.guided ? 'Drive to the start line. The clock starts there' : '', '', 1.8); break;
       case 'lapStart': if (event.final) this.message('Final lap'); break;
       case 'sector':
         this.sectorFlash = { index: event.index, until: 3 };
@@ -136,7 +145,7 @@ export class Hud {
     const lapLabel = player.lap === 0 ? (mode === 'race' ? 'Grid' : 'Warm-up')
       : Number.isFinite(session.laps) ? `Lap ${Math.min(player.lap, session.laps)}/${session.laps}` : `Lap ${player.lap}`;
     this.#text('hud-lap', lapLabel);
-    this.#text('hud-place', mode === 'race' ? `P${player.place}` : mode === 'checkpoint' ? `Gate ${session.gatesPassed}` : session.daily ? 'Daily' : 'Time trial');
+    this.#text('hud-place', mode === 'race' ? `P${player.place}` : mode === 'checkpoint' ? `Gate ${session.gatesPassed}` : session.rival ? 'Duel' : session.daily ? 'Daily' : 'Time trial');
     if (mode === 'checkpoint') {
       this.#text('hud-time', session.clock.toFixed(1));
       this.#className('hud-time', session.clock < 5 ? 'low' : '');
@@ -147,8 +156,14 @@ export class Hud {
       const show = trial && Number.isFinite(session.delta);
       const whose = session.ghost?.imported ? 'imported ghost' : 'your ghost';
       const hint = !trial ? '' : session.target ? `${session.target.label} ${formatTime(session.target.time).slice(0, -2)}` : session.ghost ? `Racing ${whose}` : 'First full lap sets your ghost';
-      this.#text('hud-delta', show ? `${formatDelta(session.delta, 2)} to ghost` : hint);
-      this.#className('hud-delta', show ? (session.delta > 0 ? 'up' : 'down') : 'hint');
+      if (session.rival) {
+        const goal = `Beat ${formatTime(session.ghost.lapTime)}`;
+        this.#text('hud-delta', show ? `${goal}  ${formatDelta(session.delta, 2)}` : goal);
+        this.#className('hud-delta', show ? (session.delta > 0 ? 'goal up' : 'goal down') : 'goal');
+      } else {
+        this.#text('hud-delta', show ? `${formatDelta(session.delta, 2)} to ghost` : hint);
+        this.#className('hud-delta', show ? (session.delta > 0 ? 'up' : 'down') : 'hint');
+      }
     }
 
     this.sectorCells.forEach((cell, i) => {

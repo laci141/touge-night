@@ -8,6 +8,7 @@ import { CARS, getCar } from './physics/carSpecs.js';
 import { decodeGhost, encodeGhost } from './race/ghost.js';
 import { Coach } from './race/coach.js';
 import { DailyLog, dailyChallenge } from './race/daily.js';
+import { lapFromAddress } from './race/lapLink.js';
 import { medalFor, nextMedal, wonMedal } from './race/medals.js';
 import { Records } from './race/records.js';
 import { DIFFICULTY, MODES, RaceSession, WEATHER } from './race/session.js';
@@ -62,6 +63,7 @@ class Game {
     $('quality-note').hidden = !gpu.software;
     this.records = new Records();
     this.dailyLog = new DailyLog();
+    this.rival = null; // the friend's lap from a link, while that challenge lasts
     this.daily = null; // the challenge being driven; the garage settings stay as they are
     this.tracks = new Map();
     this.screen = 'loading';
@@ -99,6 +101,7 @@ class Game {
     this.menu = new Menu(this.settings, this.getTrack, this.records, this.dailyLog, {
       change: (key) => this.onSetting(key),
       start: () => this.startRace(), daily: () => { this.daily = dailyChallenge(); this.startRace(); }, resume: () => this.resume(), restart: () => this.startRace(), quit: () => this.showMenu(),
+      race: () => { if (!this.rival) { this.settings.mode = 'trial'; this.onSetting('mode'); this.menu.syncRadios(); } this.startRace(); },
       finish: () => { this.session.finishTrial(); this.resume(); },
       exportGhost: () => {
         const ghost = this.records.loadGhost(this.settings.track, this.settings.weather);
@@ -112,7 +115,8 @@ class Game {
     this.#showCar();
     await this.world.warmUp();
     this.world.render(1, 0, { showroomShift: { x: 0, y: 0.1 } });
-    this.showMenu();
+    if (!await this.openLink()) this.showMenu();
+    addEventListener('hashchange', () => this.openLink());
     this.loop = new FixedLoop({ step: (dt) => this.step(dt), render: (alpha, dt) => this.render(alpha, dt) });
     this.loop.start();
   }
@@ -262,9 +266,11 @@ class Game {
     document.body.dataset.screen = screen;
     $('loading').hidden = true;
     $('menu').hidden = screen !== 'menu';
-    $('hud').hidden = screen === 'menu';
+    $('hud').hidden = screen === 'menu' || screen === 'invite';
+    $('invite').hidden = screen !== 'invite';
     $('pause').hidden = screen !== 'paused';
     $('results').hidden = screen !== 'results';
+    if (screen === 'results') $('results').scrollTop = 0;
     this.input.enabled = screen === 'race';
     if (screen !== 'race') { this.releaseButtons?.(); this.input.release(); } else this.showFolds?.();
     this.audio.setActive(screen === 'race');
@@ -290,10 +296,10 @@ class Game {
     if (['track', 'car', 'color', 'finish'].includes(key)) this.#showCar();
   }
 
-  #showCar() {
+  #showCar(place = this.settings) {
     const { settings } = this;
-    const track = this.getTrack(settings.track);
-    const spec = getCar(settings.car);
+    const track = this.getTrack(place.track);
+    const spec = getCar(place.car);
     // Parked by the drive-in on the hero circuit, near the line elsewhere.
     const zone = track.zones.find((z) => z.type === 'drivein' || z.type === 'vending');
     const s = zone ? zone.s0 + track.deltaS(zone.s0, zone.s1) / 2 : track.startS;
@@ -305,8 +311,11 @@ class Game {
 
   showMenu() {
     this.session = null;
-    if (this.daily) {
+    // The link stays in the address until here, so a reload does not lose the challenge.
+    if (location.hash.startsWith('#lap=')) history.replaceState(null, '', location.pathname + location.search);
+    if (this.daily || this.rival) {
       this.daily = null;
+      this.rival = null;
       this.world.setTrack(this.getTrack(this.settings.track));
       this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
     }
@@ -314,6 +323,23 @@ class Game {
     this.menu.refresh();
     this.#showCar();
     $('start').focus({ preventScroll: true });
+  }
+
+  /** Shows the friend's challenge in the address. False when there is none. */
+  async openLink() {
+    const rival = await lapFromAddress((id) => TRACKS.some((t) => t.id === id) && this.getTrack(id));
+    if (rival === undefined) return false;
+    this.rival = rival;
+    this.daily = null;
+    this.session = null;
+    const place = rival ?? this.settings;
+    this.world.setTrack(this.getTrack(place.track));
+    this.world.setConditions(place.time, WEATHER[place.weather]);
+    this.#showCar(place);
+    this.setScreen('invite');
+    this.menu.invite(rival);
+    $('invite-start').focus({ preventScroll: true });
+    return true;
   }
 
   importGhost(code) {
@@ -328,22 +354,24 @@ class Game {
   }
 
   startRace() {
-    const { daily } = this;
-    const settings = daily ? { ...this.settings, mode: 'trial', track: daily.track, car: daily.car, time: daily.time, weather: daily.weather } : this.settings;
+    const { daily, rival } = this;
+    const fixed = rival ?? daily; // both bring their own circuit, car and weather
+    const settings = fixed ? { ...this.settings, mode: 'trial', track: fixed.track, car: fixed.car, time: fixed.time, weather: fixed.weather } : this.settings;
     this.audio.unlock();
     const track = this.getTrack(settings.track);
     this.world.setTrack(track);
-    if (daily) this.world.setConditions(settings.time, WEATHER[settings.weather]);
+    if (fixed) this.world.setConditions(settings.time, WEATHER[settings.weather]);
     const spec = getCar(settings.car);
     let ghost = settings.mode === 'trial' ? this.records.loadGhost(settings.track, settings.weather) : null;
     // Storage can be unavailable; an imported ghost still works for this visit.
     if (!ghost && settings.mode === 'trial' && this.imported?.trackId === settings.track && this.imported.weather === settings.weather) ghost = this.imported;
     this.session = new RaceSession({
       track, mode: settings.mode, carId: spec.id, color: settings.colors[spec.id], finish: settings.finish, weather: settings.weather,
-      difficulty: settings.difficulty, opponents: settings.opponents, ghost, records: this.records, seed: (Date.now() & 0xffff) + 1,
+      difficulty: settings.difficulty, opponents: settings.opponents, ghost, rival, records: this.records, seed: (Date.now() & 0xffff) + 1,
       assist: settings.assist,
     });
     this.session.daily = daily;
+    this.session.timeOfDay = settings.time;
     this.#setTarget();
     this.world.setSession(this.session);
     this.hud.start(this.session, this.records);
@@ -380,11 +408,12 @@ class Game {
     const running = screen === 'race' || screen === 'results';
     if (session) for (const event of session.drainEvents()) this.#onEvent(event);
     world.render(running ? alpha : 1, dt, {
-      showLine: settings.line, showGhost: settings.ghost, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
+      showLine: settings.line, showGhost: settings.ghost || !!session?.rival, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
       showroomShift: innerWidth > 1180 ? { x: 0, y: 0.1 } : { x: 0, y: 0.26 },
     });
     if (session && running) {
-      this.hud.update(dt, { ghostOn: settings.ghost });
+      this.hud.update(dt, { ghostOn: settings.ghost || !!session.rival });
+      this.hud.tag(screen === 'race' ? world.rivalTag : null);
       this.#updateCoach(dt);
       this.audio.update(session, WEATHER[session.weather].rain, WEATHER[session.weather].wet);
       if (session.mode === 'checkpoint' && session.phase === 'racing') {
@@ -437,7 +466,7 @@ class Game {
         this.audio.setActive(true);
         this.menu.results(this.session, event.results);
         // Enter is also nitro: focus late, so a tap at the finish line does not restart the race.
-        setTimeout(() => { if (this.screen === 'results' && document.activeElement === document.body) $('again').focus(); }, 1200);
+        setTimeout(() => { if (this.screen === 'results' && document.activeElement === document.body) $('again').focus({ preventScroll: true }); }, 1200);
         break;
       default:
     }
