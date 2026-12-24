@@ -71,6 +71,7 @@
 <link rel="modulepreload" href="src/render/plants.js">
 <link rel="modulepreload" href="src/render/port.js">
 <link rel="modulepreload" href="src/render/props.js">
+<link rel="modulepreload" href="src/render/rims.js">
 <link rel="modulepreload" href="src/render/rocks.js">
 <link rel="modulepreload" href="src/render/sea.js">
 <link rel="modulepreload" href="src/render/storm.js">
@@ -80,6 +81,7 @@
 <link rel="modulepreload" href="src/render/tiles.js">
 <link rel="modulepreload" href="src/render/timbered.js">
 <link rel="modulepreload" href="src/render/trackMesh.js">
+<link rel="modulepreload" href="src/render/tuning.js">
 <link rel="modulepreload" href="src/render/tyreWall.js">
 <link rel="modulepreload" href="src/render/village.js">
 <link rel="modulepreload" href="src/render/world.js">
@@ -163,6 +165,19 @@
     <div class="paint">
       <fieldset class="swatches" id="opt-color"><legend>Colour</legend></fieldset>
       <fieldset class="segments" id="opt-finish"><legend>Finish</legend></fieldset>
+      <div class="tn-tools">
+        <button type="button" id="car-turn" title="Or drag the car">Turn car</button>
+        <button type="button" id="tune-open">Tuning</button>
+      </div>
+    </div>
+    <div id="tuning" hidden>
+      <fieldset class="segments" id="opt-rim"><legend>Rims</legend></fieldset>
+      <fieldset class="swatches" id="opt-rimcolor"><legend>Rim colour</legend></fieldset>
+      <fieldset class="segments" id="opt-aero"><legend>Aero</legend></fieldset>
+      <fieldset class="segments" id="opt-stripe"><legend>Stripes</legend></fieldset>
+      <fieldset class="swatches" id="opt-stripecolor"><legend>Stripe colour</legend></fieldset>
+      <div class="tn-tools"><button type="button" id="tune-reset">Reset</button><button type="button" id="tune-close">Done</button></div>
+      <p id="tune-note">Looks only: lap times stay fair.</p>
     </div>
   </section>
 </main>

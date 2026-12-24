@@ -5,9 +5,10 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { getTexture } from './assets.js';
-import { carParts } from './carBody.js';
+import { tunedParts } from './carBody.js';
 import { photoPaint } from './photoCar.js';
 import { stripeTexture } from './textures.js';
+import { RIM_COLORS, STOCK, STRIPE_COLORS, STRIPES } from './tuning.js';
 
 export function applyFinish(material, color, finish, { ownStripes = false } = {}) {
   material.map?.dispose();
@@ -46,10 +47,14 @@ function withRimLight(material, name = '') {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRimLight, uFillLight;')
       .replace('#include <opaque_fragment>', `
+        // A low sun or a pair of headlights would lay one cream-coloured sheet over a whole bonnet.
+        vec3 glint = reflectedLight.directSpecular, others = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular;
+        outgoingLight *= 1. - .65 * dot(glint, vec3(.33)) / max(dot(glint + others, vec3(.33)), .0001);
         // Only where the body bends (bend = turn of the surface per metre): lines stand out, while flat bonnets and
         // windows seen at a low angle keep their colour instead of turning milky. Hard edges between two parts are left out.
+        // The shape of the body counts, not the panel gaps of the photo: those broke the line into dashes.
         float rimEdge = 1. - saturate(dot(normal, normalize(vViewPosition)));
-        float bend = length(fwidth(normal)) / max(length(fwidth(vViewPosition)), 1e-4);
+        float bend = length(fwidth(nonPerturbedNormal)) / max(length(fwidth(vViewPosition)), 1e-4);
         rimEdge = pow(max(rimEdge, .0001), 2.4) * (.07 + 1.5 * smoothstep(1.6, 7., bend) * (1. - smoothstep(12., 24., bend)));
         outgoingLight += uRimLight * rimEdge * smoothstep(-.5, .5, normal.y);
         float faced = saturate(dot(normal, normalize(vViewPosition)));
@@ -82,10 +87,11 @@ const FLAME_SHADER = {
 const RIMS = { hatch: '#c4c6c8', coupe: '#8e9297', gt: '#d5d8dc', hyper: '#4a4d52', rally: '#eceae4', falke: '#c4c6c8', fiamma: '#7d8186', raiden: '#4a4d52', colosse: '#c9ccd0', outlaw: '#9a9da1' };
 
 export class CarModel {
-  constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false } = {}) {
+  constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false, tune = STOCK } = {}) {
     this.spec = spec;
     this.isGhost = ghost;
-    this.geometry = carParts(spec);
+    this.geometry = tunedParts(spec, tune);
+    this.tune = tune;
     this.root = new THREE.Group();   // follows the road surface
     this.sprung = new THREE.Group(); // adds body roll and pitch
     this.root.add(this.sprung);
@@ -152,7 +158,9 @@ export class CarModel {
     applyFinish(paint, color, finish, { ownStripes: !!photo });
     if (photo) {
       const uniforms = photoPaint(paint, { id: g.photo, map, mask, width: spec.width, brake: this.brake, lamps: this.lamps });
-      uniforms.uStripe.value = finish === 'stripes' ? 1 : 0;
+      const { stripe, stripeColor } = this.tune;
+      uniforms.uStripe.value = stripe !== 'none' ? Object.keys(STRIPES).indexOf(stripe) : finish === 'stripes' ? 1 : 0;
+      if (STRIPE_COLORS[stripeColor][1]) uniforms.uStripeColor.value.set(STRIPE_COLORS[stripeColor][1]);
     }
     withRimLight(paint, photo ? '-photo' : '');
     const trim = withRimLight(make(THREE.MeshPhysicalMaterial, { color: '#15171a', metalness: 0.4, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12 }));
@@ -189,7 +197,7 @@ export class CarModel {
     if (g.tail) this.#add(g.tail, this.tail, this.sprung, false);
     if (g.pipes) this.small.push(this.#add(g.pipes, metal, this.sprung, false));
     if (g.fittings) this.small.push(this.#add(g.fittings, dark));
-    if (g.aero) this.#add(g.aero, withRimLight(make(THREE.MeshStandardMaterial, { color: '#2b2e33', roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide })));
+    if (g.aero) this.#add(g.aero, this.carbon());
 
     // The wheel's own photograph; a little light of its own keeps the spokes visible in the shade of the arch.
     this.face = photo ? withRimLight(make(THREE.MeshStandardMaterial, { map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.1, metalness: 0.3, roughness: 0.42 })) : null;
@@ -199,7 +207,7 @@ export class CarModel {
     this.#addWheels({
       tyre,
       face: this.face,
-      rim: make(THREE.MeshStandardMaterial, { color: RIMS[spec.body.shape], metalness: 0.95, roughness: 0.24 }),
+      rim: make(THREE.MeshStandardMaterial, { color: this.tune.rim === 'stock' ? RIMS[spec.body.shape] : RIM_COLORS[this.tune.rimColor][1], metalness: this.tune.rimColor === 'white' ? 0.2 : 0.8, roughness: 0.3 }),
       rimDark: make(THREE.MeshStandardMaterial, { color: '#1b1d20', metalness: 0.8, roughness: 0.35 }),
       disc: this.disc,
       caliper: make(THREE.MeshStandardMaterial, { color: '#c4212b', roughness: 0.4 }),
@@ -207,6 +215,13 @@ export class CarModel {
     this.#addDistant(paint, tyre);
     this.#addFlames();
     if (shadowTexture) this.#addShadow(shadowTexture);
+  }
+
+  /** Dark carbon for splitter, blades and wing. Lying flat under the open sky it would turn white with a normal mirror. */
+  carbon() {
+    const material = withRimLight(this.#make(THREE.MeshStandardMaterial, { color: '#191b1e', roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
+    material.userData.mirror = 0.3;
+    return material;
   }
 
   #addWheels(materials) {
@@ -294,7 +309,7 @@ export class CarModel {
     }
     if (this.sky !== CAR_SKY.texture) {
       this.sky = CAR_SKY.texture;
-      for (const m of this.materials) if (m.isMeshStandardMaterial) { m.envMap = this.sky; m.envMapIntensity = CAR_SKY.power; }
+      for (const m of this.materials) if (m.isMeshStandardMaterial) { m.envMap = this.sky; m.envMapIntensity = CAR_SKY.power * (m.userData.mirror ?? 1); }
     }
     const red = brake > 0.05 ? 9 : lampsOn ? 1.7 : 0.35;
     const white = lampsOn ? 2.6 : 1.2;

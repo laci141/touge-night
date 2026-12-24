@@ -11,6 +11,7 @@ export class CameraRig {
   constructor(aspect) {
     this.camera = new THREE.PerspectiveCamera(62, aspect, 0.15, 4200);
     this.mode = 'chase';
+    this.orbit = { angle: null, lift: 1.3, far: 1 }; // how the car stands in the garage; null: it sways by itself
     this.reset();
   }
 
@@ -89,12 +90,33 @@ export class CameraRig {
     this.fresh = false;
   }
 
+  /** Turns the car in the garage by hand: radians round it, metres up. */
+  turn(by, up = 0) {
+    const { orbit } = this;
+    if (orbit.angle === null) Object.assign(orbit, { angle: this.angle ?? 0.72, lift: this.lift ?? 1.3 });
+    orbit.angle += by;
+    orbit.lift = clamp(orbit.lift + up, 0.45, 3.2);
+  }
+
+  /** Shows one side from a little further away, for the tuning page; null goes back to the slow sway. */
+  face(angle, lift = 1.3) {
+    Object.assign(this.orbit, { angle, lift, far: angle === null ? 1 : 1.2 });
+  }
+
   /** Slow orbit used behind the menus. `shift` moves the car within the frame (fractions of its size). */
   showroom(pose, time, shift = { x: 0, y: 0 }) {
     const { camera } = this;
-    const a = pose.yaw + 0.72 + Math.sin(time * 0.11) * 0.5;
-    const r = 6.2;
-    camera.position.set(pose.x + Math.sin(a) * r, pose.y + 1.3 + Math.sin(time * 0.17) * 0.15, pose.z + Math.cos(a) * r);
+    // Left alone it sways about the front; once turned by hand it stays where it was put.
+    const { orbit } = this;
+    const dt = Math.min(0.1, Math.max(0, time - (this.shownAt ?? time)));
+    this.shownAt = time;
+    const wanted = orbit.angle ?? 0.72 + Math.sin(time * 0.11) * 0.5;
+    this.angle = lerpAngle(this.angle ?? wanted, wanted, 1 - Math.exp(-9 * dt));
+    this.lift = damp(this.lift ?? 1.3, orbit.angle === null ? 1.3 + Math.sin(time * 0.17) * 0.15 : orbit.lift, 9, dt);
+    const a = pose.yaw + this.angle;
+    this.far = damp(this.far ?? 1, orbit.far, 6, dt);
+    const r = 6.2 * this.far;
+    camera.position.set(pose.x + Math.sin(a) * r, pose.y + this.lift, pose.z + Math.cos(a) * r);
     camera.up.set(0, 1, 0);
     camera.lookAt(pose.x, pose.y + 0.62, pose.z);
     camera.fov = camera.aspect < 1 ? 66 : 44;

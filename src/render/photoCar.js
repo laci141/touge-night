@@ -209,7 +209,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
   const views = [side, top, front, rear];
   const [c0, c1, c2, c3] = f.cabin;
   const uniforms = {
-    uPhoto: { value: map }, uMask: { value: mask }, uBrake: brake, uHead: lamps, uStripe: { value: 0 }, uHalf: { value: W },
+    uPhoto: { value: map }, uMask: { value: mask }, uBrake: brake, uHead: lamps, uStripe: { value: 0 }, uStripeColor: { value: new THREE.Color(-1, 0, 0) }, uHalf: { value: W },
     uView: { value: views.map((v) => v.map) }, uTile: { value: views.map((v) => v.tile) },
     uEnds: { value: new THREE.Vector2(f.noseZ, -f.tailZ) },
     uCabin: { value: new THREE.Vector3(f.z(lerp(c0, c1, 0.25)), f.z(lerp(c2, c3, 0.35)), f.shape.roof) },
@@ -223,9 +223,26 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uTone, uLacquer, uFace, uBrake, uHead, uStripe;
+        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uTone, uLacquer, uFace, uBrake, uHead, uStripe; uniform vec3 uStripeColor;
         varying vec3 vAt; varying vec3 vFace; vec3 gMask; vec3 gPhoto;
         void addView(vec2 uv, float w, vec2 dx, vec2 dy){ if (w < .004) return; gPhoto += textureGrad(uPhoto, uv, dx, dy).rgb * w; gMask += textureGrad(uMask, uv, dx, dy).rgb * w; }
+        void addLite(vec2 uv, float w, vec2 dx, vec2 dy){
+          if (w < .02) return;
+          vec2 size = vec2(textureSize(uPhoto, 0)); dx *= size; dy *= size;
+          float level = .5 * log2(max(min(dot(dx, dx), dot(dy, dy)) * 2., 1e-4));
+          gPhoto += textureLod(uPhoto, uv, level).rgb * w; gMask += textureLod(uMask, uv, level + log2(float(textureSize(uMask, 0).x) / size.x)).rgb * w;
+        }
+        float band(float x, float a, float b, float soft){ return smoothstep(a - soft, a + soft, x) * (1. - smoothstep(b - soft, b + soft, x)); }
+        // Stripes in metres on the car: 1 twin, 2 centre, 3 offset, 4 along the waist, 5 slashes behind the door.
+        float stripes(vec3 at, float belt, float beside, vec3 soft){
+          float x = abs(at.x), under = belt - at.y, upper = step(.5, at.y);
+          if (uStripe < 1.5) return band(x, .095, .305, soft.x) * upper;
+          if (uStripe < 2.5) return (band(x, -1., .19, soft.x) + band(x, .225, .25, soft.x)) * upper;
+          if (uStripe < 3.5) return (band(at.x, .2, .48, soft.x) + band(at.x, .52, .55, soft.x)) * upper;
+          if (uStripe < 4.5) return (band(under, .1, .2, soft.y) + band(under, .225, .245, soft.y)) * beside;
+          float lean = (at.z + at.y * .6 + .95) / .19, s = (soft.z + soft.y) / .19;
+          return band(fract(lean), .06, .6, s) * step(0., lean) * step(lean, 3.) * band(under, .05, .5, soft.y) * beside;
+        }
         vec2 look(int i, vec2 p){ return clamp(uView[i].xz + uView[i].yw * p, uTile[i].xz, uTile[i].yw); }`)
       .replace('#include <color_fragment>', `
         vec3 f = vFace / max(length(vFace), 1e-4);
@@ -248,24 +265,20 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         // Nearly every pixel uses one view, so skip the others; the gradients are taken before the branch.
         gPhoto = gMask = vec3(0.);
         #ifdef LITE
-        // On Low only the strongest view, looked up once at a fixed size: gradients are slow on phones.
-        float most = max(max(blend.x, blend.y), max(blend.z, blend.w));
-        vec4 dSide = vec4(dFdx(sideUv), dFdy(sideUv)), dTop = vec4(dFdx(topUv), dFdy(topUv)), dFront = vec4(dFdx(frontUv), dFdy(frontUv)), dRear = vec4(dFdx(rearUv), dFdy(rearUv));
-        vec2 at = blend.x == most ? sideUv : blend.y == most ? topUv : blend.z == most ? frontUv : rearUv;
-        vec4 grow = blend.x == most ? dSide : blend.y == most ? dTop : blend.z == most ? dFront : dRear;
-        vec2 size = vec2(textureSize(uPhoto, 0)); grow *= size.xyxy;
-        float level = .5 * log2(max(min(dot(grow.xy, grow.xy), dot(grow.zw, grow.zw)) * 2., 1e-4));
-        gPhoto = textureLod(uPhoto, at, level).rgb; gMask = textureLod(uMask, at, level + log2(float(textureSize(uMask, 0).x) / size.x)).rgb;
+        // On Low every view is looked up at a fixed size: gradients are slow on phones.
+        addLite(sideUv, blend.x, dFdx(sideUv), dFdy(sideUv)); addLite(topUv, blend.y, dFdx(topUv), dFdy(topUv));
+        addLite(frontUv, blend.z, dFdx(frontUv), dFdy(frontUv)); addLite(rearUv, blend.w, dFdx(rearUv), dFdy(rearUv));
         #else
-        addView(sideUv, blend.x, dFdx(sideUv), dFdy(sideUv)); addView(topUv, blend.y, dFdx(topUv), dFdy(topUv));
-        addView(frontUv, blend.z, dFdx(frontUv), dFdy(frontUv)); addView(rearUv, blend.w, dFdx(rearUv), dFdy(rearUv));
+        vec4 growSide = vec4(dFdx(sideUv), dFdy(sideUv)), growTop = vec4(dFdx(topUv), dFdy(topUv)), growFront = vec4(dFdx(frontUv), dFdy(frontUv)), growRear = vec4(dFdx(rearUv), dFdy(rearUv));
+        addView(sideUv, blend.x, growSide.xy, growSide.zw); addView(topUv, blend.y, growTop.xy, growTop.zw);
+        addView(frontUv, blend.z, growFront.xy, growFront.zw); addView(rearUv, blend.w, growRear.xy, growRear.zw);
         #endif
         float pillar = uBlack * cabin * gutter * (1. - gMask.g);
         gMask.r *= 1. - pillar; gPhoto = mix(gPhoto, vec3(.012), pillar);
         float shade = dot(gPhoto, vec3(.3, .5, .2));
         vec3 coat = diffuseColor.rgb;
-        float stripe = uStripe * (smoothstep(.09, .1, abs(vAt.x)) - smoothstep(.3, .31, abs(vAt.x))) * step(.5, vAt.y);
-        coat = mix(coat, dot(coat, vec3(.33)) > .4 ? vec3(.02) : vec3(.85), stripe);
+        vec3 softness = max(fwidth(vAt), vec3(.002));
+        if (uStripe > .5) coat = mix(coat, uStripeColor.r >= 0. ? uStripeColor : dot(coat, vec3(.33)) > .4 ? vec3(.02) : vec3(.85), stripes(vAt, belt, step(.5, abs(f.x)), softness));
         // Keep the photo's light and dark, but swap its paint for the chosen one.
         vec3 painted = coat * mix(.5, 1., smoothstep(.0, .075, shade)) + vec3(clamp(shade - .12, 0., .3) * uGloss);
         // Newer sheets carry every gap and crease as a share of the plain paint.
@@ -276,14 +289,22 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= gMask.r;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // Panel gaps, vents and creases of the photo also bend the surface a little, so they catch light. Close cars only.
+        #ifndef LITE
         float detail = gMask.r * (1. - smoothstep(5., 15., length(vViewPosition)));
         if (detail > .01) {
           vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); vec3 across = cross(py, normal), along = cross(normal, px);
-          float area = dot(px, across); vec2 rise = clamp(vec2(dFdx(shade), dFdy(shade)) * .035, -.02, .02);
+          float area = dot(px, across);
+          // The slope of the photo two pixels on, slightly blurred. Taken from neighbouring pixels it broke thin gaps into dashes.
+          float most = max(max(blend.x, blend.y), max(blend.z, blend.w));
+          vec2 at = blend.x == most ? sideUv : blend.y == most ? topUv : blend.z == most ? frontUv : rearUv;
+          vec4 grow = blend.x == most ? growSide : blend.y == most ? growTop : blend.z == most ? growFront : growRear;
+          vec3 grey = vec3(.3, .5, .2); vec2 gx = grow.xy * 2., gy = grow.zw * 2.;
+          vec2 rise = clamp(vec2(dot(textureGrad(uPhoto, at + grow.xy, gx, gy).rgb - textureGrad(uPhoto, at - grow.xy, gx, gy).rgb, grey), dot(textureGrad(uPhoto, at + grow.zw, gx, gy).rgb - textureGrad(uPhoto, at - grow.zw, gx, gy).rgb, grey)) * .02, -.02, .02);
           vec3 lean = (abs(area) > 1e-9 ? sign(area) : 0.) * (rise.x * across + rise.y * along) / max(abs(area), 1e-7);
           lean *= min(1., .55 / max(length(lean), 1e-4));
           normal = normalize(normal + lean * detail);
-        }`)
+        }
+        #endif`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
         material.clearcoat *= clamp(gMask.r + gMask.g + gMask.b, uLacquer, 1.); // no lacquer on grilles, rubber and wheel arches

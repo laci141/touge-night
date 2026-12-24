@@ -10,6 +10,7 @@ import { MEDALS, medalFor, medalTargets, nextMedal, wonMedal } from '../race/med
 import { DIFFICULTY, MODES, WEATHER } from '../race/session.js';
 import { CAMERA_LABELS } from '../render/cameraRig.js';
 import { TIMES } from '../render/environment.js';
+import { AERO, cleanTune, RIM_COLORS, RIM_DESIGNS, STOCK, STRIPE_COLORS, STRIPES } from '../render/tuning.js';
 import { QUALITY } from '../render/world.js';
 import { TRACKS } from '../track/trackData.js';
 
@@ -94,7 +95,7 @@ export class Menu {
     radios($('opt-camera'), 'camera', simple(Object.fromEntries(Object.entries(CAMERA_LABELS).map(([k, label]) => [k, { label }]))), settings.camera, set('camera'));
     this.setQuality = () => radios($('opt-quality'), 'quality', simple(QUALITY), settings.quality, set('quality'));
     this.setQuality();
-    radios($('opt-finish'), 'finish', FINISHES.map((value) => ({ value, content: [{ metallic: 'Metallic', matte: 'Matte', stripes: 'Stripes' }[value]] })), settings.finish, set('finish'));
+    radios($('opt-finish'), 'finish', FINISHES.filter((value) => value !== 'stripes').map((value) => ({ value, content: [{ metallic: 'Metallic', matte: 'Matte' }[value]] })), settings.finish, set('finish'));
 
     for (const [id, key] of TOGGLES) {
       $(id).checked = settings[key];
@@ -111,6 +112,11 @@ export class Menu {
       on.change('car');
       this.refresh();
     };
+    $('car-turn').addEventListener('click', () => on.turn());
+    const open = (yes) => () => { $('panel-car').classList.toggle('tuned', yes); $('tuning').hidden = !yes; on.face(yes ? 'rim' : null); if (yes) scrollTo({ top: 0 }); $(yes ? 'tune-close' : 'tune-open').focus({ preventScroll: true }); };
+    $('tune-open').addEventListener('click', open(true));
+    $('tune-close').addEventListener('click', open(false));
+    $('tune-reset').addEventListener('click', () => { settings.tune[settings.car] = { ...STOCK }; on.change('tune'); this.refresh(); });
     $('car-prev').addEventListener('click', step(-1));
     $('car-next').addEventListener('click', step(1));
     for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'restart'], ['result-quit', 'quit'], ['invite-start', 'race'], ['invite-quit', 'quit']]) {
@@ -130,7 +136,9 @@ export class Menu {
     $('car-name').textContent = spec.name;
     $('car-type').textContent = `${spec.archetype}, ${CARS.indexOf(spec) + 1} of ${CARS.length}`;
     $('car-blurb').textContent = spec.blurb;
-    const values = { 'Top speed': `${stats.topSpeedKmh} km/h`, Acceleration: `${stats.zeroToHundred.toFixed(1)} s`, Grip: `${spec.muFront.toFixed(2)} g`, Rotation: `${Math.round(spec.drift.angle * 57.3)}°` };
+    const values = { 'Top speed': `${stats.topSpeedKmh} km/h`, Acceleration: `${stats.zeroToHundred.toFixed(1)} s`, Grip: `${spec.muFront.toFixed(2)} g`, Rotation: `${Math.round(spec.drift.angle * 57.3)}°`, Downforce: `+${stats.downforce}%` };
+    $('car-stats').title = 'Downforce: extra weight on the tyres at 200 km/h';
+    this.#tuning(spec);
     $('car-stats').replaceChildren(...Object.entries(stats.bars).map(([name, v]) => {
       const bar = el('i');
       bar.style.setProperty('--v', `${Math.round(Math.min(100, Math.max(6, v)))}%`);
@@ -156,6 +164,22 @@ export class Menu {
     $('best').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
     this.#medals(spec);
     this.#daily();
+  }
+
+  /** Rims, stripes and aero parts of the chosen car. Every choice turns the car to the side it changes. */
+  #tuning(spec) {
+    const { settings, on } = this;
+    const tune = (settings.tune[spec.id] = cleanTune(settings.tune[spec.id]));
+    const hide = () => { $('opt-rimcolor').hidden = tune.rim === 'stock'; $('opt-stripecolor').hidden = tune.stripe === 'none'; };
+    const set = (key) => (value) => { tune[key] = value; hide(); on.change('tune'); on.face(key); };
+    const names = (map) => Object.entries(map).map(([value, label]) => ({ value, content: [label] }));
+    const chips = (map) => Object.entries(map).map(([value, [label, color]]) => ({ value, content: [], style: ['--c', color ?? 'linear-gradient(135deg, #e8e6df 50%, #101114 50%)'], label }));
+    radios($('opt-rim'), 'rim', names(RIM_DESIGNS), tune.rim, set('rim'));
+    radios($('opt-rimcolor'), 'rimcolor', chips(RIM_COLORS), tune.rimColor, set('rimColor'));
+    radios($('opt-aero'), 'aero', names(AERO), tune.aero, set('aero'));
+    radios($('opt-stripe'), 'stripe', names(STRIPES), tune.stripe, set('stripe'));
+    radios($('opt-stripecolor'), 'stripecolor', chips(STRIPE_COLORS), tune.stripeColor, set('stripeColor'));
+    hide();
   }
 
   /** Targets for the chosen car, and what has been won on every circuit: dry, wet, rain. */

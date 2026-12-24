@@ -50,7 +50,7 @@ fieldset label { cursor: pointer; }
 fieldset input:focus-visible + span { outline: 3px solid var(--ice); outline-offset: 2px; }
 .segments { display: grid; grid-auto-flow: column; grid-template-columns: auto; grid-auto-columns: minmax(0, 1fr); gap: 4px; position: relative; }
 .segments legend { float: left; width: 72px; margin: 0; align-self: center; line-height: 1.2; }
-.paint .segments { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.paint .segments { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .paint .segments legend { grid-column: 1 / -1; width: auto; margin-bottom: 3px; }
 .segments span { display: grid; place-items: center; min-height: 42px; border-radius: 10px; background: rgba(255,255,255,.06); font-weight: 500; font-size: 15px; text-align: center; }
 .segments:has(label:nth-of-type(4)) span { font-size: 12.5px; }
@@ -115,7 +115,7 @@ input[type=range] { accent-color: var(--ink); width: 100%; height: 30px; margin:
 #car-stats i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.13); overflow: hidden; }
 #car-stats i::before { content: ""; display: block; height: 100%; width: var(--v); background: var(--ink); border-radius: 3px; transition: width .25s; }
 #car-stats b { font: 600 17px/1 var(--num); text-align: right; font-variant-numeric: tabular-nums; }
-.paint { grid-column: 1 / 3; display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: end; }
+.paint { grid-column: 1 / 3; display: grid; grid-template-columns: auto 1fr auto; gap: 26px; align-items: end; }
 .swatches { display: flex; gap: 8px; position: relative; }
 .swatches legend { float: left; width: 100%; }
 .swatches { flex-wrap: wrap; width: 262px; }
@@ -124,6 +124,27 @@ input[type=range] { accent-color: var(--ink); width: 100%; height: 30px; margin:
 
 body[data-quality=low] .tn-screen > .glass { --tint: rgba(12, 15, 19, .95); }
 
+
+@media (min-width: 601px) { .paint { gap: 14px !important; } .paint .swatches { width: 222px; gap: 7px; } .paint .swatches span { width: 38px; } .paint .segments span { font-size: 13.5px; } }
+/* Turning the car, and the tuning page that takes the place of the car's data */
+#view { touch-action: pan-y; }
+body[data-screen=menu] #view { cursor: grab; }
+.tn-tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.tn-tools button { min-height: 42px; padding: 0 12px; font-size: 15px; white-space: nowrap; }
+#tune-open { border-color: rgba(243,198,74,.6); color: var(--yellow); }
+#panel-car.tuned > :is(#car-blurb, #car-stats, .paint) { display: none; }
+#panel-car.tuned .car-pick { grid-column: 1 / 3; }
+#tuning { grid-column: 1 / 3; display: grid; gap: 8px 22px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; }
+#tuning .segments legend, #tuning .swatches legend { float: none; width: auto; margin-bottom: 4px; }
+#tuning .segments { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#tuning .segments legend, #tuning .swatches legend { grid-column: 1 / -1; }
+#tuning .segments span { font-size: 13.5px; min-height: 34px; }
+#tuning #opt-stripe { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#tuning #opt-aero { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#tuning .swatches { width: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 38px)); gap: 6px; }
+#tuning .swatches span { width: auto; height: 34px; }
+#opt-rim { grid-area: 1 / 1; } #opt-rimcolor { grid-area: 1 / 2; } #opt-stripe { grid-area: 2 / 1; } #opt-stripecolor { grid-area: 2 / 2; } #opt-aero { grid-area: 3 / 1; } #tuning .tn-tools { grid-area: 3 / 2; align-self: end; }
+#tune-note { grid-column: 1 / -1; font-size: 13px; color: var(--dim); }
 
 /* Look of the touch buttons; shown on touch screens only */
 #button-look { display: none; gap: 10px; }
@@ -205,6 +226,11 @@ textarea { width: 100%; resize: vertical; font: 13px/1.4 ui-monospace, Consolas,
   #challenge { grid-template-columns: minmax(0, 1fr); }
   #send { grid-template-columns: auto minmax(0, 1fr); } #send button { grid-column: 1 / -1; }
   .paint { grid-column: 1; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #tuning { grid-column: 1; grid-template-columns: minmax(0, 1fr); gap: 14px; } #tuning > * { grid-area: auto !important; } #tuning #opt-stripe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #panel-car.tuned .car-pick { grid-column: 1; }
+  /* The car stays in view above the choices, which scroll by themselves. */
+  #panel-car.tuned { max-height: 58vh; overscroll-behavior: contain; } #panel-car.tuned .car-pick { position: sticky; top: -16px; margin: -16px -16px 0; padding: 12px 16px 8px; background: rgba(16,19,23,.96); z-index: 1; }
+  #tuning .segments span { min-height: 42px; font-size: 14.5px; } #tuning .swatches span { height: 42px; } #tuning .swatches { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 @media (max-height: 820px) and (min-width: 1181px) {
   .glass { padding: 16px 18px; }

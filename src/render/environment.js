@@ -306,7 +306,8 @@ export class Environment {
       strip(0, 5.2, -17, 22, 1, '#d6e0ff', 2.2 * preset.lamps);
     }
     const [sx, sy, sz] = preset.sunDir;
-    strip(sx * 17, sy * 17, sz * 17, 3, 3, preset.sun, preset.sunPower * 9);
+    // Cars have the sun's own light for that already; its mirror image on top turned whole bonnets cream.
+    strip(sx * 17, sy * 17, sz * 17, 3, 3, preset.sun, preset.sunPower * (car ? 2 : 9));
     if (car) {
       this.carTarget?.dispose();
       this.carTarget = this.pmrem.fromScene(scene, 0.012);

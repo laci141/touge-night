@@ -16,6 +16,7 @@ import { Pipeline } from './pipeline.js';
 import { buildProps, CheckpointArch, planLights } from './props.js';
 import { buildSea } from './sea.js';
 import { Terrain } from './terrain.js';
+import { rivalTune } from './tuning.js';
 import { beamTexture, glowTexture } from './textures.js';
 import { buildRacingLine, buildTrackMeshes } from './trackMesh.js';
 
@@ -206,8 +207,8 @@ export class World {
     this.session = session;
     if (moved && this.width) this.resize(this.width, this.height);
     this.#showSign('roof');
-    for (const entry of session.entries) {
-      const model = new CarModel(entry.spec, { color: entry.color, finish: entry.finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
+    for (const [slot, entry] of session.entries.entries()) {
+      const model = new CarModel(entry.spec, { tune: entry.tune ?? rivalTune(slot), color: entry.color, finish: entry.finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
       this.lights.attach(model, !entry.isPlayer);
       this.scene.add(model.root);
       let beam = null;
@@ -231,13 +232,13 @@ export class World {
     this.rig.reset();
   }
 
-  setShowcase(spec, color, finish, pose) {
+  setShowcase(spec, color, finish, pose, tune) {
     this.#clearCars();
     const moved = !!this.session;
     this.session = null;
     if (moved && this.width) this.resize(this.width, this.height);
     this.#showSign('end');
-    const model = new CarModel(spec, { color, finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
+    const model = new CarModel(spec, { color, finish, tune, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
     this.lights.attach(model);
     this.scene.add(model.root);
     this.cars.push({ entry: null, model, beam: null, pose });

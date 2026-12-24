@@ -16,6 +16,7 @@ import { TIMES } from './render/environment.js';
 import { loadAssets } from './render/assets.js';
 import { CAMERA_LABELS } from './render/cameraRig.js';
 import { PLANTS } from './render/plants.js';
+import { cleanTune } from './render/tuning.js';
 import { QUALITY, World } from './render/world.js';
 import { Track } from './track/track.js';
 import { getTrackDef, TRACKS } from './track/trackData.js';
@@ -29,7 +30,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const DEFAULTS = {
   mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
   opponents: 5, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
-  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100,
+  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {},
 };
 
 function loadSettings() {
@@ -41,6 +42,12 @@ function loadSettings() {
   if (!RIVAL_COUNTS.includes(settings.opponents)) settings.opponents = DEFAULTS.opponents;
   settings.seen = Math.min(100, Math.max(25, Number(settings.seen) || DEFAULTS.seen));
   settings.colors = { ...settings.colors };
+  settings.tune = Object.fromEntries(CARS.filter((c) => settings.tune?.[c.id]).map((c) => [c.id, cleanTune(settings.tune[c.id])]));
+  // Stripes used to be a finish; now they are part of the tuning.
+  if (settings.finish === 'stripes') {
+    settings.finish = 'metallic';
+    for (const c of CARS) settings.tune[c.id] = { ...cleanTune(settings.tune[c.id]), stripe: 'twin' };
+  }
   settings.folded = { ...settings.folded };
   return settings;
 }
@@ -108,10 +115,13 @@ class Game {
         const ghost = this.records.loadGhost(this.settings.track, this.settings.weather);
         return ghost && encodeGhost(ghost);
       },
+      turn: () => this.world.rig.turn(Math.PI / 3),
+      face: (part) => this.showSide(part),
       importGhost: (code) => this.importGhost(code),
     });
     this.#dressButtons();
     this.#bindInput();
+    this.#bindTurning();
     this.#watchSize();
     await progress('Warming up the engine', 80);
     this.#showCar();
@@ -282,6 +292,32 @@ class Game {
     save('settings', this.settings);
   }
 
+  /** Dragging sideways turns the car in the garage; a mouse also moves the view up and down. */
+  #bindTurning() {
+    const view = $('view');
+    let from = null;
+    view.addEventListener('pointerdown', (e) => {
+      if (this.screen !== 'menu') return;
+      from = [e.clientX, e.clientY];
+      view.setPointerCapture(e.pointerId);
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (!from || this.screen !== 'menu') return;
+      this.world.rig.turn((from[0] - e.clientX) * 0.011, e.pointerType === 'mouse' ? (e.clientY - from[1]) * 0.01 : 0);
+      from = [e.clientX, e.clientY];
+    });
+    for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, () => { from = null; });
+  }
+
+  /** Turns the car so that the part being tuned is in view; null lets it sway again. */
+  showSide(part) {
+    const { rig } = this.world;
+    if (part === 'aero') rig.face(2.55, 1.7);
+    else if (part?.startsWith('rim')) rig.face(1.15, 0.9);
+    else if (part?.startsWith('stripe')) rig.face(['side', 'slash'].includes(this.settings.tune[this.settings.car]?.stripe) ? 1.5 : 0.6, part && 1.9);
+    else rig.face(null);
+  }
+
   /** Colour of the words and outlines of the touch buttons, and how strongly the buttons show. */
   #dressButtons() {
     const { tone, seen } = this.settings;
@@ -304,7 +340,7 @@ class Game {
     if (key === 'tone' || key === 'seen') this.#dressButtons();
     if (key === 'camera') world.rig.mode = settings.camera;
     if (key === 'volume') this.audio.setVolume(settings.volume / 100, settings.muted);
-    if (['track', 'car', 'color', 'finish', 'quality'].includes(key)) this.#showCar();
+    if (['track', 'car', 'color', 'finish', 'quality', 'tune'].includes(key)) this.#showCar();
   }
 
   #showCar(place = this.settings) {
@@ -317,7 +353,7 @@ class Game {
     const p = track.toWorld(s, -1.6);
     this.world.setShowcase(spec, settings.colors[spec.id] ?? spec.body.colors[0], settings.finish, {
       x: p.x, y: p.y, z: p.z, yaw: p.heading + 0.12, pitch: Math.atan(p.slope), roll: p.bank, bodyRoll: 0, bodyPitch: 0, wheelSpin: 0.4, steerAngle: 0.3,
-    });
+    }, cleanTune(settings.tune[spec.id]));
   }
 
   showMenu() {
@@ -382,6 +418,7 @@ class Game {
       assist: settings.assist,
     });
     this.session.daily = daily;
+    this.session.player.tune = cleanTune(settings.tune[spec.id]);
     this.session.timeOfDay = settings.time;
     this.#setTarget();
     this.world.setSession(this.session);
@@ -424,7 +461,7 @@ class Game {
     if (session) for (const event of session.drainEvents()) this.#onEvent(event);
     world.render(running ? alpha : 1, dt, {
       showLine: settings.line, showGhost: settings.ghost || !!session?.rival, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
-      showroomShift: world.width > 1180 ? { x: 0, y: 0.1 } : { x: 0, y: 0.26 },
+      showroomShift: { x: 0, y: world.width > 1180 ? 0.1 + 0.55 * (world.rig.far - 1 || 0) : 0.26 },
     });
     if (session && running) {
       this.hud.update(dt, { ghostOn: settings.ghost || !!session.rival });

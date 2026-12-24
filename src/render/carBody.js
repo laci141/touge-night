@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getModel } from './assets.js';
 import { SHEETS } from './carSheets.js';
+import { drawnRim } from './rims.js';
 import { photoBody, sheetFrame, sideUv, table } from './photoCar.js';
 
 const cache = new Map();
@@ -81,7 +82,7 @@ function wells(width, f) {
 
 /** Parts that guide the air, in dark carbon: a splitter that follows the nose, blades along the sills, fins under the
  *  tail and a wing on two struts. Everything is placed from the car's own outlines. */
-function aeroParts(f, half) {
+function aeroParts(f, half, wing) {
   const wide = (x) => (table(f.wide, x) / f.half) * half;
   const low = (x) => f.y(table(f.low, x));
   const list = [];
@@ -102,7 +103,7 @@ function aeroParts(f, half) {
     list.push(box(0.012, 0.075, 0.34, s * (half * 0.965 + 0.045), sill + 0.045, to + 0.2)); // small upright fin before the rear wheel
     for (const at of [0.2, 0.42]) list.push(box(0.014, 0.08, 0.3, s * half * at, low(f.tail - 0.3 * f.px) + 0.05, f.tailZ + 0.2));
   }
-  const [share, height, inset, chord] = f.aero.wing;
+  const [share, height, inset, chord] = wing;
   const deck = f.y(table(f.top, f.tail - inset * f.px));
   const z = f.tailZ + inset;
   // A thin wing profile, its rear edge higher.
@@ -110,7 +111,7 @@ function aeroParts(f, half) {
   const span = half * 2 * share;
   list.push(new THREE.ExtrudeGeometry(profile, { depth: span, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-span / 2, 0, chord / 2).rotateX(0.13).translate(0, deck + height, z));
   for (const s of [-1, 1]) {
-    list.push(box(0.014, height + 0.05, chord * 0.5, s * span * 0.3, deck + height / 2 - 0.02, z));
+    list.push(box(0.014, height + 0.05, Math.min(chord * 0.5, 0.11), s * span * 0.3, deck + height / 2 - 0.02, z));
     list.push(box(0.012, 0.075, chord * 1.02, s * span * 0.5, deck + height + 0.006, z));
   }
   return { list, light: box(span * 0.56, 0.014, 0.012, 0, deck + height - 0.008, z - chord / 2 - 0.004) };
@@ -146,7 +147,7 @@ function buildFromPhotos(spec, id) {
     (mirror.dark ? stalks : painted).push(mirrorShell().scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
     stalks.push(box(0.12, 0.03, 0.07, s * half * (mirror.x - 0.1), mirror.y - 0.055, mirror.z));
   }
-  const aero = f.aero && aeroParts(f, half);
+  const aero = f.aero && aeroParts(f, half, f.aero.wing);
   const exhaust = f.exhaust ?? { x: [] }; // electric cars have none
   const pipes = exhaust.painted ? [] : exhaust.x.map((x) => pipe(half * x, exhaust.y, f.tailZ + exhaust.inset, exhaust.radius));
   // Lamps in little housings, drawn down below the bonnet by day.
@@ -180,6 +181,29 @@ function distant({ body, wheel, wheelX, axleZ, radius }) {
     return (side > 0 ? one : one.rotateY(Math.PI)).translate(side * wheelX[front], radius, axleZ[front]);
   }));
   return { shell, tyres: four(wheel.tyre), faces: wheel.face ? four(wheel.face) : null };
+}
+
+const WINGS = { sport: [0.84, 0.05, 0.13, 0.17], race: [0.92, 0.24, 0.2, 0.3] };
+const tuned = new Map();
+const once = (key, build) => { if (!tuned.has(key)) tuned.set(key, build()); return tuned.get(key); };
+
+/** Rims and aero parts from the tuning page, in place of the car's own. */
+export function tunedParts(spec, { rim, aero }) {
+  const parts = { ...carParts(spec) };
+  const id = parts.photo;
+  if (aero !== 'stock') Object.assign(parts, once(`${id}/${aero}`, () => {
+    const f = sheetFrame(id);
+    const wing = [...WINGS[aero]];
+    if (f.roofWing) { wing[2] += f.roofWing; wing[1] = aero === 'race' ? 0.13 : 0.035; } // hatchbacks carry it at the end of the roof
+    const { list, light } = aeroParts(f, spec.width / 2, wing);
+    return { aero: merge(list), tail: light };
+  }));
+  if (rim !== 'stock' && model()) parts.wheel = once(`${id}/${rim}`, () => {
+    const width = spec.width * 0.118;
+    const own = wheels(parts.radius, width);
+    return rim === 'split' ? own : { ...own, ...drawnRim(rim, parts.radius, width / 2) };
+  });
+  return parts;
 }
 
 export function carParts(spec) {

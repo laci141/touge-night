@@ -20,6 +20,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - **A picture:** original in `raw/`, cut version in `assets/`, name in `loadAssets` (`src/render/assets.js`), source in `CREDITS.md`.
 - **A place beside the road:** a zone in `src/track/trackData.js`, flat ground in `src/track/heightfield.js` (`sites`), the building in its own file in `src/render/` (pattern: `petrol.js`), called from `props.js`; add it to `keepOut` there so no tree grows in it. For a whole row on a straight add its type to `FRONTAGE` (`src/track/track.js`): ground, paving room and `keepOut` follow by themselves (pattern: `pits.js`, tools in `photoKit.js`).
 - **A car:** `src/physics/carSpecs.js`, outlines in `src/render/carSheets.js`, fallback rim colour (`RIMS`) in `carMesh.js`, engine tone in `src/audio/audio.js`, id in `tools/check/nan.cjs`. Picture: one sheet with four views on magenta, blue paint, prompts in `docs/image-prompts.md`; cut it with `tools/assets/cut-carsheet.py`, which prints the outlines. The wheels come from the side view.
+- **A rim, stripe or wing:** its name in `src/render/tuning.js`; rims are outlines in `src/render/rims.js`, stripes are formulas in `photoCar.js` (order as in `STRIPES`), wings are `WINGS` in `carBody.js`. Looks only: tuning may never change how a car drives.
 - **A sky:** `tools/assets/cut-sky.py`, then `apply()` and `TIMES` in `src/render/environment.js`.
 
 ## Traps
@@ -41,9 +42,9 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 
 ## Tests
 
-- `npm test` (82 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (85 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.

@@ -3,6 +3,11 @@
 ## 2026-12-24
 
 ### Added
+- Tuning page in the garage for all ten cars: six new rims in seven colours, five kinds of stripes in seven colours, and Sport and Race aero parts with a wing. Saved per car; looks only, so lap times stay comparable.
+- The car in the garage can be turned by dragging it or with Turn car, so its back can be seen too.
+- Downforce of every car at 200 km/h among its data.
+- Rivals have rims, stripes and wings of their own.
+- `tuning.cjs` checks all of it.
 - Touch buttons can be coloured (words and outlines, seven colours) and made see-through from 100 down to 25 %, with a sample in the garage; a pressed button always shows in full.
 - Challenge a friend: a time trial lap, sent as a link of about 1,500 characters that holds the whole lap. The friend races a blue ghost with your name above it, in the same car and weather, has three laps to beat it and can send a lap back. No server.
 - `challenge.cjs` plays it through in two browsers.
@@ -51,6 +56,8 @@
 - Project memory and handoff rewritten: the day's work, lessons and solved errors; outdated notes removed.
 
 ### Fixed
+- Car paint: by day bonnets no longer turn cream in the sun, panel gaps are thin lines instead of white dashes, and splitters and side blades are dark instead of white.
+- On Low the paint had hard seams between two photos of the car, for example on the nose of the Falke 9.
 - Changing Graphics kept the old number of trees until another circuit was chosen.
 - The results on phones scrolled down to the buttons and hid the heading.
 - After a finished time trial the autopilot drove on in the player's name and could set records.

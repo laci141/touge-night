@@ -54,6 +54,7 @@ In a time trial, pause and choose **Finish and see results** for your lap table 
 - **Daily challenge and medals:** the same circuit, car and weather for everyone each day (new at midnight UTC), and bronze, silver and gold lap times on every circuit and surface.
 - **Conditions:** starry night, sunrise (above a sea of clouds on Kurokami), day or sunset; dry, wet or rain.
 - **Timing:** three sectors per lap. Green is a personal best, purple is the best in any car on that circuit and surface.
+- **Tuning:** rims, stripes and wings for every car. They change the looks, not the lap times.
 - **Challenge a friend:** finish a time trial and send your lap as a link. Your friend races your ghost in the same car; the whole lap is in the link.
 - **Ghost sharing:** the garage can export your best lap as a text code and load one from a friend.
 

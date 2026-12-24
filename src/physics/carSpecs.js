@@ -198,11 +198,13 @@ export function displayStats(spec) {
   return {
     topSpeedKmh: Math.round(top * 3.6),
     zeroToHundred: t,
+    downforce: Math.round(spec.downforce * (200 / 3.6) ** 2 * 100), // extra weight on the tyres at 200 km/h, in percent
     bars: {
       'Top speed': (top * 3.6 - 180) / 1.9,
       Acceleration: 100 * (1 - (t - 1.8) / 4),
       Grip: 100 * (spec.muFront - 1.2) / 0.34,
       Rotation: 100 * (spec.drift.angle - 0.3) / 0.42,
+      Downforce: 2 * spec.downforce * (200 / 3.6) ** 2 * 100,
     },
   };
 }

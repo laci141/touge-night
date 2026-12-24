@@ -13,7 +13,7 @@
 //   lamps      where beams start and glare sits, in metres from the middle of the car
 //   popups     lamps that rise out of the bonnet: [x, z] of the middle, top of the bonnet there, [width, height, depth]
 //   aero       splitter, side blades and diffuser fins; wing: [share of the width, height over the tail,
-//              distance from the tail, depth], in metres
+//              distance from the tail, depth], in metres. roofWing: how much further forward tuning wings stand on a hatchback
 //   gloss      parts without paint are lacquered too; exhaust.painted: the pipes are only in the photo
 //   box        the part of the sheet each view was cut from; `centre` is the car's axis in the top view
 
@@ -45,7 +45,7 @@ export const SHEETS = {
     lamps: { head: [[0.68, 0.59, 1.92], [-0.68, 0.59, 1.92]], tail: [[0.66, 0.8, -2.07], [-0.66, 0.8, -2.07]] },
   },
   hatch: {
-    file: 'car-hatch', tone: 0.2, px: 797, mid: 1896, ground: 1446, half: 597,
+    file: 'car-hatch', roofWing: 0.56, tone: 0.2, px: 797, mid: 1896, ground: 1446, half: 597,
     axles: [900, 2936], wheel: 232, arch: 285,
     top: [[300, 1019], [302, 1003], [307, 997], [364, 975], [372, 908], [385, 861], [401, 821], [414, 805], [454, 785], [603, 745], [785, 709], [968, 681], [1104, 665], [1117, 659], [1140, 661], [1189, 656], [1305, 589], [1497, 449], [1662, 336], [1669, 325], [1715, 305], [1769, 293], [1860, 283], [2046, 273], [2230, 269], [2505, 271], [2762, 281], [2910, 297], [2971, 309], [2990, 317], [3133, 435], [3234, 509], [3250, 525], [3251, 536], [3271, 556], [3274, 545], [3345, 612], [3410, 616], [3424, 621], [3428, 955], [3484, 975], [3489, 983], [3491, 1005]],
     low: [[300, 1024], [307, 1098], [313, 1106], [338, 1118], [356, 1132], [386, 1164], [388, 1226], [393, 1234], [422, 1238], [521, 1240], [529, 1250], [1215, 1268], [1246, 1280], [1316, 1281], [1332, 1276], [1351, 1279], [1446, 1275], [1581, 1278], [1641, 1268], [1810, 1267], [1940, 1276], [2265, 1278], [2293, 1265], [2404, 1264], [2423, 1275], [2477, 1275], [2488, 1267], [2619, 1275], [3180, 1215], [3372, 1184], [3387, 1145], [3484, 1082], [3490, 990]],
