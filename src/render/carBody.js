@@ -51,6 +51,16 @@ function wheels(radius, width) {
   return { tyre, rim };
 }
 
+/** Door mirror: a rounded box, blunt in front and cut flat behind. */
+function mirrorShell() {
+  const g = new THREE.SphereGeometry(0.5, 28, 20);
+  const p = g.attributes.position;
+  const square = (v) => Math.sign(v) * 0.5 * Math.abs(v * 2) ** 0.62;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, square(p.getX(i)), square(p.getY(i)), p.getZ(i) < 0 ? p.getZ(i) * 0.3 : p.getZ(i));
+  g.computeVertexNormals();
+  return g;
+}
+
 function pipe(x, y, z, radius) {
   return {
     tube: new THREE.CylinderGeometry(radius, radius * 0.94, 0.22, 24, 1, true).rotateX(Math.PI / 2).translate(x, y, z + 0.06),
@@ -79,7 +89,7 @@ function buildFromPhotos(spec, id) {
   const painted = [];
   const stalks = [];
   for (const s of [-1, 1]) {
-    (mirror.dark ? stalks : painted).push(new THREE.SphereGeometry(0.5, 20, 14).scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
+    (mirror.dark ? stalks : painted).push(mirrorShell().scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
     stalks.push(box(0.12, 0.03, 0.07, s * half * (mirror.x - 0.1), mirror.y - 0.055, mirror.z));
   }
   const pipes = f.exhaust.x.map((x) => pipe(half * x, f.exhaust.y, f.tailZ + f.exhaust.inset, f.exhaust.radius));

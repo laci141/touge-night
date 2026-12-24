@@ -1,6 +1,6 @@
 # Touge Night: átadás (2026-12-24, Europe/Bucharest)
 
-**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **A következő munkát te választod, az ötletek az 1. rész végén vannak.**
+**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **A következő munka: új, részletes kép a többi kocsihoz.** A Kaze R már kész.
 
 | Mi | Hol |
 | --- | --- |
@@ -15,12 +15,16 @@
 2. Írd be ezt:
 
 ```text
-Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. Mutasd meg, mi van hátra, és ajánld a következő munkát.
+Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Night játékot. Előbb git pull és git status. Csatolom a következő autó képének Drive-linkjét, építsd be úgy, mint a Kaze R-t.
 ```
 
 ---
 
 ## 1. Ami még hátravan
+
+**A következő munka:**
+
+- [ ] Új négynézetű kép a Meridian GT, a Vanta X1, a Tsubame S és egy új autó, a Ryusei 4 számára. A promptok a `docs/image-prompts.md` végén vannak. Minta: a Kaze R (`coupe`) a `tools/assets/cut-carsheet.py` és a `carSheets.js` fájlban. A Vanta X1 most igazi 3D modell: össze kell hasonlítani a kettőt.
 
 **Kész (2026-12-24):**
 
@@ -30,6 +34,8 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
 | Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
 | Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
+| Új Kaze R, kb. ötször részletesebb képből | Garázs és minden pálya | `cut-carsheet.py`, `coupe` a `carSheets.js` fájlban |
+| Szebb fényezés minden autón: fákat és utat tükröz, nem csak eget | | `CAR_SKY` a `carMesh.js` és az `environment.js` fájlban |
 | Tejút fényképből, a rajttal szemben | Mind a négy pálya, éjjel, eső nélkül | `galaxy()` és `centerOn()` az `environment.js` fájlban, kép: `cut-milkyway.py`. Másik képnél a sáv szögét a vágóban (`MIDDLE`, `SLOPE`) és a `MILKY` értékeiben is át kell írni. |
 | Közös eszközök képből készült épülethez | | `src/render/photoKit.js` |
 | Képvágó a négy épülethez | | `tools/assets/cut-circuit.py` |
@@ -113,6 +119,7 @@ Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és
 | Sárgásbarna lett a fű | A kép túl meleg színű | Színarány a `make-tile.py` végén |
 | Hibás (NaN) képpontok az Ardenne pályán | Domborzati kép (bump) a lelátó vékony lépcsőin, messziről nézve | A lelátó betonja domborzat nélküli |
 | Piros felület takarta a pályaválasztót, „OFF” felirattal | Egy böngésző-bővítmény saját `slider` stílusa ráült a hangerő-sorra | Egyedi osztálynevek (`tn-...`) és teszt |
+| Tejszerűen fakó fényezés | Az autók oldala csak a világos eget tükrözte | Külön tükrözött környezet fasorral és úttal (`CAR_SKY`) |
 | Elszállt a shader | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj shaderbe |
 | A képpont-próba „elhasalt” | Két perc alatt nem fért bele négy autó | `CAR=tsubame` egyetlen autóra |
 

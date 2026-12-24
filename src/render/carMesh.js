@@ -30,6 +30,9 @@ export function applyFinish(material, color, finish, { ownStripes = false } = {}
 /** Sky light catching the edges of the bodywork. Shared by all cars and set from the time of day. */
 export const RIM_LIGHT = { value: new THREE.Color(0, 0, 0) };
 
+/** What cars mirror; made by the environment whenever time or weather change. */
+export const CAR_SKY = { texture: null, power: 1 };
+
 /** Adds the rim light on top of whatever the material already does to its shader. */
 function withRimLight(material, name = '') {
   const before = material.onBeforeCompile;
@@ -60,7 +63,7 @@ const FLAME_SHADER = {
     }`,
 };
 
-const RIMS = { hatch: '#c4c6c8', coupe: '#c9ccd0', gt: '#d5d8dc', hyper: '#8b9097' };
+const RIMS = { hatch: '#c4c6c8', coupe: '#8e9297', gt: '#d5d8dc', hyper: '#8b9097' };
 
 export class CarModel {
   constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false } = {}) {
@@ -231,6 +234,10 @@ export class CarModel {
     if (this.isGhost) {
       this.tail.opacity = brake ? 0.9 : 0.35;
       return;
+    }
+    if (this.sky !== CAR_SKY.texture) {
+      this.sky = CAR_SKY.texture;
+      for (const m of this.materials) if (m.isMeshStandardMaterial) { m.envMap = this.sky; m.envMapIntensity = CAR_SKY.power; }
     }
     const red = brake > 0.05 ? 9 : lampsOn ? 1.7 : 0.35;
     const white = lampsOn ? 5 : 1.2;

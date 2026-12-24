@@ -71,7 +71,9 @@ function section(f, x, W) {
     [0.8, 0.5, lerp(glassBase, roofEdge, 0.62), deck + g * 0.64], [0.72, 0.65, lerp(glassBase, roofEdge, 0.88), deck + g * 0.86],
     [0.6, 0.8, roofEdge * 0.95, top - g * 0.055], [0.45, 0.9, roofEdge * 0.8, top - g * 0.022], [0.24, 0.98, roofEdge * 0.42, top - g * 0.004],
   ];
-  for (const [k, c, x1, y1] of inner) p.push([lerp(w * k, x1, tall), lerp(shoulder + crown * c, y1, tall)]);
+  // Heights follow the glass at once; otherwise only the middle would rise and leave a ridge in front of the screen.
+  const risen = clamp(g / 0.07, 0, 1);
+  for (const [k, c, x1, y1] of inner) p.push([lerp(w * k, x1, tall), lerp(shoulder + crown * c, y1, risen)]);
   p.push([0, top]);
   let arch = 0;
   for (const axle of f.axleZ) {
@@ -127,6 +129,23 @@ export function photoBody(id, width) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   g.setIndex(index);
   g.computeVertexNormals();
+  // Bonnet, windows, roof and boot: smooth the normals, or reflections show every section as a stripe.
+  const n = g.attributes.normal;
+  const v = new THREE.Vector3();
+  const soften = (from, to, gap, rounds) => {
+    for (let round = 0; round < rounds; round++) {
+      const old = n.array.slice();
+      for (let r = 1; r < rows.length - 1; r++) for (let c = from; c <= to; c++) {
+        const i = r * cols + c;
+        v.set(0, 0, 0);
+        for (const [k, share] of [[i, 2], [i - gap, 1], [i + gap, 1]]) { v.x += old[k * 3] * share; v.y += old[k * 3 + 1] * share; v.z += old[k * 3 + 2] * share; }
+        v.normalize();
+        n.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+  };
+  soften(11, cols - 12, cols, 6);
+  soften(half - 6, half + 4, 1, 3);
   // Cap triangles can be degenerate, and a zero normal turns into a white pixel, so set them outright.
   for (let i = 0; i < cols * 2; i++) g.attributes.normal.setXYZ(shell + i, 0, 0, i < cols ? 1 : -1);
   return g;
@@ -163,7 +182,7 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
     uEnds: { value: new THREE.Vector2(f.noseZ, -f.tailZ) },
     uCabin: { value: new THREE.Vector3(f.z(lerp(c0, c1, 0.25)), f.z(lerp(c2, c3, 0.35)), f.shape.roof) },
     uBelt: { value: new THREE.Vector4(f.z(c0), f.y(f.deck[0]), f.z(c3), f.y(f.deck[1])) },
-    uBlack: { value: f.blackPillars ? 1 : 0 }, uGloss: { value: f.white ? 0 : 0.12 },
+    uBlack: { value: f.blackPillars ? 1 : 0 }, uGloss: { value: f.white ? 0 : 0.12 }, uTone: { value: f.tone ?? 0 }, uFace: { value: f.tone ? 1.75 : 1.12 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -172,14 +191,14 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uBrake, uHead, uStripe;
+        uniform sampler2D uPhoto, uMask; uniform vec4 uView[4], uTile[4], uBelt; uniform vec3 uCabin; uniform vec2 uEnds; uniform float uHalf, uBlack, uGloss, uTone, uFace, uBrake, uHead, uStripe;
         varying vec3 vAt; varying vec3 vFace; vec3 gMask; vec3 gPhoto;
         void addView(vec2 uv, float w, vec2 dx, vec2 dy){ if (w < .004) return; gPhoto += textureGrad(uPhoto, uv, dx, dy).rgb * w; gMask += textureGrad(uMask, uv, dx, dy).rgb * w; }
         vec2 look(int i, vec2 p){ return clamp(uView[i].xz + uView[i].yw * p, uTile[i].xz, uTile[i].yw); }`)
       .replace('#include <color_fragment>', `
         vec3 f = vFace / max(length(vFace), 1e-4);
         vec2 sideUv = look(0, vAt.zy), topUv = look(1, vAt.zx), frontUv = look(2, vAt.xy), rearUv = look(3, vAt.xy);
-        vec4 blend = vec4(abs(f.x) * 1.02, max(f.y, 0.) * .98, max(f.z, 0.) * 1.12, max(-f.z, 0.) * 1.12);
+        vec4 blend = vec4(abs(f.x) * 1.02, max(f.y, 0.) * .98, max(f.z, 0.) * uFace, max(-f.z, 0.) * uFace);
         vec4 sharp = blend * blend; sharp *= sharp; blend *= sharp * sharp; // ninth power
         // The bonnet and roof slope a little; only faces near the ends may use the end views.
         blend.z *= smoothstep(uEnds.x - .32, uEnds.x - .17, vAt.z);
@@ -202,10 +221,16 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         coat = mix(coat, dot(coat, vec3(.33)) > .4 ? vec3(.02) : vec3(.85), stripe);
         // Keep the photo's light and dark, but swap its paint for the chosen one.
         vec3 painted = coat * mix(.5, 1., smoothstep(.0, .075, shade)) + vec3(clamp(shade - .12, 0., .3) * uGloss);
+        // Newer sheets carry every gap and crease as a share of the plain paint.
+        if (uTone > 0.) painted = coat * clamp(shade / uTone, .03, 1.5);
         diffuseColor.rgb = mix(gPhoto, painted, gMask.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, gPhoto * .1, gMask.g);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(.6, roughnessFactor, gMask.r), .05, gMask.g);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= gMask.r;')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+        material.clearcoat *= clamp(gMask.r + gMask.g + gMask.b, .08, 1.); // no lacquer on grilles, rubber and wheel arches
+        #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float lit = gMask.b * (.35 + 1.9 * dot(gPhoto, vec3(.6, .3, .1)));
         totalEmissiveRadiance += vAt.z < 0. ? vec3(1., .035, .02) * lit * uBrake : vec3(.92, .96, 1.) * lit * uHead;`);

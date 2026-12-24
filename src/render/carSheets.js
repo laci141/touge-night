@@ -1,5 +1,5 @@
 // Measurements of the photographed cars, read off their four-view sheets. Units are sheet pixels as
-// used in tools/assets/cut-car.py; `px` of them make a metre and `ground` is where the tires stand.
+// used in tools/assets/cut-car.py or cut-carsheet.py; `px` of them make a metre and `ground` is where the tires stand.
 //
 //   top, low   side view: centre line over the car, and its lower edge, as [x, y]
 //   wide       top view: half width without mirrors, as [x, half]; `half` is the widest value
@@ -8,6 +8,7 @@
 //   shape      crown: how far the bonnet rises over its edges; glass, roof: half widths of the waist rail
 //              and the gutter; bulge: how much the fenders swell
 //   front, rear  photo calibration: centre x, ground y, px per half width, px per metre of height
+//   tone       brightness of plain paint in a sheet cut by cut-carsheet.py, whose paint is grey with all its creases
 //   white      the photographed paint is white, so it carries no highlights of its own
 //   lamps      where beams start and glare sits, in metres from the middle of the car
 //   popups     lamps that rise out of the bonnet: [x, z] of the middle, top of the bonnet there, [width, height, depth]
@@ -15,17 +16,17 @@
 
 export const SHEETS = {
   coupe: {
-    file: 'car-coupe', px: 290, mid: 833, ground: 1538, half: 248,
-    axles: [447, 1190], wheel: 89, arch: 104,
-    top: [[205, 1486], [207, 1470], [211, 1430], [215, 1396], [226, 1372], [238, 1352], [262, 1338], [300, 1322], [370, 1303], [450, 1291], [530, 1282], [585, 1276], [612, 1262], [660, 1232], [710, 1203], [755, 1183], [790, 1174], [850, 1169], [930, 1167], [1010, 1170], [1070, 1178], [1110, 1190], [1170, 1216], [1230, 1245], [1268, 1262], [1300, 1270], [1345, 1274], [1395, 1268], [1428, 1266], [1436, 1274], [1440, 1300], [1446, 1335], [1457, 1362], [1462, 1395], [1460, 1430], [1455, 1462]],
-    low: [[205, 1494], [215, 1503], [240, 1506], [340, 1507], [555, 1510], [820, 1510], [1080, 1508], [1290, 1498], [1380, 1488], [1440, 1478], [1455, 1470]],
-    wide: [[205, 20], [207, 62], [212, 118], [220, 150], [234, 180], [255, 204], [290, 219], [350, 232], [395, 244], [450, 248], [530, 247], [565, 239], [620, 234], [830, 234], [1040, 235], [1075, 242], [1120, 248], [1235, 248], [1265, 239], [1330, 230], [1395, 217], [1425, 196], [1440, 165], [1450, 120], [1457, 70], [1462, 24]],
-    deck: [1286, 1279], cabin: [588, 640, 1235, 1285],
+    file: 'car-coupe', tone: 0.2, px: 793, mid: 1917, ground: 1376, half: 632,
+    axles: [900, 2893], wheel: 253, arch: 288,
+    top: [[204, 1229], [206, 1014], [218, 967], [279, 906], [283, 890], [326, 856], [380, 826], [488, 784], [598, 754], [673, 738], [801, 716], [1073, 684], [1197, 672], [1262, 664], [1347, 632], [1558, 506], [1668, 446], [1775, 390], [1857, 368], [1957, 354], [2087, 346], [2284, 346], [2417, 354], [2531, 368], [2649, 398], [2755, 432], [2915, 494], [3060, 556], [3183, 610], [3402, 633], [3450, 622], [3500, 612], [3535, 612], [3561, 616], [3568, 624], [3569, 747], [3577, 791], [3580, 859], [3624, 891], [3629, 920]],
+    low: [[204, 1232], [208, 1241], [218, 1248], [271, 1259], [591, 1278], [1222, 1277], [1460, 1269], [2054, 1267], [2411, 1269], [2597, 1275], [3200, 1238], [3480, 1206], [3590, 1184], [3611, 1110], [3628, 985]],
+    wide: [[206, 32], [212, 126], [222, 208], [232, 267], [250, 334], [278, 412], [316, 491], [343, 528], [379, 556], [412, 571], [454, 584], [588, 610], [700, 622], [900, 630], [1100, 630], [1253, 628], [1356, 624], [2143, 624], [2566, 628], [2700, 631], [2893, 632], [3000, 630], [3101, 619], [3180, 610], [3327, 594], [3453, 570], [3508, 554], [3545, 534], [3571, 504], [3589, 462], [3603, 403], [3617, 306], [3627, 178], [3632, 44]],
+    deck: [692, 640], cabin: [1210, 1350, 3050, 3185],
     shape: { crown: 0.05, glass: 0.79, roof: 0.615, bulge: 1 },
-    box: { side: [195, 1475, 1150, 1545], top: [195, 1475, 1632, 2130], front: [505, 1160, 105, 548], rear: [505, 1160, 642, 1080] },
-    centre: 1880, front: [832, 540, 319, 335.4], rear: [833, 1072, 320, 332.3],
-    mirror: { x: 0.985, y: 0.93, z: 0.42, size: [0.2, 0.125, 0.13] }, exhaust: { x: [0.5], y: 0.265, inset: 0.045, radius: 0.055 },
-    lamps: { head: [[0.6, 0.57, 2.05], [-0.6, 0.57, 2.05]], tail: [[0.6, 0.73, -2.12], [-0.6, 0.73, -2.12]] },
+    box: { side: [160, 3675, 330, 1415], top: [160, 3675, 1557, 2925], front: [3796, 5276, 390, 1391], rear: [3796, 5276, 1790, 2780] },
+    centre: 2222, front: [4536, 1376, 692, 793], rear: [4536, 2769, 692, 793],
+    mirror: { x: 0.985, y: 0.94, z: 0.4, size: [0.2, 0.125, 0.13] }, exhaust: { x: [0.536], y: 0.236, inset: 0.05, radius: 0.058 },
+    lamps: { head: [[0.6, 0.6, 2.0], [-0.6, 0.6, 2.0]], tail: [[0.6, 0.73, -2.12], [-0.6, 0.73, -2.12]] },
   },
   gt: {
     file: 'car-gt', px: 151.3, mid: 432.2, ground: 801, half: 126.5,

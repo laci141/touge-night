@@ -27,9 +27,17 @@ async function fetchFile(name, load) {
   return null;
 }
 
-async function texture(name, { srgb = true, repeat = false, upright = false, smooth = true } = {}) {
+async function texture(name, { srgb = true, repeat = false, upright = false, smooth = true, large = false } = {}) {
   const t = await fetchFile(name, (address) => new THREE.TextureLoader().loadAsync(address));
   if (!t) return;
+  // Large car sheets are for big screens; phones keep a quarter of the memory and lose nothing visible.
+  if (large && t.image.width > 1600 && globalThis.matchMedia?.('(pointer: coarse)').matches) {
+    const half = Object.assign(document.createElement('canvas'), { width: t.image.width / 2, height: t.image.height / 2 });
+    const g = half.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(t.image, 0, 0, half.width, half.height);
+    t.image = half;
+  }
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (upright) t.wrapT = THREE.ClampToEdgeWrapping; // a view repeats sideways only
@@ -51,7 +59,7 @@ async function model(name) {
 export async function loadAssets(plants) {
   await Promise.all([
     ...['car-hyper', 'sedan', 'keitruck', 'boat', 'trawler'].map((name) => model(`${name}.json`)),
-    ...Object.values(SHEETS).flatMap(({ file }) => [texture(`${file}.webp`), texture(`${file}-mask.webp`, { srgb: false })]),
+    ...Object.values(SHEETS).flatMap(({ file }) => [texture(`${file}.webp`, { large: true }), texture(`${file}-mask.webp`, { srgb: false })]),
     texture('ground.webp', { repeat: true }), texture('cliff.webp', { repeat: true }), texture('boulder.webp', { repeat: true }),
     texture('asphalt.webp', { repeat: true }), texture('concrete.webp', { repeat: true }), texture('moss.webp', { repeat: true }),
     ...['ivy', 'sedan', 'keitruck', 'boat', 'trawler', 'petrol', 'petrol-glow', 'vending', 'vending-glow', 'torii', 'torii-rope', 'barrel', 'dish', 'lighthouse', 'houses', 'houses-glow', 'pits', 'pits-glow', 'grandstand', 'tyrewall', 'timbered', 'timbered-glow', 'crane', 'container', 'shipbridge'].map((name) => texture(`${name}.webp`)), texture('drivein.webp'), texture('drivein-glow.webp'),

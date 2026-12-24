@@ -19,7 +19,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - **A `src` file:** add its `modulepreload` line to `index.html`.
 - **A picture:** original in `raw/`, cut version in `assets/`, name in `loadAssets` (`src/render/assets.js`), source in `CREDITS.md`.
 - **A place beside the road:** a zone in `src/track/trackData.js`, flat ground in `src/track/heightfield.js` (`sites`), the building in its own file in `src/render/` (pattern: `petrol.js`), called from `props.js`; add it to `keepOut` there so no tree grows in it. For a whole row on a straight add its type to `FRONTAGE` (`src/track/track.js`): ground, paving room and `keepOut` follow by themselves (pattern: `pits.js`, tools in `photoKit.js`).
-- **A car:** `src/physics/carSpecs.js`, measurements in `src/render/carSheets.js`, rims in `carMesh.js`, engine tone in `src/audio/audio.js`, pictures with `tools/assets/cut-car.py`.
+- **A car:** `src/physics/carSpecs.js`, measurements in `src/render/carSheets.js`, rims in `carMesh.js`, engine tone in `src/audio/audio.js`, pictures with `tools/assets/cut-carsheet.py` (large sheet on magenta, blue paint; it prints the outlines) or `cut-car.py` (older small sheets on grey).
 - **A sky:** `tools/assets/cut-sky.py`, then `apply()` and `TIMES` in `src/render/environment.js`.
 
 ## Traps

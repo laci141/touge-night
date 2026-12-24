@@ -10,6 +10,8 @@
 - Tests for level ground under rows of buildings and for the place of the tyre walls.
 
 ### Changed
+- Kaze R has a new body from a photo sheet with about five times the detail: lamp interiors, panel gaps, vents, intercooler.
+- All cars mirror trees and road instead of a bright sky only, so their paint is no longer milky; smoother glass and shaped door mirrors.
 - Sharper and longer Milky Way from a new photo in 2720 x 1530; smaller copies keep its stars calm on small screens.
 - Project memory: details and lessons of the petrol station release (`08e26f1`).
 

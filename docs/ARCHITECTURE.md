@@ -71,6 +71,8 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 ## Rendering
 
 - **Kaze R and Meridian GT** (`photoCar.js`) are each built from one sheet with four photo views. The outlines in `carSheets.js`, measured in sheet pixels, drive a lofted shell; the photos are projected back onto it, and the surface normal picks the view. A mask marks paint, glass and lamps, so colours, finishes and brake lights still work.
+- **New car sheets** (`tone` in `carSheets.js`, now the Kaze R): the paint is stored as grey, so gaps and creases stay visible under every colour. Phones load the sheet at half size.
+- **Car reflections** (`CAR_SKY`): `environment.js` builds a second small studio with a line of trees and the road in it, only for cars.
 - **Vanta X1** (`carBody.js`) uses a simplified model fitted to the car's size. The light bar is projected onto the tail by ray casting.
 - **Plants** (`nature.js`) are stars of crossed cards that share one photo, plus level cards for the top-down camera. Cards seen edge-on are dropped. A normal picture lets headlights shape them. The list is in `plants.js`.
 - **Hillside** (`ground.js`) tiles one photo at two scales and angles and mixes in rock on steep faces. **Cliffs and boulders** (`rocks.js`) are noise shapes with a photo surface; a `cliff` zone in `trackData.js` places a face behind the guardrail and lifts the hill behind it.
@@ -109,7 +111,8 @@ The first start picks a level from the GPU name; without a graphics card it is L
 ## Adding pictures
 
 - **Plant:** photograph or generate it on plain magenta, run `tools/assets/cut-plant.py`, add a line to `src/render/plants.js`.
-- **Car sheet:** four views stacked front, rear, left side, top, noses to the left. Add the car to `tools/assets/cut-car.py` and its outlines to `carSheets.js`.
+- **Car sheet, new style:** the prompts in `docs/image-prompts.md`, then `tools/assets/cut-carsheet.py`.
+- **Car sheet, old style:** four views stacked front, rear, left side, top, noses to the left. Add the car to `tools/assets/cut-car.py` and its outlines to `carSheets.js`.
 - **Far view:** a wide landscape under a grey sky with magenta above it, then `tools/assets/cut-panorama.py` makes it repeat.
 - **Surface tile:** `tools/assets/level-tile.py`. **Drive-in front:** `tools/assets/cut-facade.py`.
 - **Milky Way:** `tools/assets/cut-milkyway.py` keeps the glow and drops sky and most stars.

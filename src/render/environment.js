@@ -1,8 +1,9 @@
 // Sky, sun, fog, distant ridges and the city in the valley, plus the time-of-day presets.
 
 import * as THREE from 'three';
-import { createRng, fbm2, lerp } from '../core/math.js';
+import { clamp, createRng, fbm2, lerp } from '../core/math.js';
 import { getTexture } from './assets.js';
+import { CAR_SKY } from './carMesh.js';
 import { Panorama } from './panorama.js';
 import { Storm } from './storm.js';
 
@@ -258,18 +259,28 @@ export class Environment {
     this.group.add(this.bay);
   }
 
-  /** Small studio for car reflections: sky gradient plus soft lamp strips, matched to the time of day. */
-  #buildEnvMap(preset, wet) {
+  /** Small studio for reflections: sky gradient plus soft lamp strips, matched to the time of day.
+   *  Cars get their own with a dark line of trees and the road in it: without them their sides mirror a bright sky and look milky. */
+  #buildEnvMap(preset, wet, car = false) {
     const scene = new THREE.Scene();
-    const geometry = new THREE.SphereGeometry(20, 32, 16);
+    const geometry = car ? new THREE.SphereGeometry(20, 96, 96) : new THREE.SphereGeometry(20, 32, 16);
     const top = new THREE.Color(preset.top).multiplyScalar(2.2);
     const horizon = new THREE.Color(preset.horizon).multiplyScalar(2.4);
     const ground = new THREE.Color(preset.ground).multiplyScalar(wet ? 1.5 : 1.1);
+    const woods = new THREE.Color(preset.ground).multiplyScalar(0.5);
+    const road = new THREE.Color(preset.ground).multiplyScalar(wet ? 0.75 : 0.6);
     const color = [];
     const c = new THREE.Color();
     for (let i = 0; i < geometry.attributes.position.count; i++) {
       const y = geometry.attributes.position.getY(i) / 20;
       if (y >= 0) c.lerpColors(horizon, top, Math.sqrt(y)); else c.lerpColors(horizon, ground, Math.min(1, -y * 5));
+      if (car) {
+        const { position } = geometry.attributes;
+        const trees = 0.1 + 0.2 * fbm2((position.getX(i) / 20) * 3.1 + 5, (position.getZ(i) / 20) * 3.1 + 9, 3);
+        c.multiplyScalar(0.8);
+        c.lerp(woods, clamp((trees - y) / 0.03, 0, 1) * 0.92);
+        if (y < -0.03) c.lerp(road, clamp((-0.03 - y) / 0.04, 0, 1));
+      }
       color.push(c.r, c.g, c.b);
     }
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
@@ -289,10 +300,17 @@ export class Environment {
     }
     const [sx, sy, sz] = preset.sunDir;
     strip(sx * 17, sy * 17, sz * 17, 3, 3, preset.sun, preset.sunPower * 9);
-    this.envTarget?.dispose();
-    this.envTarget = this.pmrem.fromScene(scene, 0.03);
-    this.scene.environment = this.envTarget.texture;
-    this.scene.environmentIntensity = preset.env;
+    if (car) {
+      this.carTarget?.dispose();
+      this.carTarget = this.pmrem.fromScene(scene, 0.012);
+      CAR_SKY.texture = this.carTarget.texture;
+      CAR_SKY.power = preset.env * 1.1;
+    } else {
+      this.envTarget?.dispose();
+      this.envTarget = this.pmrem.fromScene(scene, 0.03);
+      this.scene.environment = this.envTarget.texture;
+      this.scene.environmentIntensity = preset.env;
+    }
     scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   }
 
@@ -357,6 +375,7 @@ export class Environment {
     this.shared.uLampGain.value = preset.lamps;
     this.shared.uPaintGlow.value = preset.paintGlow;
     this.#buildEnvMap(preset, wet > 0.5);
+    this.#buildEnvMap(preset, wet > 0.5, true);
   }
 
   centerOn(track) {
