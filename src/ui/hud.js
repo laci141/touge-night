@@ -190,6 +190,11 @@ export class Hud {
         key: e.place, name: e.isPlayer ? 'You' : e.name, me: e.isPlayer, color: e.color,
         value: e.isPlayer ? '' : formatDelta(e.gap, 1),
       }));
+      // A long field would cover the picture: show the leader and the cars around the player.
+      if (rows.length > 6) {
+        const from = clamp(rows.findIndex((r) => r.me) - 2, 1, rows.length - 5);
+        rows = [rows[0], ...rows.slice(from, from + 5)];
+      }
     } else if (session.mode === 'trial') {
       const board = this.records.board(session.track.id, session.weather).slice(0, 5);
       const last = session.lapLog.at(-1)?.time;

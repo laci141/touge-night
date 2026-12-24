@@ -1,6 +1,6 @@
 # Touge Night: átadás (2026-12-24, Europe/Bucharest)
 
-**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **A következő munka: új, részletes kép a többi kocsihoz.** A Kaze R már kész.
+**Hol tartunk:** a játék kész, játszható és kint van. Négy pálya, négy autó, négy napszak, eső és vihar. Félbehagyott munka nincs. Az utolsó munka a boxépület, a lelátó, a gumifal, a favázas német házak és a Tejút volt. **A következő munka: öt új autó.** Az első öt kocsi új képe kész.
 
 | Mi | Hol |
 | --- | --- |
@@ -24,7 +24,8 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 
 **A következő munka:**
 
-- [ ] Új négynézetű kép a Vanta X1, a Tsubame S és egy új autó, a Ryusei 4 számára. A promptok a `docs/image-prompts.md` végén vannak. Minta: a Meridian GT (`gt`) és a Kaze R (`coupe`) a `tools/assets/cut-carsheet.py` és a `carSheets.js` fájlban. A Vanta X1 most igazi 3D modell: össze kell hasonlítani a kettőt.
+- [ ] Öt új autó képe: Falke 9, Fiamma V8, Raiden E4, Colosse 16, Outlaw V8. A promptok a `docs/image-prompts.md` végén vannak. Minta: a `rally` (Ryusei 4) a `tools/assets/cut-carsheet.py`, a `carSheets.js` és a `carSpecs.js` fájlban.
+- [ ] Tíz autónál a képek sok videómemóriát kérnek (autónként kb. 45 MB): csak a versenyben lévő autókét kell betölteni.
 
 **Kész (2026-12-24):**
 
@@ -34,6 +35,8 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
 | Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
 | Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
+| Vanta X1, Tsubame S új képből, és az új Ryusei 4 | Garázs és minden pálya | `hyper`, `hatch`, `rally` ugyanott |
+| Verseny 3, 5, 7 vagy 9 ellenféllel | Race mód | `RIVAL_COUNTS` a `menu.js`, `RIVALS` a `session.js` fájlban |
 | Új Meridian GT fotóból, fekete tetővel | Garázs és minden pálya | `gt` ugyanott |
 | Új Kaze R, kb. ötször részletesebb képből | Garázs és minden pálya | `cut-carsheet.py`, `coupe` a `carSheets.js` fájlban |
 | Szebb fényezés minden autón: fákat és utat tükröz, nem csak eget | | `CAR_SKY` a `carMesh.js` és az `environment.js` fájlban |
@@ -126,7 +129,7 @@ Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és
 
 ## 5. Állapot 2026-12-24-én
 
-- 53 teszt zöld (három új: sík talaj az épületsorok alatt, gumifalak helye, egyedi osztálynevek).
+- 57 teszt zöld (többek közt: sík talaj az épületsorok alatt, gumifalak helye, egyedi osztálynevek).
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
 - A Nordwald és az Ardenne pályán nincs hibás (NaN) képpont. 3 képpont értéke itt is kicsit negatív egy-egy nézetben (Ardenne 90 s, Nordwald 95 s, motorháztető-nézet).
 - Az új részek nem lassítanak mérhetően (`cost.cjs`, régi és új változat ugyanazon a gépen).

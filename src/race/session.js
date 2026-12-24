@@ -26,7 +26,7 @@ export const DIFFICULTY = {
   ace: { label: 'Ace', pace: 0.96, gateSeconds: 8.8 },
 };
 
-const RIVALS = ['Aoki', 'Brandt', 'Castell', 'Ishida', 'Novak'];
+const RIVALS = ['Aoki', 'Brandt', 'Castell', 'Ishida', 'Novak', 'Moreau', 'Sato', 'Lindqvist', 'Ferro'];
 const GATE_BONUS = 10;
 const NITRO_TRICKLE = 0.022;
 const START_CLOCK = 20;
@@ -64,7 +64,7 @@ export class RaceSession {
     this.keyboard = new KeyboardDriver();
     this.recorder = new GhostRecorder();
     this.entries = [];
-    const count = mode === 'race' ? clamp(opponents, 3, 5) : 0;
+    const count = mode === 'race' ? clamp(opponents, 3, RIVALS.length) : 0;
     this.#addRivals(count, spec);
     this.player = this.#addEntry({
       name: 'You', spec, color: color ?? spec.body.colors[0], finish: finish ?? 'metallic', isPlayer: true, slot: count,
@@ -94,7 +94,7 @@ export class RaceSession {
       const spec = CARS[(CARS.indexOf(playerSpec) + 1 + i) % CARS.length];
       const profile = profileFor(this.track, spec, this.grip);
       // Equalise machinery, then spread the field by a couple of percent from front to back.
-      const skill = clamp(profile.lapTime / target, 0.72, 1) * (1.012 - i * 0.012);
+      const skill = clamp(profile.lapTime / target, 0.72, 1) * (1.012 - i * Math.min(0.012, 0.06 / count));
       const entry = this.#addEntry({
         name: RIVALS[i], spec, color: spec.body.colors[(i + 2) % spec.body.colors.length],
         finish: ['metallic', 'stripes', 'matte'][i % 3], isPlayer: false, slot: i,

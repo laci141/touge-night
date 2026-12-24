@@ -8,8 +8,11 @@
 - A street of half-timbered houses on Nordwald Ring, with windows that glow at night.
 - Photographed Milky Way in the night sky, ahead of the start line on every circuit.
 - Tests for level ground under rows of buildings and for the place of the tyre walls.
+- Ryusei 4, a fifth car: a four-door rally sedan with strong traction.
+- Races with 3, 5, 7 or 9 rivals; the list on screen shows the leader and the cars around you.
 
 ### Changed
+- Vanta X1 and Tsubame S have new bodies from photo sheets; the game downloads about 1 MB less.
 - Kaze R has a new body from a photo sheet with about five times the detail: lamp interiors, panel gaps, vents, intercooler.
 - Meridian GT has a new body from a photo sheet: black roof, side intakes, full-width tail light, two exhausts.
 - All cars mirror trees and road instead of a bright sky only, so their paint is no longer milky; smoother glass and shaped door mirrors.

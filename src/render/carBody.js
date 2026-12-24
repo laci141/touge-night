@@ -1,4 +1,4 @@
-// Geometry for each car type, cached: built from a photo sheet, or from the model fitted to the car's size.
+// Geometry for each car type, cached: built from a photo sheet, with the wheels of a CC BY model.
 // Returns { body, wheel, wheelX, axleZ, radius, exhausts } plus optional bolt-on parts.
 
 import * as THREE from 'three';
@@ -30,12 +30,10 @@ function model() {
   const file = getModel('car-hyper.json');
   if (!file || shared) return shared;
   const open = (part) => Object.fromEntries(Object.entries(file[part]).map(([k, mesh]) => [k, unpack(mesh, file.unit)]));
-  shared = { axles: file.axles, body: open('body'), wheel: open('wheel') };
+  shared = { wheel: open('wheel') };
   shared.wheel.tyre.computeBoundingBox();
   shared.radius = shared.wheel.tyre.boundingBox.max.y;
   shared.half = shared.wheel.tyre.boundingBox.max.x;
-  shared.bounds = new THREE.Box3();
-  for (const key of ['paint', 'trim', 'dark']) shared.bounds.union(new THREE.Box3().setFromBufferAttribute(shared.body[key].attributes.position));
   return shared;
 }
 
@@ -88,7 +86,7 @@ function buildFromPhotos(spec, id) {
   const { mirror } = f;
   const painted = [];
   const stalks = [];
-  for (const s of [-1, 1]) {
+  if (mirror) for (const s of [-1, 1]) { // the hypercar has cameras instead
     (mirror.dark ? stalks : painted).push(mirrorShell().scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
     stalks.push(box(0.12, 0.03, 0.07, s * half * (mirror.x - 0.1), mirror.y - 0.055, mirror.z));
   }
@@ -113,76 +111,10 @@ function buildFromPhotos(spec, id) {
   };
 }
 
-function buildFromModel(spec) {
-  const m = model();
-  const { bounds, axles, radius } = m;
-  const ground = axles.rear[1] - radius;
-  const scale = [
-    (spec.width / 2 - 0.01) / (axles.rear[0] + m.half),
-    0.93,
-    spec.length / (bounds.max.z - bounds.min.z),
-  ];
-  const midZ = (bounds.max.z + bounds.min.z) / 2;
-  const matrix = new THREE.Matrix4().makeScale(...scale).multiply(new THREE.Matrix4().makeTranslation(0, -ground, -midZ));
-  const body = Object.fromEntries(Object.entries(m.body).map(([k, g]) => [k, g.clone().applyMatrix4(matrix)]));
-  const at = body.paint.attributes.position;
-  const uv = new Float32Array(at.count * 2);
-  for (let i = 0; i < at.count; i++) uv.set([at.getX(i) / spec.width + 0.5, at.getZ(i) / spec.length + 0.5], i * 2);
-  body.paint.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-
-  const lamps = [body.tail];
-  delete body.tail;
-  const shell = [body.paint, body.trim, body.dark].map((g) => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
-  const ray = new THREE.Raycaster();
-  const from = new THREE.Vector3();
-  const ahead = new THREE.Vector3(0, 0, 1);
-  const surface = (x, y) => {
-    ray.set(from.set(x, y, -5), ahead);
-    return ray.intersectObjects(shell)[0]?.point.z ?? null;
-  };
-  /** A light blade projected onto the tail, so it follows the curve of the body. */
-  const blade = (x0, x1, y, h, steps) => {
-    const position = [];
-    let last = null;
-    for (let i = 0; i <= steps; i++) {
-      const x = x0 + ((x1 - x0) * i) / steps;
-      const low = surface(x, y);
-      const high = surface(x, y + h);
-      const now = low === null || high === null ? null : [x, low - 0.008, high - 0.008];
-      if (now && last) position.push(last[0], y, last[1], last[0], y + h, last[2], now[0], y, now[1], now[0], y, now[1], last[0], y + h, last[2], now[0], y + h, now[2]);
-      last = now;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  const half = spec.width / 2;
-  const y = (bounds.max.y - ground) * scale[1] * 0.62;
-  lamps.push(blade(-half * 0.86, half * 0.86, y, 0.022, 44));
-  for (const s of [-1, 1]) for (const k of [1, 2]) lamps.push(blade(s * half * 0.46, s * half * 0.84, y - 0.042 * k, 0.016, 14));
-
-  const ex = 0.13;
-  const ey = 0.36;
-  const tailZ = surface(ex, ey) ?? -spec.length / 2;
-  const pipes = [-ex, ex].map((x) => pipe(x, ey, tailZ, 0.06));
-  const fittings = pipes.map((p) => p.hole);
-  shell.forEach((mesh) => mesh.material.dispose());
-  return {
-    body, tail: merge(lamps), pipes: merge(pipes.map((p) => p.tube)), fittings: merge(fittings),
-    wheel: wheels(radius * scale[1], m.half * 2 * scale[0]), radius: radius * scale[1],
-    wheelX: [axles.rear[0] * scale[0], axles.front[0] * scale[0]],
-    axleZ: [(axles.rear[2] - midZ) * scale[2], (axles.front[2] - midZ) * scale[2]],
-    headlamps: [-1, 1].map((s) => new THREE.Vector3(s * half * 0.7, y * 0.84, spec.length / 2 - 0.35)),
-    taillamps: [-1, 1].map((s) => new THREE.Vector3(s * half * 0.62, y, (surface(half * 0.62, y) ?? tailZ) - 0.03)),
-    exhausts: [-ex, ex].map((x) => new THREE.Vector3(x, ey, tailZ - 0.06)),
-  };
-}
-
 export function carParts(spec) {
   if (!cache.has(spec.id)) {
     const { shape } = spec.body;
-    cache.set(spec.id, SHEETS[shape] ? buildFromPhotos(spec, shape) : model() ? buildFromModel(spec) : buildFromPhotos(spec, 'gt'));
+    cache.set(spec.id, buildFromPhotos(spec, SHEETS[shape] ? shape : 'gt'));
   }
   return cache.get(spec.id);
 }

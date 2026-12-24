@@ -118,7 +118,7 @@ export class ReflectionPicker {
 
   update(camera, cameraS, carLights, budget) {
     const { uReflPos, uReflCol, uReflCount } = this.shared;
-    const cars = carLights.slice(0, 6);
+    const cars = carLights.sort((a, b) => (a.x - camera.x) ** 2 + (a.z - camera.z) ** 2 - (b.x - camera.x) ** 2 - (b.z - camera.z) ** 2).slice(0, 6);
     const slots = budget - cars.length;
     this.pool.length = 0;
     for (const lamp of this.field.lamps) {

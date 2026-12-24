@@ -1,5 +1,5 @@
-// Puts a drivable car together: body, wheels, lights, flames, shadow. All but the hypercar are built
-// from photographs (photoCar.js); the hypercar uses a simplified CC BY model (carBody.js).
+// Puts a drivable car together: body, wheels, lights, flames, shadow. Bodies are built
+// from photographs (photoCar.js); the wheels come from a simplified CC BY model (carBody.js).
 // Local axes: +Z forward, +Y up, +X left. Origin on the ground in the middle of the car.
 
 import * as THREE from 'three';
@@ -63,7 +63,7 @@ const FLAME_SHADER = {
     }`,
 };
 
-const RIMS = { hatch: '#c4c6c8', coupe: '#8e9297', gt: '#d5d8dc', hyper: '#8b9097' };
+const RIMS = { hatch: '#c4c6c8', coupe: '#8e9297', gt: '#d5d8dc', hyper: '#4a4d52', rally: '#eceae4' };
 
 export class CarModel {
   constructor(spec, { color, finish = 'metallic', ghost = false, shadowTexture = null, simple = false } = {}) {

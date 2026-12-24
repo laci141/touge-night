@@ -100,5 +100,6 @@ for (const [key, g] of Object.entries(groups)) {
   total += mesh.i.length / 3;
   console.log(key.padEnd(16), String(g.index.length / 3).padStart(7), '->', mesh.i.length / 3, 'verts', mesh.p.length / 3);
 }
+delete out.body; // the game only uses the wheels
 writeFileSync(process.argv[3], JSON.stringify(out));
 console.log('triangles', total, '(wheel counted once), bytes', JSON.stringify(out).length);

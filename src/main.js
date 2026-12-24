@@ -17,7 +17,7 @@ import { QUALITY, World } from './render/world.js';
 import { Track } from './track/track.js';
 import { getTrackDef, TRACKS } from './track/trackData.js';
 import { Hud } from './ui/hud.js';
-import { Menu } from './ui/menu.js';
+import { Menu, RIVAL_COUNTS } from './ui/menu.js';
 
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); });
@@ -25,7 +25,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const DEFAULTS = {
   mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
-  opponents: 4, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
+  opponents: 5, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
   assist: false, tips: true, fps: false, folded: {},
 };
 
@@ -35,6 +35,7 @@ function loadSettings() {
   for (const [key, map] of Object.entries(allowed)) if (!Object.hasOwn(map, settings[key])) settings[key] = DEFAULTS[key];
   if (!TRACKS.some((t) => t.id === settings.track)) settings.track = DEFAULTS.track;
   if (!CARS.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
+  if (!RIVAL_COUNTS.includes(settings.opponents)) settings.opponents = DEFAULTS.opponents;
   settings.colors = { ...settings.colors };
   settings.folded = { ...settings.folded };
   return settings;

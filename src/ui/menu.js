@@ -21,6 +21,7 @@ const MODE_NOTES = {
   race: 'Start last, finish first',
   checkpoint: 'Ten more seconds at every gate',
 };
+export const RIVAL_COUNTS = [3, 5, 7, 9];
 const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps']];
 export const KEYS = [
   ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
@@ -65,7 +66,7 @@ export class Menu {
 
     radios($('opt-mode'), 'mode', Object.entries(MODES).map(([value, m]) => ({ value, content: [m.label, el('small', { textContent: MODE_NOTES[value] })] })), settings.mode, set('mode'));
     radios($('opt-difficulty'), 'difficulty', simple(DIFFICULTY), settings.difficulty, set('difficulty'));
-    radios($('opt-opponents'), 'opponents', [3, 4, 5].map((value) => ({ value, content: [String(value)] })), settings.opponents, set('opponents'));
+    radios($('opt-opponents'), 'opponents', RIVAL_COUNTS.map((value) => ({ value, content: [String(value)] })), settings.opponents, set('opponents'));
     radios($('opt-track'), 'track', TRACKS.map((def) => {
       const track = getTrack(def.id);
       const text = el('div', {}, def.name, el('small', {}, `${(track.length / 1000).toFixed(1)} km`, el('i', { textContent: `. ${def.tagline}` })));

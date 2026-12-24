@@ -65,6 +65,22 @@ export const CARS = [
     engine: { cylinders: 4, idleRpm: 1000, redlineRpm: 8600, tone: 'light' },
     body: { shape: 'hatch', colors: ['#e9e9e6', '#c8342b', '#2f6fb0', '#e8b63a', '#5b6166'] },
   },
+  {
+    id: 'ryusei',
+    name: 'Ryusei 4',
+    archetype: 'Rally sedan',
+    blurb: 'Four doors, a scoop and endless traction. Leaves corners first and hates standing still.',
+    mass: 1290, wheelbase: 2.6, frontShare: 0.52, inertia: 1980, cgHeight: 0.5,
+    length: 4.25, width: 1.78,
+    power: 248e3, drag: 0.76, downforce: 0.00004, rolling: 0.014,
+    gearTop: [16, 26, 37, 49, 62, 74], shiftTime: 0.14, tractionShare: 0.78,
+    muFront: 1.44, muRear: 1.56, brake: 12.9,
+    peakSlipFront: 0.112, peakSlipRear: 0.106, steerMax: 0.64,
+    drift: { grip: 0.93, drive: 0.9, angle: 0.6, kick: 3.2, charge: 0.145 },
+    nitroForce: 5400, nitroSeconds: 3.4,
+    engine: { cylinders: 4, idleRpm: 900, redlineRpm: 7800, tone: 'four' },
+    body: { shape: 'rally', colors: ['#2455a4', '#eceae4', '#b8232c', '#d9a52b', '#2a2d31'] },
+  },
 ];
 
 export const getCar = (id) => CARS.find((c) => c.id === id) ?? CARS[1];

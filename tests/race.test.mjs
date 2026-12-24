@@ -139,3 +139,13 @@ test('an empty nitro tank refills slowly while driving, and stays empty while bo
   for (let t = 0; t < 10; t += DT) session.step(DT, keysAt(DT));
   assert.ok(car.nitro > 0.15 && car.nitro < 0.5, `after 10 s: ${car.nitro.toFixed(2)}`);
 });
+
+test('a race with ten cars starts in ten places and the field stays together', () => {
+  const session = new RaceSession({ track: hero, mode: 'race', carId: 'ryusei', opponents: 9, laps: 1 });
+  assert.equal(session.entries.length, 10);
+  assert.equal(new Set(session.entries.map((e) => e.name)).size, 10);
+  for (let i = 0; i < 120 * 30; i++) session.step(1 / 120, { up: i > 700 });
+  assert.ok(session.entries.every((e) => Number.isFinite(e.car.x) && Number.isFinite(e.car.speed)));
+  const rivals = session.entries.filter((e) => !e.isPlayer).map((e) => e.car.progress);
+  assert.ok(Math.min(...rivals) > 100, 'nobody is stuck on the grid');
+});
