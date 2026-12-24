@@ -30,7 +30,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Lelátó nézőkkel, lépcsős sorokkal | Ugyanott, balra | `src/render/grandstand.js` |
 | Gumifal a korlát helyén | A 60 méternél szűkebb kanyarok külső íve, mindkét pályán | `src/render/tyreWall.js`, a helye: `tyreWalls()` a `track.js` fájlban |
 | Favázas német házak, éjjel világító ablakokkal | Nordwald 1290–1415 m, az út két oldalán | `src/render/timbered.js` |
-| Tejút fényképből, a rajttal szemben | Mind a négy pálya, éjjel, eső nélkül | `galaxy()` és `centerOn()` az `environment.js` fájlban, kép: `cut-milkyway.py` |
+| Tejút fényképből, a rajttal szemben | Mind a négy pálya, éjjel, eső nélkül | `galaxy()` és `centerOn()` az `environment.js` fájlban, kép: `cut-milkyway.py`. Másik képnél a sáv szögét a vágóban (`MIDDLE`, `SLOPE`) és a `MILKY` értékeiben is át kell írni. |
 | Közös eszközök képből készült épülethez | | `src/render/photoKit.js` |
 | Képvágó a négy épülethez | | `tools/assets/cut-circuit.py` |
 

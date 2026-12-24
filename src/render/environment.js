@@ -32,8 +32,10 @@ const CLOUD_SEA = {
   fog: '#d99a72', fogDensity: 0.0022, sky: '#a9bbe6', ambient: 1.8, ridges: ['#5a5478', '#6f6282', '#94707f'], land: '#ffb98a', landPower: 1.05, mist: 0.1, city: 0,
 };
 
-// Half the width and height of the Milky Way photo on the sky, and how high its middle stands, in radians.
-const MILKY = { wide: 0.85, tall: 0.567, high: 0.5 };
+// The Milky Way photo on the sky, in radians: half its width and height, how high its middle stands and how far
+// left of the start straight, so that the bright part is ahead; then the angle of the band and its place below the middle.
+const MILKY = { wide: 1.05, tall: 0.591, high: 0.7, left: 0.42, tilt: 0.499, low: 0.057 };
+const glsl = (...values) => values.map((v) => v.toFixed(4)).join(', ');
 
 const SKY_VERTEX = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
 const SKY_FRAGMENT = `
@@ -52,16 +54,16 @@ const SKY_FRAGMENT = `
   // The Milky Way: a band of haze, broken by dark dust, where the small stars crowd together. The photo holds its
   // bright middle; the drawn band carries on from there round the sky.
   vec3 galaxy(vec3 d, out float band, out float bare){
-    vec3 g = uGalaxy * d; float off = dot(g, vec3(.595, .804, 0.)) + .045;
-    band = exp(-off * off * 22.); vec2 q = vec2(atan(dot(g, vec3(.804, -.595, 0.)), g.z), off) * 4.; // along and across the band; the seam lies below the ground
+    vec3 g = uGalaxy * d; float off = dot(g, vec3(${glsl(Math.sin(MILKY.tilt), Math.cos(MILKY.tilt))}, 0.)) + ${glsl(MILKY.low)};
+    band = exp(-off * off * 22.); vec2 q = vec2(atan(dot(g, vec3(${glsl(Math.cos(MILKY.tilt), -Math.sin(MILKY.tilt))}, 0.)), g.z), off) * 4.; // along and across the band; the seam lies below the ground
     vec3 photo = vec3(0.); bare = 1.;
     if (uMilkyOn > .5 && g.z > 0.) {
-      vec2 at = g.xy / max(length(g.xy), 1e-4) * acos(clamp(g.z, -1., 1.)) / vec2(${MILKY.wide}, ${MILKY.tall});
+      vec2 at = g.xy / max(length(g.xy), 1e-4) * acos(clamp(g.z, -1., 1.)) / vec2(${glsl(MILKY.wide, MILKY.tall)});
       photo = texture2D(uMilky, clamp(at * .5 + .5, 0., 1.)).rgb * vec3(.34, .345, .37);
       bare = smoothstep(.55, 1.05, max(abs(at.x), abs(at.y)));
     }
     float haze = fb(q * 1.6 + 4.), dust = smoothstep(.42, .68, fb(q * 2.7 + 11.)) * exp(-off * off * 90.);
-    return photo + mix(vec3(.11, .15, .3), vec3(.3, .22, .24), haze) * band * haze * (1. - .75 * dust) * bare;
+    return photo + mix(vec3(.1, .13, .22), vec3(.23, .2, .2), haze) * band * haze * (1. - .75 * dust) * bare;
   }
   // Now and then one falls.
   float meteor(vec3 d){
@@ -359,7 +361,7 @@ export class Environment {
 
   centerOn(track) {
     // The Milky Way stands ahead of the start line: to the right, up, and towards its middle.
-    const { heading } = track.sample(track.startS);
+    const heading = track.sample(track.startS).heading + MILKY.left;
     const [sin, cos, rise, flat] = [Math.sin(heading), Math.cos(heading), Math.sin(MILKY.high), Math.cos(MILKY.high)];
     this.skyUniforms.uGalaxy.value.set(-cos, 0, sin, -sin * rise, flat, -cos * rise, sin * flat, rise, cos * flat);
     this.coast = track.def.scenery === 'coast';

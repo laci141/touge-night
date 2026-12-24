@@ -10,6 +10,7 @@
 - Tests for level ground under rows of buildings and for the place of the tyre walls.
 
 ### Changed
+- Sharper and longer Milky Way from a new photo in 2720 x 1530; smaller copies keep its stars calm on small screens.
 - Project memory: details and lessons of the petrol station release (`08e26f1`).
 
 ### Fixed
