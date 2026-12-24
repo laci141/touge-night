@@ -112,12 +112,13 @@ Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és
 | Szürke, borús lett a nyári ég | A kép fényereje túl alacsony volt | `uTint` nappalra az `environment.js` fájlban |
 | Sárgásbarna lett a fű | A kép túl meleg színű | Színarány a `make-tile.py` végén |
 | Hibás (NaN) képpontok az Ardenne pályán | Domborzati kép (bump) a lelátó vékony lépcsőin, messziről nézve | A lelátó betonja domborzat nélküli |
+| Piros felület takarta a pályaválasztót, „OFF” felirattal | Egy böngésző-bővítmény saját `slider` stílusa ráült a hangerő-sorra | Egyedi osztálynevek (`tn-...`) és teszt |
 | Elszállt a shader | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj shaderbe |
 | A képpont-próba „elhasalt” | Két perc alatt nem fért bele négy autó | `CAR=tsubame` egyetlen autóra |
 
 ## 5. Állapot 2026-12-24-én
 
-- 52 teszt zöld (kettő új: sík talaj az épületsorok alatt, gumifalak helye).
+- 53 teszt zöld (három új: sík talaj az épületsorok alatt, gumifalak helye, egyedi osztálynevek).
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
 - A Nordwald és az Ardenne pályán nincs hibás (NaN) képpont. 3 képpont értéke itt is kicsit negatív egy-egy nézetben (Ardenne 90 s, Nordwald 95 s, motorháztető-nézet).
 - Az új részek nem lassítanak mérhetően (`cost.cjs`, régi és új változat ugyanazon a gépen).

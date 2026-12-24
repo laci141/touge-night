@@ -32,10 +32,11 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - The guardrail picture repeats every 12 m (three fields of 4 m) so that its bolts meet the posts. Keep both in step.
 - Pink blossom needs the `pink` mode of `cut-plant.py`; the normal magenta cleaning removes the pink.
 - No `bumpMap` on thin steps or posts that are seen from far away: it divides by zero there and gives NaN pixels (`nan.cjs` finds them).
+- Class names must be the game's own (`tn-...`): browser extensions style common ones such as `slider` or `overlay` on every page.
 
 ## Tests
 
-- `npm test` (52 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (53 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
 - Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together; `rest` needs about two minutes.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.

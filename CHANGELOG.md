@@ -14,6 +14,7 @@
 - Project memory: details and lessons of the petrol station release (`08e26f1`).
 
 ### Fixed
+- A browser extension could cover the circuit panel in red, because it styled a class name the game used too.
 - Streaks in the drawn part of the Milky Way.
 
 ## 2026-12-23

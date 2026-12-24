@@ -66,7 +66,7 @@ input[type=checkbox] { appearance: none; width: 40px; height: 24px; margin: 0; b
 input[type=checkbox]::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 50%; background: var(--dim); transition: transform .15s; }
 input[type=checkbox]:checked { background: var(--accent); }
 input[type=checkbox]:checked::after { transform: translateX(16px); background: #fff; }
-.slider { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; color: var(--dim); font-size: 14px; }
+.tn-volume { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; color: var(--dim); font-size: 14px; }
 input[type=range] { accent-color: var(--ink); width: 100%; height: 30px; margin: 0; }
 
 /* Loading */
@@ -120,16 +120,16 @@ input[type=range] { accent-color: var(--ink); width: 100%; height: 30px; margin:
 .swatches span { display: block; width: 44px; height: 42px; border-radius: 10px; background: var(--c); border: 1px solid rgba(255,255,255,.25); }
 .swatches input:checked + span { box-shadow: 0 0 0 2px #11161a, 0 0 0 4px var(--ink); }
 
-body[data-quality=low] .overlay > .glass { --tint: rgba(12, 15, 19, .95); }
+body[data-quality=low] .tn-screen > .glass { --tint: rgba(12, 15, 19, .95); }
 
 
 /* Overlays */
-.overlay { position: fixed; inset: 0; display: grid; place-items: safe center; padding: 16px; background: rgba(4,6,8,.38); overflow-y: auto; }
-.overlay > .glass { width: min(400px, 100%); display: grid; gap: 12px; padding: 26px; }
+.tn-screen { position: fixed; inset: 0; display: grid; place-items: safe center; padding: 16px; background: rgba(4,6,8,.38); overflow-y: auto; }
+.tn-screen > .glass { width: min(400px, 100%); display: grid; gap: 12px; padding: 26px; }
 #results > .glass, #ghosts > .glass { width: min(620px, 100%); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .actions button { min-height: 56px; }
-.overlay button.quiet { min-height: 34px; }
+.tn-screen button.quiet { min-height: 34px; }
 #key-list { display: grid; grid-template-columns: 1fr auto; gap: 7px 16px; font-size: 15px; margin-top: 6px; }
 #key-list dt { color: var(--dim); }
 .scroll { overflow-x: auto; }
