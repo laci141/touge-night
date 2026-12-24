@@ -37,6 +37,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 | Vanta X1, Tsubame S új képből, és az új Ryusei 4 | Garázs és minden pálya | `hyper`, `hatch`, `rally` ugyanott |
 | Falke 9, Fiamma V8, Raiden E4, Colosse 16, Outlaw V8 | Garázs és minden pálya | `carSpecs.js`, `carSheets.js`, hangok az `audio.js` fájlban |
 | Falke 9, Fiamma V8, Colosse 16 saját lámpákkal, légbeömlőkkel, szárnnyal | Garázs és minden pálya | `restyle-cars.py`, `aeroParts` a `carBody.js` fájlban |
+| Az autóképek eredete: promptok, ellenőrző összegek, Google-aláírás | | `docs/car-origins.md`, ne töröld |
 | Verseny 3, 5, 7 vagy 9 ellenféllel | Race mód | `RIVAL_COUNTS` a `menu.js`, `RIVALS` a `session.js` fájlban |
 | Új Meridian GT fotóból, fekete tetővel | Garázs és minden pálya | `gt` ugyanott |
 | Új Kaze R, kb. ötször részletesebb képből | Garázs és minden pálya | `cut-carsheet.py`, `coupe` a `carSheets.js` fájlban |

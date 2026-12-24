@@ -11,6 +11,7 @@
 - Ryusei 4, a fifth car: a four-door rally sedan with strong traction.
 - Five more cars, ten in all: Falke 9 (rear-engined), Fiamma V8 (supercar), Raiden E4 (electric, 494 km/h), Colosse 16 (two-tone hypercar) and Outlaw V8 (muscle coupe), each with its own handling and engine sound.
 - Races with 3, 5, 7 or 9 rivals; the list on screen shows the leader and the cars around you.
+- Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
 - Falke 9, Fiamma V8 and Colosse 16 have a design of their own: slim LED lamps, new tail lights, more air intakes, and a splitter, side blades, diffuser fins and a wing in 3D, with more downforce to match.

@@ -12,7 +12,7 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - The repository is public: no private data, no keys, nothing from private projects.
 - A push to `main` deploys https://touge-night.laszlokasa6.workers.dev by itself in 1 to 4 minutes. Check it with `node tools/check/rollout.cjs 60`.
 - Keep the glass panels on phone and desktop and say so in the answer. The middle of the picture stays free of panels. No moon in the night sky.
-- No real brand or car names in the game.
+- No real brand or car names in the game. How the car pictures were made is recorded in `docs/car-origins.md`: keep it, add every new car there (prompt, commit, checksum), and commit the untouched original first because it carries Google's signed AI label.
 
 ## Adding things
 
