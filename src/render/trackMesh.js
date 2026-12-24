@@ -115,6 +115,8 @@ function createRoadMaterial(track, shared) {
         #endif`)
       .replace('#include <opaque_fragment>', `
         outgoingLight += diffuseColor.rgb * vBaked * uLampGain;
+        // There is no moon in the sky, so its light may not leave a white patch on the wet road.
+        outgoingLight = max(outgoingLight - reflectedLight.directSpecular * .85 * gWet * uLampGain, 0.);
         // Road markings hold glass beads that send headlight back to the driver.
         outgoingLight += tone * gPaint * uPaintGlow * exp(-length(cameraPosition - vWorld) / 90.);
         if (gWet > .02) {

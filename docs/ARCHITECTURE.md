@@ -72,6 +72,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 
 - **Kaze R and Meridian GT** (`photoCar.js`) are each built from one sheet with four photo views. The outlines in `carSheets.js`, measured in sheet pixels, drive a lofted shell; the photos are projected back onto it, and the surface normal picks the view. A mask marks paint, glass and lamps, so colours, finishes and brake lights still work.
 - **New car sheets** (`tone` in `carSheets.js`, all ten cars): the paint is stored as grey, so gaps and creases stay visible under every colour. Phones load the sheet at half size.
+- **Car light at night** (`withRimLight` in `carMesh.js`): `RIM_LIGHT` marks only bends of the surface, `FILL_LIGHT` comes from the camera. Lamps are always taken from the front and rear views (`photoCar.js`), so they never appear twice. `wheelFace` in `carBody.js` lays the photographed front wheel on every tyre.
 - **Aero parts** (`aeroParts` in `carBody.js`): splitter, side blades, diffuser fins and wing are built from a car's own outlines when its sheet has `aero`. `tools/assets/restyle-cars.py` redrew lamps and openings of three sheets.
 - **Car reflections** (`CAR_SKY`): `environment.js` builds a second small studio with a line of trees and the road in it, only for cars.
 - **Plants** (`nature.js`) are stars of crossed cards that share one photo, plus level cards for the top-down camera. Cards seen edge-on are dropped. A normal picture lets headlights shape them. The list is in `plants.js`.
@@ -98,7 +99,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 
 | Quality | Pixel ratio | Bloom, beams, final look | Shadows | Trees | Reflections |
 | --- | --- | --- | --- | --- | --- |
-| High | up to 1.5 | yes | sun and headlights | 3600 | 20 |
+| High | 1.5 in the garage, 1.25 in races, up to 2 on fine screens | yes | sun and headlights | 3600 | 20 |
 | Medium | up to 1.25 | yes | sun | 2600 | 14 |
 | Low | 1 | halos only | no | 1100 | 8 |
 

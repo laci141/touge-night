@@ -277,7 +277,7 @@ class Game {
     if (key === 'time' || key === 'weather') world.setConditions(settings.time, WEATHER[settings.weather]);
     if (key === 'quality') {
       document.body.dataset.quality = settings.quality;
-      world.renderScale = 1;
+      world.scales = [1, 1];
       world.setQuality(settings.quality);
       this.applySize();
     }

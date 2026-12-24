@@ -298,6 +298,12 @@ export class Environment {
       strip(-14, 1.5, -6, 6, 0.8, '#ff6b7f', 3 * preset.lamps);
       strip(14, 1.5, 7, 6, 0.8, '#63e0d4', 3 * preset.lamps);
     }
+    // Long soft light on both sides and behind draws a line along the flanks, so dark cars keep their shape at night.
+    if (car && preset.lamps > 0.3) {
+      strip(-17, 5.2, 0, 26, 1, '#c9d8ff', 2.6 * preset.lamps);
+      strip(17, 5.2, 0, 26, 1, '#ffe6cc', 2.6 * preset.lamps);
+      strip(0, 5.2, -17, 22, 1, '#d6e0ff', 2.2 * preset.lamps);
+    }
     const [sx, sy, sz] = preset.sunDir;
     strip(sx * 17, sy * 17, sz * 17, 3, 3, preset.sun, preset.sunPower * 9);
     if (car) {

@@ -24,7 +24,7 @@ Olvasd el a CLAUDE.md és a docs/HANDOFF.md fájlt, aztán folytassuk a Touge Ni
 
 **A következő munka:**
 
-- [ ] Nincs kijelölt munka. Ötlet: a felnik mind a tíz autón egyformák, kapjon mindegyik sajátot a képéről.
+- [ ] Nincs kijelölt munka.
 
 **Kész (2026-12-24):**
 
@@ -50,6 +50,7 @@ A gumifal csak a látványt változtatja: az autó ugyanott és ugyanúgy ütkö
 
 **Csak te tudod ellenőrizni:**
 
+- [ ] High most több képpontot rajzol (garázs 1,5×, verseny 1,25×): folyamatos-e, és nem lesz-e egy idő után homályosabb (magától csökkenti)
 - [ ] Verseny kilenc ellenféllel High beállításon: folyamatos-e (kb. 450 MB videómemória a tíz autó képe)
 - [ ] Az öt új motorhang, főleg a Raiden E4 villanymotorja
 - [ ] FPS a saját gépeden High beállításon, főleg a Shiomi Coast kikötőjénél (ez a legnehezebb pálya)
@@ -128,6 +129,7 @@ Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és
 | Hibás (NaN) képpontok az Ardenne pályán | Domborzati kép (bump) a lelátó vékony lépcsőin, messziről nézve | A lelátó betonja domborzat nélküli |
 | Piros felület takarta a pályaválasztót, „OFF” felirattal | Egy böngésző-bővítmény saját `slider` stílusa ráült a hangerő-sorra | Egyedi osztálynevek (`tn-...`) és teszt |
 | Tejszerűen fakó fényezés | Az autók oldala csak a világos eget tükrözte | Külön tükrözött környezet fasorral és úttal (`CAR_SKY`) |
+| Éjjel elmosódott, fekete kocsik, sötét felnik | A szegélyfény a sima felületekre is ráterült, a lámpák túl erősen ragyogtak | Szegélyfény csak az éleken, `FILL_LIGHT`, saját felnik (`wheelFace`) |
 | Elszállt a shader | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj shaderbe |
 | A képpont-próba „elhasalt” | Két perc alatt nem fért bele négy autó | `CAR=tsubame` egyetlen autóra |
 

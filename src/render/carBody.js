@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getModel } from './assets.js';
 import { SHEETS } from './carSheets.js';
-import { photoBody, sheetFrame, table } from './photoCar.js';
+import { photoBody, sheetFrame, sideUv, table } from './photoCar.js';
 
 const cache = new Map();
 const plain = (g) => {
@@ -100,7 +100,7 @@ function aeroParts(f, half) {
   for (const s of [-1, 1]) {
     list.push(box(0.09, 0.016, from - to, s * (half * 0.965), sill + 0.012, (from + to) / 2));
     list.push(box(0.012, 0.075, 0.34, s * (half * 0.965 + 0.045), sill + 0.045, to + 0.2)); // small upright fin before the rear wheel
-    for (const at of [0.2, 0.42]) list.push(box(0.014, 0.12, 0.34, s * half * at, low(f.tail - 0.3 * f.px) - 0.02, f.tailZ + 0.2));
+    for (const at of [0.2, 0.42]) list.push(box(0.014, 0.08, 0.3, s * half * at, low(f.tail - 0.3 * f.px) + 0.05, f.tailZ + 0.2));
   }
   const [share, height, inset, chord] = f.aero.wing;
   const deck = f.y(table(f.top, f.tail - inset * f.px));
@@ -113,7 +113,26 @@ function aeroParts(f, half) {
     list.push(box(0.014, height + 0.05, chord * 0.5, s * span * 0.3, deck + height / 2 - 0.02, z));
     list.push(box(0.012, 0.075, chord * 1.02, s * span * 0.5, deck + height + 0.006, z));
   }
-  return list;
+  return { list, light: box(span * 0.56, 0.014, 0.012, 0, deck + height - 0.008, z - chord / 2 - 0.004) };
+}
+
+/** The photographed wheel, laid on the outer side of the tyre and slightly hollow. The picture is the front wheel of the side view. */
+function wheelFace(f, width) {
+  const rings = [0, 0.2, 0.45, 0.66, 0.74, 0.97];
+  const hollow = [0.014, 0.018, 0.022, 0.012, 0.004, 0.002];
+  const g = new THREE.RingGeometry(0.001, 1, 48, rings.length - 1);
+  const { position, uv } = g.attributes;
+  const steps = 49;
+  for (let i = 0; i < position.count; i++) {
+    const ring = Math.floor(i / steps);
+    const a = ((i % steps) / 48) * Math.PI * 2;
+    const r = rings[ring] * f.wheelR;
+    const [y, z] = [Math.sin(a) * r, -Math.cos(a) * r];
+    position.setXYZ(i, width / 2 + 0.006 - hollow[ring], y, z);
+    uv.setXY(i, ...sideUv(f, f.axles[0] - z * f.px, f.ground - f.wheel - y * f.px));
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 function buildFromPhotos(spec, id) {
@@ -127,6 +146,7 @@ function buildFromPhotos(spec, id) {
     (mirror.dark ? stalks : painted).push(mirrorShell().scale(...mirror.size).rotateY(s * -0.18).translate(s * half * mirror.x, mirror.y, mirror.z));
     stalks.push(box(0.12, 0.03, 0.07, s * half * (mirror.x - 0.1), mirror.y - 0.055, mirror.z));
   }
+  const aero = f.aero && aeroParts(f, half);
   const exhaust = f.exhaust ?? { x: [] }; // electric cars have none
   const pipes = exhaust.painted ? [] : exhaust.x.map((x) => pipe(half * x, exhaust.y, f.tailZ + exhaust.inset, exhaust.radius));
   // Lamps in little housings, drawn down below the bonnet by day.
@@ -142,8 +162,8 @@ function buildFromPhotos(spec, id) {
     popups,
     photo: id, body: { paint: photoBody(id, spec.width) }, painted: painted.length ? merge(painted) : null, pipes: pipes.length ? merge(pipes.map((p) => p.tube)) : null,
     fittings: merge([...stalks, ...pipes.map((p) => p.hole), ...wells(spec.width, f)]),
-    aero: f.aero ? merge(aeroParts(f, half)) : null,
-    wheel: wheels(f.wheelR, width), radius: f.wheelR, axleZ: [f.axleZ[1], f.axleZ[0]],
+    aero: aero ? merge(aero.list) : null, tail: aero?.light ?? null,
+    wheel: { tyre: wheels(f.wheelR, width).tyre, face: wheelFace(f, width) }, radius: f.wheelR, axleZ: [f.axleZ[1], f.axleZ[0]],
     wheelX: [half - width / 2 - 0.012, half - width / 2 - 0.02],
     headlamps: f.lamps.head.map((p) => new THREE.Vector3(...p)), taillamps: f.lamps.tail.map((p) => new THREE.Vector3(...p)),
     exhausts: exhaust.x.map((x) => new THREE.Vector3(half * x, exhaust.y, f.tailZ + exhaust.inset - 0.1)),

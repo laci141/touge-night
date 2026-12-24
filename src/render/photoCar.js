@@ -146,6 +146,8 @@ export function photoBody(id, width) {
   };
   soften(11, cols - 12, cols, 6);
   soften(half - 6, half + 4, 1, 3);
+  soften(7, 10, cols, 5); // fenders
+  soften(cols - 11, cols - 8, cols, 5);
   // Nose and tail turn into their flat caps without an edge.
   if (f.tone) rows.forEach((row, r) => {
     const z = row[0][2];
@@ -165,6 +167,13 @@ export function photoBody(id, width) {
 // Atlas layout, see tools/assets/cut-car.py: x, y, width, height in atlas pixels.
 const ATLAS = [1280, 1344];
 const PLACE = { side: [0, 0, 1280, 395], top: [0, 400, 1280, 498], front: [0, 904, 640, 433], rear: [640, 904, 640, 428] };
+
+/** Texture coordinates of a point of the side view, given in sheet pixels. */
+export function sideUv(f, x, y) {
+  const [ax, ay, aw, ah] = PLACE.side;
+  const [x0, x1, y0, y1] = f.box.side;
+  return [(ax + ((x - x0) / (x1 - x0)) * aw) / ATLAS[0], 1 - (ay + ((y - y0) / (y1 - y0)) * ah) / ATLAS[1]];
+}
 
 /** A photo is sampled at uv = offset + scale * (two car coordinates); the clamp keeps it inside its tile. */
 function projection(view, box, [ku, u0], [kv, v0]) {
@@ -215,6 +224,10 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         blend.z *= smoothstep(uEnds.x - .32, uEnds.x - .17, vAt.z);
         blend.w *= smoothstep(uEnds.y - .31, uEnds.y - .19, -vAt.z);
         blend /= dot(blend, vec4(1.)) + 1e-4;
+        // Lamps come whole from the end views, also where they reach back over the fender.
+        float headAt = textureGrad(uMask, frontUv, vec2(0.), vec2(0.)).b * step(.16, f.z) * smoothstep(uEnds.x - .85, uEnds.x - .75, vAt.z);
+        float tailAt = textureGrad(uMask, rearUv, vec2(0.), vec2(0.)).b * step(.16, -f.z) * smoothstep(uEnds.y - .6, uEnds.y - .5, -vAt.z);
+        blend = mix(mix(blend, vec4(0., 0., 1., 0.), headAt), vec4(0., 0., 0., 1.), tailAt);
         // Above the waist rail the split follows the roof gutter, not the normal, so the pillars stay clean.
         float belt = mix(uBelt.w, uBelt.y, clamp((vAt.z - uBelt.z) / (uBelt.x - uBelt.z), 0., 1.));
         float cabin = smoothstep(belt - .012, belt + .012, vAt.y) * step(uCabin.y, vAt.z) * step(vAt.z, uCabin.x);
@@ -238,6 +251,16 @@ export function photoPaint(material, { id, map, mask, width, brake, lamps }) {
         diffuseColor.rgb = mix(diffuseColor.rgb, gPhoto * .1, gMask.g);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(mix(.6, .3, uLacquer), roughnessFactor, gMask.r), .05, gMask.g);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= gMask.r;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // Panel gaps, vents and creases of the photo also bend the surface a little, so they catch light. Close cars only.
+        float detail = gMask.r * (1. - smoothstep(5., 15., length(vViewPosition)));
+        if (detail > .01) {
+          vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); vec3 across = cross(py, normal), along = cross(normal, px);
+          float area = dot(px, across); vec2 rise = clamp(vec2(dFdx(shade), dFdy(shade)) * .035, -.02, .02);
+          vec3 lean = (abs(area) > 1e-9 ? sign(area) : 0.) * (rise.x * across + rise.y * along) / max(abs(area), 1e-7);
+          lean *= min(1., .55 / max(length(lean), 1e-4));
+          normal = normalize(normal + lean * detail);
+        }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
         material.clearcoat *= clamp(gMask.r + gMask.g + gMask.b, uLacquer, 1.); // no lacquer on grilles, rubber and wheel arches

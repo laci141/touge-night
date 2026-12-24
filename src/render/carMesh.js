@@ -30,6 +30,9 @@ export function applyFinish(material, color, finish, { ownStripes = false } = {}
 /** Sky light catching the edges of the bodywork. Shared by all cars and set from the time of day. */
 export const RIM_LIGHT = { value: new THREE.Color(0, 0, 0) };
 
+/** Faint light from the camera at night: without it the backs of the cars ahead are black shapes with lamps. */
+export const FILL_LIGHT = { value: new THREE.Color(0, 0, 0) };
+
 /** What cars mirror; made by the environment whenever time or weather change. */
 export const CAR_SKY = { texture: null, power: 1 };
 
@@ -39,11 +42,24 @@ function withRimLight(material, name = '') {
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     shader.uniforms.uRimLight = RIM_LIGHT;
+    shader.uniforms.uFillLight = FILL_LIGHT;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimLight;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimLight, uFillLight;')
       .replace('#include <opaque_fragment>', `
-        float rimEdge = 1. - saturate(dot(normal, normalize(vViewPosition))); rimEdge *= rimEdge * rimEdge;
-        outgoingLight += uRimLight * rimEdge * smoothstep(-.35, .7, normal.y);
+        // Only where the body bends (bend = turn of the surface per metre): lines stand out, while flat bonnets and
+        // windows seen at a low angle keep their colour instead of turning milky. Hard edges between two parts are left out.
+        float rimEdge = 1. - saturate(dot(normal, normalize(vViewPosition)));
+        float bend = length(fwidth(normal)) / max(length(fwidth(vViewPosition)), 1e-4);
+        rimEdge = pow(max(rimEdge, .0001), 2.4) * (.07 + 1.5 * smoothstep(1.6, 7., bend) * (1. - smoothstep(12., 24., bend)));
+        outgoingLight += uRimLight * rimEdge * smoothstep(-.5, .5, normal.y);
+        float faced = saturate(dot(normal, normalize(vViewPosition)));
+        outgoingLight += uFillLight * (diffuseColor.rgb + .02) * faced * (.35 + .65 * faced);
+        // Headlights and the sun may not burn the paint out: above .5 the light is pressed together and stays below 1,
+        // where glow begins. Lamps are not touched.
+        vec3 lampLight = totalEmissiveRadiance; vec3 bodyLight = max(outgoingLight - lampLight, 0.);
+        float peak = max(max(bodyLight.r, bodyLight.g), max(bodyLight.b, .0001));
+        float held = peak <= .5 ? peak : .5 + .48 * (1. - exp(-(peak - .5) / .75));
+        outgoingLight = bodyLight * (held / peak) + lampLight;
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => `rim${name}`;
@@ -130,7 +146,7 @@ export class CarModel {
     }
     withRimLight(paint, photo ? '-photo' : '');
     const trim = withRimLight(make(THREE.MeshPhysicalMaterial, { color: '#15171a', metalness: 0.4, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12 }));
-    const dark = withRimLight(make(THREE.MeshStandardMaterial, { color: '#121416', roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide }));
+    const dark = withRimLight(make(THREE.MeshStandardMaterial, { color: '#24272b', roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }));
     const metal = make(THREE.MeshStandardMaterial, { color: '#a9adb3', metalness: 1, roughness: 0.25, side: THREE.DoubleSide });
     this.tail = make(THREE.MeshStandardMaterial, { color: '#2a0303', emissive: '#ff1a10', roughness: 0.3, side: THREE.DoubleSide });
     this.head = make(THREE.MeshStandardMaterial, { color: '#20242a', emissive: '#e9f2ff', roughness: 0.2 });
@@ -161,12 +177,15 @@ export class CarModel {
     if (g.tail) this.#add(g.tail, this.tail, this.sprung, false);
     if (g.pipes) this.#add(g.pipes, metal, this.sprung, false);
     if (g.fittings) this.#add(g.fittings, dark);
-    if (g.aero) this.#add(g.aero, make(THREE.MeshStandardMaterial, { color: '#0c0d0f', roughness: 0.82, metalness: 0, side: THREE.DoubleSide }));
+    if (g.aero) this.#add(g.aero, withRimLight(make(THREE.MeshStandardMaterial, { color: '#2b2e33', roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide })));
 
+    // The wheel's own photograph; a little light of its own keeps the spokes visible in the shade of the arch.
+    this.face = photo ? withRimLight(make(THREE.MeshStandardMaterial, { map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.1, metalness: 0.3, roughness: 0.42 })) : null;
     this.disc = make(THREE.MeshStandardMaterial, { color: '#7a7f85', metalness: 0.9, roughness: 0.4, emissive: '#ff3a08', emissiveIntensity: 0 });
     if (this.simple) for (const m of this.materials) if (m.clearcoat) m.clearcoat = 0;
     this.#addWheels({
-      tyre: make(THREE.MeshStandardMaterial, { color: '#0b0b0c', roughness: 0.86 }),
+      tyre: make(THREE.MeshStandardMaterial, { color: '#17181a', roughness: 0.86 }),
+      face: this.face,
       rim: make(THREE.MeshStandardMaterial, { color: RIMS[spec.body.shape], metalness: 0.95, roughness: 0.24 }),
       rimDark: make(THREE.MeshStandardMaterial, { color: '#1b1d20', metalness: 0.8, roughness: 0.35 }),
       disc: this.disc,
@@ -241,11 +260,12 @@ export class CarModel {
       for (const m of this.materials) if (m.isMeshStandardMaterial) { m.envMap = this.sky; m.envMapIntensity = CAR_SKY.power; }
     }
     const red = brake > 0.05 ? 9 : lampsOn ? 1.7 : 0.35;
-    const white = lampsOn ? 5 : 1.2;
+    const white = lampsOn ? 2.6 : 1.2;
     this.tail.emissiveIntensity = red;
     this.head.emissiveIntensity = white;
     this.brake.value = red;
-    this.lamps.value = white * 0.8;
+    this.lamps.value = white * 0.62;
+    if (this.face) this.face.emissiveIntensity = lampsOn ? 0.24 : 0.1;
     if (this.glare) this.glare.value = brake > 0.05 ? 1 : lampsOn ? 0.4 : 0;
     if (this.beam) this.beam.visible = lampsOn;
     if (this.popups) {

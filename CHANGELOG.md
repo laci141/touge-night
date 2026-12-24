@@ -14,6 +14,10 @@
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
+- Headlights no longer burn out the car ahead, and the wet road has no white patch without a lamp above it.
+- High draws the cars finer: more pixels in the garage and in races, and panel gaps that catch light; the resolution still drops by itself on slow computers, separately for garage and race.
+- Cars are clearly visible at night, in the garage and in races: edge light only where the body bends, less glow on the headlights, a faint light on the backs of the cars and long soft reflections along the flanks.
+- Every car has its own photographed wheels; wings carry a brake light.
 - Falke 9, Fiamma V8 and Colosse 16 have a design of their own: slim LED lamps, new tail lights, more air intakes, and a splitter, side blades, diffuser fins and a wing in 3D, with more downforce to match.
 - README: all cars are fictional and not connected to any manufacturer.
 - Pictures of cars that are not on screen leave the graphics memory.

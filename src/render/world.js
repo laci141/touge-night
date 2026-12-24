@@ -6,7 +6,7 @@ import { CARS, getCar } from '../physics/carSpecs.js';
 import { SEA_LEVEL } from '../track/heightfield.js';
 import { CameraRig } from './cameraRig.js';
 import { getTexture } from './assets.js';
-import { CarModel, RIM_LIGHT } from './carMesh.js';
+import { CarModel, FILL_LIGHT, RIM_LIGHT } from './carMesh.js';
 import { SHEETS } from './carSheets.js';
 import { Effects } from './effects.js';
 import { Environment, TIMES } from './environment.js';
@@ -20,7 +20,7 @@ import { beamTexture, glowTexture } from './textures.js';
 import { buildRacingLine, buildTrackMeshes } from './trackMesh.js';
 
 export const QUALITY = {
-  high: { label: 'High', pixelRatio: 1.5, bloom: true, shadows: true, sunShadows: true, trees: 3600, grass: 2.6, reflections: 20, samples: 4 },
+  high: { label: 'High', pixelRatio: 2, sharp: [1.5, 1.25], bloom: true, shadows: true, sunShadows: true, trees: 3600, grass: 2.6, reflections: 20, samples: 4 },
   medium: { label: 'Medium', pixelRatio: 1.25, bloom: true, shadows: false, sunShadows: true, trees: 2600, grass: 2.6, reflections: 14, samples: 4 },
   low: { label: 'Low', pixelRatio: 1, bloom: false, shadows: false, sunShadows: false, trees: 1100, grass: 1.5, reflections: 8, samples: 0 },
 };
@@ -47,7 +47,7 @@ export class World {
     this.lights = new LightEffects(this.shared);
     this.cars = [];
     this.time = 0;
-    this.renderScale = 1;
+    this.scales = [1, 1]; // garage and race find their own resolution, so a heavy race does not blur the garage
     this.shadowTexture = glowTexture();
     this.beam = beamTexture();
     this.beamGeometry = new THREE.PlaneGeometry(9, 26).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.06, 15);
@@ -89,10 +89,16 @@ export class World {
     this.resize(this.width ?? 4, this.height ?? 4);
   }
 
+  get renderScale() { return this.scales[this.session ? 1 : 0]; }
+
+  set renderScale(value) { this.scales[this.session ? 1 : 0] = value; }
+
   resize(width, height) {
     this.width = width;
     this.height = height;
-    const ratio = Math.min(globalThis.devicePixelRatio || 1, this.quality.pixelRatio) * this.renderScale;
+    // `sharp`: least pixels per screen pixel on High. More than one makes outlines and panel gaps finer on ordinary screens.
+    const least = matchMedia('(pointer: coarse)').matches ? 1 : this.quality.sharp?.[this.session ? 1 : 0] ?? 1;
+    const ratio = Math.max(least, Math.min(globalThis.devicePixelRatio || 1, this.quality.pixelRatio)) * this.renderScale;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.pipeline?.setSize(width, height, ratio);
@@ -147,6 +153,7 @@ export class World {
     this.pipeline?.grade.setGrade(time);
     this.props?.setNight(preset.lamps, preset.foliage);
     RIM_LIGHT.value.set(preset.rim).multiplyScalar(preset.rimPower);
+    FILL_LIGHT.value.set('#d3dcff').multiplyScalar(0.46 * preset.lamps ** 2);
     this.effects.reset(time === 'night' ? 0.5 : time === 'day' ? 1 : 0.85);
     if (this.pipeline) this.pipeline.bloom.strength = { day: 0.14, sunrise: 0.24 }[time] ?? 0.4;
   }
@@ -181,7 +188,9 @@ export class World {
 
   setSession(session) {
     this.#clearCars();
+    const moved = !this.session;
     this.session = session;
+    if (moved && this.width) this.resize(this.width, this.height);
     this.#showSign('roof');
     for (const entry of session.entries) {
       const model = new CarModel(entry.spec, { color: entry.color, finish: entry.finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
@@ -210,7 +219,9 @@ export class World {
 
   setShowcase(spec, color, finish, pose) {
     this.#clearCars();
+    const moved = !!this.session;
     this.session = null;
+    if (moved && this.width) this.resize(this.width, this.height);
     this.#showSign('end');
     const model = new CarModel(spec, { color, finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
     this.lights.attach(model);
