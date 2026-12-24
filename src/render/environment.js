@@ -10,7 +10,7 @@ import { Storm } from './storm.js';
 export const TIMES = {
   night: {
     label: 'Night', top: '#04060c', horizon: '#141c2c', glow: '#3a2a26', glowPower: 0.5, sun: '#a9bfe8', sunPower: 0.8, sunDir: [-0.5, 0.42, -0.62], disc: 0,
-    ground: '#1c2229', ambient: 1.7, sky: '#647fba', fog: '#0a0f18', fogDensity: 0.0042, stars: 1, lamps: 1, exposure: 1.3, env: 0.6, rim: '#a4b8dc', rimPower: 0.42, paintGlow: 0.16, ridges: ['#0a0f18', '#0d1420', '#121b2a'], city: 1, headlights: 1, land: '#6f86bd', landPower: 0.34, mist: 0, storm: '#8fa4d8', stormPower: 0.34,
+    ground: '#1c2229', ambient: 1.7, sky: '#647fba', fog: '#0a0f18', fogDensity: 0.0042, stars: 1, lamps: 1, exposure: 1.3, env: 0.6, rim: '#a4b8dc', rimPower: 0.42, paintGlow: 0.16, ridges: ['#0a0f18', '#0d1420', '#121b2a'], city: 1, headlights: 1, land: '#6f86bd', landPower: 0.34, mist: 0, storm: '#9db0d8', stormPower: 0.42,
   },
   sunrise: {
     label: 'Sunrise', top: '#3f74bd', horizon: '#ffd3a6', glow: '#ff9d5c', glowPower: 1.25, sun: '#ffc48c', sunPower: 3.1, sunDir: [0.84, 0.17, -0.38], disc: 2,
@@ -22,7 +22,7 @@ export const TIMES = {
   },
   day: {
     label: 'Day', top: '#3f86cf', horizon: '#c6d6e2', glow: '#ffe2b4', glowPower: 0.5, sun: '#ffe6bd', sunPower: 3.9, sunDir: [0.62, 0.52, 0.42], disc: 2,
-    ground: '#5a5a48', ambient: 1.9, sky: '#b6cfe6', fog: '#b4cad8', fogDensity: 0.0016, stars: 0, lamps: 0, exposure: 0.86, env: 1, rim: '#ffffff', rimPower: 0, paintGlow: 0, ridges: ['#5d7a7c', '#7f9ba4', '#a3bac4'], city: 0, headlights: 0.15, land: '#fff2dc', landPower: 2.6, mist: 0, storm: '#f4f8ff', stormPower: 3.4,
+    ground: '#5a5a48', ambient: 1.9, sky: '#b6cfe6', fog: '#b4cad8', fogDensity: 0.0016, stars: 0, lamps: 0, exposure: 0.86, env: 1, rim: '#ffffff', rimPower: 0, paintGlow: 0, ridges: ['#5d7a7c', '#7f9ba4', '#a3bac4'], city: 0, headlights: 0.15, land: '#fff2dc', landPower: 2.6, mist: 0, storm: '#f4f8ff', stormPower: 2.3,
   },
 };
 
@@ -80,7 +80,7 @@ const SKY_FRAGMENT = `
     float path = (vn(vec2(e * 8. + uSeed, uSeed)) - .5) * .2 + (vn(vec2(e * 34. + uSeed, 3.)) - .5) * .045 + (vn(vec2(e * 120., uSeed)) - .5) * .008;
     float side = path + max(0., .27 - e) * .55 * (fract(uSeed) > .5 ? 1. : -1.) + (vn(vec2(e * 46., uSeed + 9.)) - .5) * .03;
     float main = abs(a - path), twig = abs(a - side) + (e > .27 || e < .1 ? 9. : 0.);
-    return smoothstep(.0032, .0006, main) + .55 * smoothstep(.002, .0004, twig) + .16 * exp(-main * 60.);
+    return (smoothstep(.0032, .0006, main) + .55 * smoothstep(.002, .0004, twig) + .16 * exp(-main * 60.)) * smoothstep(.46, .3, e); // it comes out of the clouds
   }
   void main(){
     vec3 d = normalize(vDir); float up = max(d.y, 0.);
@@ -342,7 +342,7 @@ export class Environment {
 
     // Rain at sunrise and sunset has clouds of its own, already in the colours of the evening.
     const evening = rain && ['sunrise', 'sunset'].includes(timeId) && getTexture('sky-rain.webp');
-    this.flashGain = evening ? 0.35 : 1; // these clouds are bright already
+    this.flashGain = evening ? 0.35 : timeId === 'day' ? 0.3 : 0.6; // bright clouds would turn white
     const clouds = cloudSea || evening || getTexture(rain ? 'sky-storm.webp' : { day: 'sky-day.webp', sunset: 'sky-sunset.webp' }[timeId] ?? '');
     u.uPhoto.value = clouds ? 1 : 0;
     u.uClouds.value = clouds;
@@ -352,12 +352,13 @@ export class Environment {
     u.uHaze.value = cloudSea ? 0 : 0.55;
     if (cloudSea) u.uFrame.value.set(0.5 / Math.PI, 0.291 - Math.atan2(u.uSunDir.value.x, u.uSunDir.value.z) / (Math.PI * 2), -0.502, 0.845);
     else u.uFrame.value.set(1 / Math.PI, 0, 0, timeId === 'day' && !rain ? 1.02 : 1.344); // summer clouds stay low
+    if (rain && !evening) u.uFrame.value.x = 0.5 / Math.PI; // the storm goes round once, the other pictures twice
     if (rain) {
       if (evening) u.uTint.value.setRGB(...(timeId === 'sunrise' ? [1.6, 1.5, 1.45] : [1.25, 1.18, 1.22]));
       else u.uTint.value.set(preset.storm).multiplyScalar(preset.stormPower);
       // Sea, wet road and haze take the colours of the storm picture.
-      u.uHorizon.value.setRGB(...(evening ? [0.2, 0.15, 0.19] : [0.095, 0.112, 0.127])).multiply(u.uTint.value);
-      u.uTop.value.setRGB(...(evening ? [0.12, 0.125, 0.23] : [0.05, 0.076, 0.13])).multiply(u.uTint.value);
+      u.uHorizon.value.setRGB(...(evening ? [0.2, 0.15, 0.19] : [0.137, 0.155, 0.175])).multiply(u.uTint.value);
+      u.uTop.value.setRGB(...(evening ? [0.12, 0.125, 0.23] : [0.087, 0.108, 0.13])).multiply(u.uTint.value);
     }
     if (!rain) u.uTint.value.setRGB(...(timeId === 'day' ? [1.62, 1.72, 1.86] : [1.12, 1.08, 1]));
 
@@ -385,8 +386,10 @@ export class Environment {
     this.shared.uRain.value = rain;
     this.shared.uLampGain.value = preset.lamps;
     this.shared.uPaintGlow.value = preset.paintGlow;
-    this.#buildEnvMap(preset, wet > 0.5);
-    this.#buildEnvMap(preset, wet > 0.5, true);
+    // By day in the rain, road and cars mirror grey clouds, not the blue sky and the sun behind them.
+    const mirrored = rain && timeId === 'day' ? { ...preset, top: '#7d8791', horizon: '#c3cad0', sunPower: preset.sunPower * 0.3 } : preset;
+    this.#buildEnvMap(mirrored, wet > 0.5);
+    this.#buildEnvMap(mirrored, wet > 0.5, true);
   }
 
   centerOn(track) {

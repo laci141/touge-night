@@ -31,12 +31,12 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [ ] Hangok: a motorok (főleg a Raiden E4 villanymotorja), eső, mennydörgés
 - [ ] Milyen vezetni az új autókat
 - [ ] Elég óvatosak-e az ellenfelek. Az ő hibájukból versenyenként kb. 8 helyett 2 koccanás lett, ugyanakkora tempóval. Ha te mész nekik, az ugyanúgy koccanás (`aiDriver.js`, négy állítható érték a fájl elején).
+- [ ] Az új nappali és éjszakai esőfelhők: elég látványosak-e, éjjel elég világos-e az ég (`stormPower` az `environment.js` fájlban)
 - [ ] A Tejút elég fényes-e, nem zavar-e vezetés közben
 - [ ] Igazi telefon, Safari és Firefox. Eddig csak Chromiumban néztük.
 
 **Claude megcsinálhatja, ha kéred:**
 
-- [ ] Szebb felhők nappali és éjszakai esőhöz (ott még a régi kép van)
 - [ ] 3 képpont értéke kicsit negatív egy-egy nézetben (Kurokami eső 62,5 mp, Ardenne 90 mp, Nordwald 95 mp). A képen nem látszik, az oka nincs kiderítve.
 
 **Ötletek, nincs eldöntve:** érmek, napi kihívás, szellemautó megosztása linkkel, autótuning.

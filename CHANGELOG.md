@@ -16,6 +16,9 @@
 - Record of how the car pictures were made (`docs/car-origins.md`): prompts, checksums and Google's signed AI label.
 
 ### Changed
+- Rain by day and at night has new clouds: sharper, one picture all the way round the sky, grey instead of blue; the wet road and the cars mirror them by day.
+- Lightning no longer whitens the sky by day, and its bolt comes out of the clouds instead of ending in a flat edge.
+- `view.cjs` shows rain without lightning with `CALM=1`.
 - Rivals leave room beside other cars, see a car moving over and brake earlier behind one: contacts caused by rivals fell by about 70 % at the same pace (80 simulated races).
 - `sim.mjs` counts one long touch as one contact.
 - Rain at sunrise and sunset has new clouds, lit from below, taken from Dark Frontier; lightning no longer whitens the picture there.
