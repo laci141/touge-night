@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24
+
+### Changed
+- Project memory: details and lessons of the petrol station release (`08e26f1`).
+
 ## 2026-12-23
 
 ### Added

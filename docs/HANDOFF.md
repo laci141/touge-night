@@ -43,6 +43,7 @@ Minden új helyhez kell egy sor a `zones` listába (`src/track/trackData.js`), �
 **Csak te tudod ellenőrizni:**
 
 - [ ] FPS a saját gépeden High beállításon, főleg a Shiomi Coast kikötőjénél (ez a legnehezebb pálya)
+- [ ] Igazi videokártyán és telefonon: a benzinkút éjjel, és a korlát közelről
 - [ ] Eltűnt-e a fekete csík, amit a képernyőképen küldtél. A javítás kint van, de visszajelzés még nem jött róla.
 - [ ] Milyen vezetni a Tsubame S autót
 - [ ] Hangok: motor, eső, mennydörgés. Itt nem lehet hangot hallani.
@@ -71,7 +72,20 @@ Minden új helyhez kell egy sor a `zones` listába (`src/track/trackData.js`), �
 | `e4f1b98` | Tsubame S autó felnyíló lámpákkal, nyári ég, füves domboldal, 3D halászhajó |
 | `08e26f1` | Benzinkút, cseresznyefák, rozsdás korlát, italautomaták, új torii, második hajó |
 
-A `08e26f1` commitot nem az a chat készítette, amelyik ezt a fájlt írta. A tartalmát a változásokból és a próbákból ismerem.
+### A `08e26f1` részletei (a sci-fi beszélgetésben készült)
+
+| Mi | Hol a kódban |
+| --- | --- |
+| Régi benzinkút a Kurokami Pass közepén, éjjel világít | `src/render/petrol.js`, `petrol` zóna a `trackData.js` fájlban |
+| Sík talaj több épület alatt (előtte csak egy lehetett) | `sites` a `heightfield.js` fájlban |
+| Fényképes, rozsdás szalagkorlát mind a négy pályán | `railPicture()` a `trackMesh.js` fájlban |
+| Piros és fehér italautomata, éjjel világító ablakkal | `props.js` |
+| Torii festett fával, kötéllel, papírcsíkokkal | `toriiWood()` a `props.js` fájlban |
+| Virágzó cseresznyefa a két japán pályán | `plants.js` |
+| Nagyobb halászhajó lámpasorral a kikötőben | `coast.js`, `trawler` a `build-vehicle.py` fájlban |
+| Képvágó eszköz mindehhez | `tools/assets/cut-roadside.py`, `pink` mód a `cut-plant.py` fájlban |
+
+Ellenőrizve akkor: 50 teszt jó, mind a négy pálya hiba nélkül elindult és ment a kész builden, az élő oldalon a Kurokami is. A GitHub és a Cloudflare build sikeres volt.
 
 ## 3. Fontos tanulságok
 
@@ -84,6 +98,10 @@ A `08e26f1` commitot nem az a chat készítette, amelyik ezt a fájlt írta. A t
 - **Fehér autó képe jó alap a színezéshez**, de a fényt ki kell venni belőle (`white: true`), különben a piros rózsaszín lesz.
 - **A kép közepe maradjon szabad.** A kiírások a szélén legyenek, telefonon kicsik és becsukhatók.
 - **Az itteni FPS nem valódi**, mert nincs videókártya. Csak két változat összehasonlítására jó.
+- **Lámpa fényes tárgy előtt:** az automata elé tett lámpa fényudvara kiégette a fehér gépet. `halo: false` kell, és a gép ne kapjon fényt a saját lámpájától.
+- **A korlát képe 12 méterenként ismétlődik** (három 4 méteres mező), így a csavarok az oszlopokhoz esnek.
+- **Cseresznyefa:** a szokásos magenta-tisztítás elviszi a rózsaszínt, ezért van külön `pink` mód.
+- **Új épülethez három dolog kell:** egy zóna, sík talaj (`sites`) és tiltott hely a növényeknek (`keepOut`).
 - **Lassú próbák:** legfeljebb három fusson egyszerre. Négy magon ennél több időtúllépést ad, ami hibának látszik.
 
 ## 4. Hibák, amiket már megoldottunk

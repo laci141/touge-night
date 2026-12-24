@@ -28,6 +28,9 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - The build may only remove whitespace. Function names are part of the shader cache keys.
 - No backticks inside GLSL comments; they end the JavaScript string.
 - Lamps that switch on at night go into the `switches` list with a `night` and a `day` value.
+- A lamp in front of a bright object burns it out: use `halo: false`, and do not bake the lamp's light into that object.
+- The guardrail picture repeats every 12 m (three fields of 4 m) so that its bolts meet the posts. Keep both in step.
+- Pink blossom needs the `pink` mode of `cut-plant.py`; the normal magenta cleaning removes the pink.
 
 ## Tests
 
