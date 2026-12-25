@@ -44,7 +44,7 @@ function verdict(track, spec, weather, lap) {
   return { medal, next, text: `${medal ? `${medal.label} medal.` : 'No medal yet.'}${next ? ` ${next.label} takes ${goalTime(next.time)}.` : ''}` };
 }
 
-const levelName = (difficulty, strength) => `${DIFFICULTY[difficulty].label}${strength === 'normal' ? '' : `, rival power ${STRENGTH[strength].label}`}`;
+const levelName = (difficulty, strength) => `${DIFFICULTY[difficulty].label}${strength === 'normal' ? '' : `, ${STRENGTH[strength].label}`}`;
 const ordinal = (place) => ['', '1st', '2nd', '3rd'][place] ?? `${place}th`;
 
 function radios(fieldset, name, options, current, onChange) {

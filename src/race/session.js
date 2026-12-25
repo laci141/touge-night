@@ -26,9 +26,9 @@ export const MODES = {
  * brakes follow a little. `wait`: how much a rival in front slows down for the player.
  */
 export const STRENGTH = {
-  weak: { label: '\u221220%', power: 0.8, grip: 0.91, wait: 1 },
+  weak: { label: 'Easy', power: 0.8, grip: 0.91, wait: 1 },
   normal: { label: 'Normal', power: 1, grip: 1, wait: 1 },
-  strong: { label: '+40%', power: 1.4, grip: 1.12, wait: 0.4 },
+  strong: { label: 'Hard', power: 1.4, grip: 1.12, wait: 0.4 },
 };
 export const DIFFICULTY = {
   relaxed: { label: 'Relaxed', pace: 0.84, gateSeconds: 7.4 },
