@@ -29,7 +29,7 @@ const MODE_NOTES = {
 export const RIVAL_COUNTS = [3, 5, 7, 9];
 /** Colours for the words and outlines of the touch buttons. */
 export const TONES = { white: ['White', '244, 240, 231'], ice: ['Ice blue', '127, 220, 255'], green: ['Green', '67, 224, 139'], yellow: ['Yellow', '255, 214, 74'], orange: ['Orange', '255, 150, 60'], red: ['Red', '255, 92, 72'], pink: ['Pink', '255, 140, 205'] };
-const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps']];
+const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps'], ['opt-saver', 'saver']];
 export const KEYS = [
   ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
   ['Camera', 'C'], ['Pause', 'Esc or P'], ['Racing line', 'L'], ['Mute', 'M'], ['Full screen', 'F'],
@@ -113,7 +113,9 @@ export class Menu {
       this.refresh();
     };
     $('car-turn').addEventListener('click', () => on.turn());
-    const open = (yes) => () => { $('panel-car').classList.toggle('tuned', yes); $('tuning').hidden = !yes; on.face(yes ? 'rim' : null); if (yes) scrollTo({ top: 0 }); $(yes ? 'tune-close' : 'tune-open').focus({ preventScroll: true }); };
+    const open = (yes) => () => { $('panel-car').classList.toggle('tuned', yes); $('tuning').hidden = !yes; on.tuning(yes); $('tuning').dataset.part = 'rim'; on.face(yes ? 'rim' : null); if (yes) scrollTo({ top: 0 }); $(yes ? 'tune-close' : 'tune-open').focus({ preventScroll: true }); };
+    // Narrow screens show one part at a time, so that the car stays in view.
+    for (const tab of document.querySelectorAll('.tn-tabs button')) tab.addEventListener('click', () => { $('tuning').dataset.part = tab.dataset.part; on.face(tab.dataset.part); });
     $('tune-open').addEventListener('click', open(true));
     $('tune-close').addEventListener('click', open(false));
     $('tune-reset').addEventListener('click', () => { settings.tune[settings.car] = { ...STOCK }; on.change('tune'); this.refresh(); });
@@ -300,8 +302,8 @@ export class Menu {
       $('device-test').textContent = result ? 'Test again' : 'Start test';
       $('device-close').textContent = 'Close';
       if (!result) return;
-      const { quality, opponents, reasons } = result.advice;
-      $('device-title').textContent = `Best for you: ${label(quality)}, ${opponents} rivals`;
+      const { quality, opponents, saver, reasons } = result.advice;
+      $('device-title').textContent = `Best for you: ${label(quality)}, ${opponents} rivals${saver ? ', Save battery' : ''}`;
       $('device-why').textContent = reasons.join(' ');
     };
     $('device-open').addEventListener('click', async () => {
@@ -325,8 +327,8 @@ export class Menu {
       $(result ? 'device-use' : 'device-test').focus({ preventScroll: true });
     });
     $('device-use').addEventListener('click', () => {
-      const { quality, opponents } = result.advice;
-      Object.assign(settings, { quality, opponents });
+      const { quality, opponents, saver = false } = result.advice;
+      Object.assign(settings, { quality, opponents, saver });
       on.change('quality');
       this.syncRadios();
       $('device').hidden = true;

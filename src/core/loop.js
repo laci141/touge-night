@@ -11,12 +11,15 @@ export class FixedLoop {
     this.accumulator = 0;
     this.last = null;
     this.paused = false;
+    this.limit = 0; // most pictures a second; 0 for as many as the screen shows
+    this.due = false; // draw at the next chance, whatever the limit says
   }
 
   /** Feed a timestamp in milliseconds. Exposed separately from rAF so tests can drive it. */
   tick(now) {
     const elapsed = this.last === null ? 0 : Math.max(0, (now - this.last) / 1000);
     this.last = now;
+    this.due = false;
     let steps = 0;
     if (!this.paused) {
       this.accumulator += Math.min(elapsed, MAX_STEPS * FIXED_DT);
@@ -34,6 +37,8 @@ export class FixedLoop {
   start() {
     const frame = (now) => {
       this.handle = requestAnimationFrame(frame);
+      // A few milliseconds early counts as due, or a 60 Hz screen would give 20 instead of 30.
+      if (this.limit && !this.due && this.last !== null && now - this.last < 1000 / this.limit - 4) return;
       this.tick(now);
     };
     this.handle = requestAnimationFrame(frame);

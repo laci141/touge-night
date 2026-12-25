@@ -181,3 +181,34 @@ test('rivals leave room: few contacts in a full field, and a parked car is drive
   contacts(parked, 90);
   for (const e of parked.entries) if (!e.isPlayer) assert.ok(e.car.progress > 1200, `${e.name} is held up at ${e.car.progress.toFixed(0)} m`);
 });
+
+test('a picture that is due does not wait for the limit', () => {
+  let drawn = 0;
+  const loop = new FixedLoop({ step: () => {}, render: () => { drawn++; } });
+  loop.limit = 10;
+  let next;
+  globalThis.requestAnimationFrame = (f) => { next = f; };
+  loop.start();
+  next(0); next(16);
+  assert.equal(drawn, 1);
+  loop.due = true;
+  next(32); next(48);
+  delete globalThis.requestAnimationFrame;
+  assert.equal(drawn, 2);
+});
+
+test('a limit on pictures a second: 30 stays 30 on 60 and 120 Hz screens', () => {
+  for (const [hz, limit, wanted] of [[60, 30, 30], [120, 30, 30], [120, 60, 60], [60, 60, 60], [60, 10, 10], [144, 0, 144]]) {
+    let drawn = 0;
+    let steps = 0;
+    const loop = new FixedLoop({ step: () => { steps++; }, render: () => { drawn++; } });
+    loop.limit = limit;
+    let next;
+    globalThis.requestAnimationFrame = (f) => { next = f; };
+    loop.start();
+    for (let i = 0; i <= hz * 4; i++) next((i * 1000) / hz);
+    delete globalThis.requestAnimationFrame;
+    assert.ok(Math.abs(drawn / 4 - wanted) <= wanted * 0.06, `${hz} Hz, limit ${limit}: ${drawn / 4}`);
+    if (limit !== 10) assert.ok(Math.abs(steps - 480) <= 12, `${hz} Hz, limit ${limit}: ${steps} steps`);
+  }
+});

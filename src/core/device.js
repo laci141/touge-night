@@ -86,5 +86,8 @@ export function recommend(runs, { phone = false } = {}) {
     if (!run.capped) reasons.push(share > 0.6 ? 'The processor is the slow part, so fewer rivals help most.' : 'The graphics chip is the slow part. Day and a dry road are easier to draw than rain at night.');
     if (phone) reasons.push('If battery saver is on, switch it off, let the phone cool down and test again: both slow it down a lot.');
   }
-  return { quality, opponents, reasons };
+  // Running at its limit makes a phone hot. Half the pictures are half the work, and a steady 30 drives well.
+  const saver = phone && small && run.fps >= 28;
+  if (saver) reasons.push('Save battery holds it at a steady 30 FPS, so the phone stays cooler.');
+  return { quality, opponents, saver, reasons };
 }

@@ -32,7 +32,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const DEFAULTS = {
   mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
   opponents: 5, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
-  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {},
+  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {}, saver: false,
 };
 
 function loadSettings() {
@@ -58,6 +58,7 @@ class Game {
   constructor() {
     this.settings = loadSettings();
     this.device = inspectDevice();
+    this.phone = matchMedia('(pointer: coarse)').matches;
     this.settings.quality ??= this.device.quality;
     $('quality-note').hidden = !this.device.software;
     this.records = new Records();
@@ -111,6 +112,7 @@ class Game {
       stopTest: () => { this.testing = null; },
       turn: () => this.world.rig.turn(Math.PI / 3),
       face: (part) => this.showSide(part),
+      tuning: (open) => { this.tuning = open; document.body.classList.toggle('tn-tuning', open); },
       importGhost: (code) => this.importGhost(code),
     });
     this.#dressButtons();
@@ -261,8 +263,9 @@ class Game {
       const { clientWidth, clientHeight } = $('view');
       if (clientWidth && clientHeight) this.world.resize(clientWidth, clientHeight);
     };
-    this.applySize = apply;
-    new ResizeObserver(apply).observe($('view'));
+    // A new size empties the picture, so the next one may not wait.
+    this.applySize = () => { apply(); if (this.loop) this.loop.due = true; };
+    new ResizeObserver(() => { this.resized = true; if (this.loop) this.loop.due = true; }).observe($('view'));
     apply();
   }
 
@@ -299,10 +302,19 @@ class Game {
     });
     view.addEventListener('pointermove', (e) => {
       if (!from || this.screen !== 'menu') return;
+      this.lively = performance.now() + 1500; // smooth while the car is being turned
       this.world.rig.turn((from[0] - e.clientX) * 0.011, e.pointerType === 'mouse' ? (e.clientY - from[1]) * 0.01 : 0);
       from = [e.clientX, e.clientY];
     });
     for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, () => { from = null; });
+  }
+
+  /** Where the car stands in the picture of the garage, so that no panel covers it. */
+  #carPlace() {
+    const { width, height, rig } = this.world;
+    if (width > 1180) return { x: 0, y: 0.1 + 0.55 * (rig.far - 1 || 0) };
+    if (this.tuning && width > height) return { x: 0.22, y: 0 }; // panel on the right
+    return { x: 0, y: this.tuning ? 0.23 : 0.26 };
   }
 
   /** Turns the car so that the part being tuned is in view; null lets it sway again. */
@@ -312,6 +324,15 @@ class Game {
     else if (part?.startsWith('rim')) rig.face(1.15, 0.9);
     else if (part?.startsWith('stripe')) rig.face(['side', 'slash'].includes(this.settings.tune[this.settings.car]?.stripe) ? 1.5 : 0.6, part && 1.9);
     else rig.face(null);
+  }
+
+  /** Pictures a second worth drawing now. Phones get hot: no more than 60 there, half of it in the garage, hardly any while paused. */
+  #pace() {
+    if (this.screen === 'test') return 0;
+    if (this.screen === 'paused') return this.phone ? 10 : 30;
+    if (this.settings.saver) return 30;
+    if (!this.phone) return 0;
+    return this.screen === 'race' || this.screen === 'results' || performance.now() < (this.lively ?? 0) ? 60 : 30;
   }
 
   /** Colour of the words and outlines of the touch buttons, and how strongly the buttons show. */
@@ -532,12 +553,14 @@ class Game {
 
   render(alpha, dt) {
     const begun = performance.now();
+    this.loop.limit = this.#pace();
+    if (this.resized) { this.resized = false; this.applySize(); this.loop.due = false; } // right before drawing: no black picture in between
     const { session, settings, world, screen } = this;
     const running = screen === 'race' || screen === 'results';
     if (session) for (const event of session.drainEvents()) if (screen !== 'test') this.#onEvent(event);
     world.render(running || screen === 'test' ? alpha : 1, dt, {
       showLine: settings.line, showGhost: settings.ghost || !!session?.rival, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
-      showroomShift: { x: 0, y: world.width > 1180 ? 0.1 + 0.55 * (world.rig.far - 1 || 0) : 0.26 },
+      showroomShift: this.#carPlace(),
     });
     if (session && running) {
       this.hud.update(dt, { ghostOn: settings.ghost || !!session.rival });
@@ -617,9 +640,10 @@ class Game {
     const sorted = this.frameTimes.sort((a, b) => a - b);
     const median = sorted[45];
     this.frameTimes = [];
-    if (median > 1 / 52 && this.world.renderScale > 0.55) {
-      this.world.renderScale = Math.max(0.55, this.world.renderScale * (median > 1 / 35 ? 0.78 : 0.88));
-      this.applySize();
+    const wanted = Math.min(60, this.loop.limit || 60);
+    if (median > 1.15 / wanted && this.world.renderScale > 0.55) {
+      this.world.renderScale = Math.max(0.55, this.world.renderScale * (median > 1.7 / wanted ? 0.78 : 0.88));
+      this.resized = true;
     }
   }
 }

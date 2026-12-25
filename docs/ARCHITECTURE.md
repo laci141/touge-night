@@ -22,7 +22,7 @@ main.js            screen state machine, wires the layers together
 
 ## Frame loop
 
-`FixedLoop` runs physics at 120 Hz and renders once per display refresh, blending the last two physics states. A slow frame is capped at 12 sub-steps, so a stall slows the game down instead of launching cars through a wall. The simulation takes no input from the clock, and its random numbers come from a seeded generator: the same seed and the same keys give the same race.
+`FixedLoop` runs physics at 120 Hz and renders once per display refresh, blending the last two physics states. `loop.limit` caps the pictures a second (`#pace` in `main.js`: 60 on phones, 30 in their garage and with Save battery, 10 while paused); `loop.due` skips the wait once. Change the size of the picture only right before drawing (`resized`), because it empties the canvas. A slow frame is capped at 12 sub-steps, so a stall slows the game down instead of launching cars through a wall. The simulation takes no input from the clock, and its random numbers come from a seeded generator: the same seed and the same keys give the same race.
 
 ## Conventions
 

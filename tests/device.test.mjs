@@ -32,15 +32,15 @@ test('advice: the best level that stays smooth, and fewer rivals when it does no
   assert.equal(measure(Array(100).fill(33.3)).capped, true);
 
   const fast = recommend({ basic: run(60, 2), low: run(60, 2), medium: run(60, 3), high: run(59, 3) });
-  assert.deepEqual([fast.quality, fast.opponents], ['high', 9]);
+  assert.deepEqual([fast.quality, fast.opponents, fast.saver], ['high', 9, false]);
   const middle = recommend({ basic: run(60), low: run(60), medium: run(58), high: run(35) }, { phone: true });
   assert.deepEqual([middle.quality, middle.opponents], ['medium', 7]);
   assert.match(middle.reasons.join(' '), /High fell to 35/);
   const small = recommend({ basic: run(57, 7), low: run(31, 7) }, { phone: true });
-  assert.deepEqual([small.quality, small.opponents], ['basic', 5]);
+  assert.deepEqual([small.quality, small.opponents, small.saver], ['basic', 5, true]);
   // Measured on a phone from 2017 in battery saver: 13 FPS, 16.5 ms of code. That is the graphics chip, not the processor.
   const weak = recommend({ basic: run(13, 16.5, 10) }, { phone: true });
-  assert.deepEqual([weak.quality, weak.opponents], ['basic', 3]);
+  assert.deepEqual([weak.quality, weak.opponents, weak.saver], ['basic', 3, false]);
   assert.match(weak.reasons.join(' '), /graphics chip is the slow part.*battery saver/);
   assert.match(recommend({ basic: run(33, 25) }).reasons.join(' '), /processor/);
   assert.match(recommend({ basic: run(30, 5, 29, true) }, { phone: true }).reasons.join(' '), /30 FPS.*battery saver/);

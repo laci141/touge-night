@@ -144,6 +144,7 @@
       <label><input type="checkbox" id="opt-assist"> <span>Brake assist</span></label>
       <label><input type="checkbox" id="opt-tips"> <span>Driving tips</span></label>
       <label><input type="checkbox" id="opt-fps"> <span>Show FPS</span></label>
+      <label title="30 pictures a second: the phone stays cooler and the battery lasts longer"><input type="checkbox" id="opt-saver"> <span>Save battery</span></label>
     </div>
     <label class="tn-volume">Volume <input type="range" id="opt-volume" min="0" max="100" step="5"></label>
     <div id="button-look">
@@ -174,6 +175,7 @@
       </div>
     </div>
     <div id="tuning" hidden>
+      <div class="tn-tabs" role="group" aria-label="Part to change"><button type="button" data-part="rim">Rims</button><button type="button" data-part="stripe">Stripes</button><button type="button" data-part="aero">Aero</button></div>
       <fieldset class="segments" id="opt-rim"><legend>Rims</legend></fieldset>
       <fieldset class="swatches" id="opt-rimcolor"><legend>Rim colour</legend></fieldset>
       <fieldset class="segments" id="opt-aero"><legend>Aero</legend></fieldset>
