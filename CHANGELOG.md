@@ -13,6 +13,7 @@
 - The sky is drawn last and only where nothing covers it, on every level.
 
 ### Fixed
+- With the tuning page open its heading covered the device test and other windows on phones.
 - The device test blamed the processor when the graphics chip was the slow part, and never showed less than 10 FPS.
 - On Low with many cars the street lamps were missing from the wet road.
 

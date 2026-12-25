@@ -188,7 +188,7 @@ body.touch #button-look { display: grid; }
 #result-medal { font-weight: 600; } #result-medal .tn-medal { width: 22px; height: 22px; margin-right: 9px; vertical-align: -5px; }
 
 /* Overlays */
-.tn-screen { position: fixed; inset: 0; display: grid; place-items: safe center; padding: 16px; background: rgba(4,6,8,.38); overflow-y: auto; }
+.tn-screen { position: fixed; inset: 0; z-index: 5; /* above the sticky heading of the tuning page */ display: grid; place-items: safe center; padding: 16px; background: rgba(4,6,8,.38); overflow-y: auto; }
 .tn-screen > .glass { width: min(400px, 100%); display: grid; gap: 12px; padding: 26px; }
 #results > .glass, #ghosts > .glass { width: min(620px, 100%); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

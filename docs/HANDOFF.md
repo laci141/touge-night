@@ -35,7 +35,7 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [ ] A Tejút elég fényes-e, nem zavar-e vezetés közben
 - [ ] Jó-e az érmek nehézsége (`factor` a `medals.js` fájlban) és tetszik-e a napi kihívás kártyája
 - [ ] A kihívó link igazi telefonon, igazi csevegőappban: átmegy-e egészben
-- [ ] Huawei Mate 10 Pro (Mali-G72), energiatakarékos módban: Low 13 FPS, kód 16,5 ms. Az új Basic szintet ott újra kell mérni
+- [x] Huawei Mate 10 Pro (Mali-G72), 5 ellenfél: Basic 60 FPS (leglassabb 56, kód 8,6 ms), Low 42 FPS (28, kód 11,9 ms). Energiatakarékos módban a régi Low csak 13 FPS volt
 - [ ] Készülékteszt (`Test this device` a garázsban) régi és új telefonon: jó-e az ajánlás. A `Copy as text` szövegét érdemes elküldeni
 - [ ] FPS telefonon Low beállításon: korábban 32–36 volt, a rajzolás munkája azóta kb. a felére csökkent. A Show FPS sora a kód idejét is írja (`code ... ms`): 12 ms fölött a processzor a szűk hely, alatta a videókártya
 - [ ] Az új telefonos gombok: rés, betűméret, szín és áttetszőség (`--w`, `--gap`, `--size` a `hud.css`, `TONES` a `menu.js` fájlban)
