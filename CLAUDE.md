@@ -1,6 +1,8 @@
 # Touge Night: project memory
 
-Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain ES modules, no framework. Current state, open work, lessons and solved errors are in `docs/HANDOFF.md`: read it before starting. How the code works is in `docs/ARCHITECTURE.md`.
+Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain ES modules, no framework. Current state and open work are in `TOUGE_NIGHT.md`: read it before starting. Decisions, lessons and solved errors are the memory below. How the code works is in `docs/ARCHITECTURE.md`.
+
+@TOUGE_NIGHT_MEMORY.md
 
 ## How to work here
 
@@ -9,6 +11,8 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 - Push to `main`; no pull request unless asked. Every commit adds a line to `CHANGELOG.md` under today's date (`## YYYY-MM-DD`).
 - Commit messages end with "🤖 Generated with Claude Code" only: no session link, no trailer, no model name.
 - `git add` by file name. `dist/`, `.claude/` and `PROMPT.md` stay out of commits.
+- At the end of a day update `TOUGE_NIGHT.md` (done, open, how to go on). What stays true goes into `TOUGE_NIGHT_MEMORY.md`; remove from there what no longer holds.
+- New or changed words and layouts: show a picture first, then publish.
 - The repository is public: no private data, no keys, nothing from private projects.
 - A push to `main` deploys (Cloudflare Pages) https://touge-night.pages.dev by itself in 1 to 4 minutes. Check it with `node tools/check/rollout.cjs 60`.
 - Keep the glass panels on phone and desktop and say so in the answer. The middle of the picture stays free of panels. No moon in the night sky.
@@ -38,7 +42,7 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 - Class names must be the game's own (`tn-...`): browser extensions style common ones such as `slider` or `overlay` on every page.
 - Raise `VERSION` in `src/race/lapLink.js` when a circuit changes shape: laps in old links would no longer fit the road.
 - Long meshes go through `tiled()` or `tiledInstances()` (`src/render/tiles.js`), or all of them is drawn all the time. Groups under `trackGroup` never move: their places are worked out once.
-- No picture wider or higher than 4096: older phones (Huawei Mate 10 Pro, Android 10) allow no more, newer ones (Android 16) 8192. In WebGPU projects never ask for a fixed limit such as 8192; ask for what `adapter.limits` offers, or the device request fails.
+- No picture wider or higher than 4096: older phones (Huawei Mate 10 Pro, Android 10) allow no more, newer ones (Android 16) 8192.
 - New lit materials come from `surface()` (`src/render/surface.js`), not from `new THREE.MeshStandardMaterial`: Basic needs the simple kind. `PLAIN` marks its shader parts.
 - `settings.quality` may be `auto`: the level in use is `game.level`. Names of keys in help texts come from `KEYS` in `src/core/input.js`.
 - `LITE` in a shader is the shorter version for Low. Compare both when changing one.
