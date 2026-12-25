@@ -302,7 +302,7 @@ export class World {
         this.lights.attach(model, true);
         this.warm.add(model.root);
       }
-      this.warm.add(new CarModel(CARS[0], { ghost: true }).root, new CarModel(CARS[0], { finish: 'stripes' }).root, new CarModel(CARS[2], { finish: 'stripes' }).root);
+      this.warm.add(new CarModel(CARS[0], { ghost: true }).root, ...[CARS[0], CARS[2]].map((spec) => new CarModel(spec, { finish: 'stripes', simple: !this.quality.bloom }).root));
       this.scene.add(this.warm);
       this.warm.updateMatrixWorld = standStill;
     }

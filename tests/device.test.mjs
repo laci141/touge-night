@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { firstQuality, LARGEST_PICTURE, measure, nextLevel, recommend } from '../src/core/device.js';
+import { firstQuality, LARGEST_PICTURE, measure, nextLevel, recommend, shortGpu } from '../src/core/device.js';
 
 /** Width and height from the header of a WebP file. */
 function size(file) {
@@ -61,4 +61,11 @@ test('Auto goes down when a race was slow, tries a better level once, and never 
   assert.equal(nextLevel({ level: 'low', ceiling: 'high' }, { fps: 30, wanted: 30, scale: 1 }, { phone: true }).level, 'low', 'phones stay cool');
   assert.equal(nextLevel({ level: 'basic', ceiling: 'basic' }, slow).level, 'basic', 'nothing below Basic');
   assert.equal(nextLevel({ level: 'medium', ceiling: 'high' }, { fps: 55, wanted: 60, scale: 0.88 }).level, 'medium', 'close enough stays');
+});
+
+test('names of graphics chips are short enough to read', () => {
+  assert.equal(shortGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'NVIDIA GeForce RTX 3060');
+  assert.equal(shortGpu('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)'), 'SwiftShader (software)');
+  assert.equal(shortGpu('Mali-G72'), 'Mali-G72');
+  assert.equal(shortGpu('Apple GPU'), 'Apple GPU');
 });

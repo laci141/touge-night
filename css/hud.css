@@ -92,7 +92,7 @@ body.touch[data-screen=race] #touch { display: block; }
 #touch { position: absolute; inset: 0; -webkit-touch-callout: none; }
 /* Steering on the left, pedals on the right. --gap keeps a thumb from touching two of them. */
 #touch { --w: 58px; --h: 48px; --mid: 42px; --low: 32px; --gap: 18px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(8px + var(--h) + var(--gap)); --size: 16px; --small: 14px; }
-#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 13px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: var(--size); letter-spacing: -.01em; color: rgb(var(--tone)); border-color: rgba(var(--tone), .6); opacity: var(--seen); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overflow: hidden; }
+#touch button { position: absolute; width: var(--w); height: var(--h); min-height: 0; padding: 0; border-radius: 13px; pointer-events: auto; background: rgba(12,16,20,.36); touch-action: none; font-size: var(--size); letter-spacing: -.01em; color: rgb(var(--tone)); border-color: rgba(var(--tone), .6); opacity: var(--seen); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 #touch button.held { background: rgba(var(--tone), .34); border-color: rgb(var(--tone)); opacity: 1; }
 #touch [data-key=left] { left: 8px; bottom: 8px; } #touch [data-key=right] { left: var(--second); bottom: 8px; }
 #touch [data-key=up] { right: 8px; bottom: 8px; } #touch [data-key=down] { right: var(--second); bottom: 8px; }
@@ -102,8 +102,11 @@ body.touch[data-screen=race] #touch { display: block; }
 #touch [data-press=pause] { right: 124px; top: 8px; width: 34px; height: 34px; }
 #touch [data-press=pause]::before { content: ""; display: block; width: 11px; height: 12px; margin: auto; border: solid rgb(var(--tone)); border-width: 0 4px; }
 /* The nitro button fills up with the charge that is left. */
-#touch [data-key=nitro]::before { content: ""; position: absolute; inset: 0; background: rgba(63,170,222,.62); transform-origin: 50% 100%; transform: scaleY(var(--nitro, 0)); }
+#touch [data-key=nitro]::before { content: ""; position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(to top, rgba(63,170,222,.62) calc(var(--nitro, 0) * 100%), transparent 0); }
 #touch [data-key=nitro] span { position: relative; }
+/* Fingers reach a little past the smaller buttons; what you see stays the same size. */
+#touch :is([data-key=handbrake], [data-key=nitro], [data-key=reset], [data-press])::after { content: ""; position: absolute; inset: -7px -4px; }
+#touch [data-press=pause]::after { inset: -7px; }
 #touch [data-key=nitro].empty { color: rgba(var(--tone), .6); }
 
 body.touch #hud > .glass { padding: 6px 9px; border-radius: 12px; }
@@ -134,6 +137,11 @@ body.touch #hud-fps { left: 50%; bottom: 122px; transform: translateX(-50%); fon
 @media (max-width: 384px) {
   /* The narrowest phones have less room between the buttons: speed above, gear below. */
   body.touch #hud-tacho { width: 60px; height: 62px; padding: 4px 3px !important; } body.touch #tacho { width: 52px; height: 52px; }
+}
+@media (max-width: 350px) {
+  /* Phones from before 2018: the speed keeps its place between Right and Brake. */
+  body.touch #touch { --gap: 8px; }
+  body.touch #hud-tacho { width: 50px; } body.touch #tacho { width: 42px; }
 }
 @media (max-height: 460px) {
   /* Sideways there is room between the panels, and none above the buttons. */

@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { AudioEngine } from './audio/audio.js';
-import { describeDevice, inspectDevice, LEVELS, measure, nextLevel, recommend, SMOOTH } from './core/device.js';
+import { describeDevice, inspectDevice, LEVELS, measure, nextLevel, recommend, shortGpu, SMOOTH } from './core/device.js';
 import { FixedLoop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { load, save } from './core/storage.js';
@@ -61,6 +61,7 @@ class Game {
     this.phone = matchMedia('(pointer: coarse)').matches;
     this.auto = this.#firstAuto();
     $('quality-note').hidden = !this.device.software;
+    $('quality-chip').textContent = shortGpu(this.device.gpu);
     this.records = new Records();
     this.dailyLog = new DailyLog();
     this.rival = null; // the friend's lap from a link, while that challenge lasts
@@ -719,5 +720,5 @@ const game = new Game();
 globalThis.tougeNight = game; // handy in the console and used by the browser smoke test
 game.boot().catch((error) => {
   console.error(error);
-  $('load-status').textContent = 'WebGL 2 could not start. Turn on hardware acceleration in Chrome settings, then reload.';
+  $('load-status').textContent = 'WebGL 2 could not start. Turn on hardware acceleration in the settings of your browser, then reload.';
 });

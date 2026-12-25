@@ -24,8 +24,10 @@ export function applyFinish(material, color, finish, { ownStripes = false } = {}
   const matte = finish === 'matte';
   material.metalness = matte ? 0.1 : finish === 'metallic' ? 0.62 : 0.25;
   material.roughness = matte ? 0.62 : finish === 'metallic' ? 0.34 : 0.4;
-  material.clearcoat = matte ? 0 : 1;
-  material.clearcoatRoughness = 0.06;
+  if ('clearcoat' in material) { // simpler kinds have no lacquer, and asking for it breaks their shader
+    material.clearcoat = matte ? 0 : 1;
+    material.clearcoatRoughness = 0.06;
+  }
   material.envMapIntensity = matte ? 0.7 : 1.15;
 }
 

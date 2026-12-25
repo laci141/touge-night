@@ -6,6 +6,7 @@
 - Auto graphics, the default for new players: starts with what suits the graphics chip or the device test, and goes a level down or up between two races, never during one.
 - Graphics and volume on the pause page.
 - `desktop.cjs` checks the garage, tips, messages and Auto on a computer.
+- `hands.cjs` checks phone sizes from 320 px, several fingers at once, rotation, leaving the app, full screen, names of controls and every shader.
 - Test this device, in the garage: shows what the phone or computer can do (graphics chip, largest picture, memory, screen), drives a few seconds of a race at each level of graphics and suggests a level and a number of rivals. The result stays on the device and can be copied as text.
 - Save battery: holds the game at a steady 30 pictures a second. The device test suggests it on phones that need Low or Basic.
 - Basic, a fourth level of graphics below Low, for old phones: simple shading instead of mirrors and roughness, shorter shaders, fewer plants. About 2.5 to 3 times as fast as Low in a software renderer.
@@ -15,11 +16,17 @@
 ### Changed
 - Show FPS says only `60 FPS`; the resolution and milliseconds of code appear with `?debug` in the address.
 - Moving the volume also ends Mute.
+- Drift, Nitro, Reset, Camera and pause answer to a touch area of at least 44 px; they look the same as before.
+- The note about a missing graphics card names what the browser draws with.
 - Phones draw no more than 60 pictures a second, 30 in the garage and 10 while paused, to stay cooler.
 - Phones with older graphics chips start on Basic instead of Medium.
 - The sky is drawn last and only where nothing covers it, on every level.
 
 ### Fixed
+- On phones 320 px wide the speed lay under Right and Brake.
+- On Basic the hidden cars that warm up the shaders asked for a lacquer layer their material does not have, so three shaders failed to compile. Nothing of it was visible.
+- Without WebGL 2 the game spoke of Chrome settings in every browser.
+- An empty ghost code was called a wrong one.
 - Volume lay below the edge of the garage panel in a 1080p browser window. The circuits now stand side by side there, and in lower windows More settings shows that the panel goes on.
 - "Stuck? Press R" appeared before the car had moved and stayed after a reset.
 - "Go!" and other short messages stayed longer on slow computers.

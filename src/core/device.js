@@ -18,6 +18,12 @@ export function inspectDevice() {
   return { gpu, texture, float, software, quality: firstQuality(gpu, software) };
 }
 
+/** The chip without the words browsers wrap around it. */
+export function shortGpu(gpu) {
+  if (/swiftshader/i.test(gpu)) return 'SwiftShader (software)';
+  return gpu.replace(/^ANGLE \((?:[^,]*, )?/, '').replace(/,? ?(?:OpenGL|Direct3D|D3D|Vulkan).*$/, '') || gpu;
+}
+
 /** The level to begin with, before anything has been measured. */
 export function firstQuality(gpu, software = false) {
   if (software || SLOW_PHONE.test(gpu)) return 'basic';
@@ -41,7 +47,7 @@ export async function describeDevice(device) {
   } catch { /* older browsers have none; the game does not need it */ }
   return [
     ['Device', name || 'Not told by the browser'],
-    ['Graphics chip', device.gpu.replace(/^ANGLE \((?:[^,]*, )?/, '').replace(/,? ?(?:OpenGL|Direct3D|D3D|Vulkan).*$/, '') || device.gpu],
+    ['Graphics chip', shortGpu(device.gpu)],
     ['Largest picture', `${device.texture} px, ${device.texture >= LARGEST_PICTURE ? 'enough' : `the game wants ${LARGEST_PICTURE}`}`],
     ['Memory', deviceMemory ? `${deviceMemory} GB${deviceMemory >= 8 ? ' or more' : ''}` : 'Not told by the browser'],
     ['Processor cores', String(hardwareConcurrency ?? '?')],

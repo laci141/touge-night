@@ -255,6 +255,7 @@ export class Menu {
       }
     });
     $('ghost-load').addEventListener('click', () => {
+      if (!$('ghost-import').value.trim()) { status('Paste a ghost code first.'); return; }
       try {
         const ghost = this.on.importGhost($('ghost-import').value);
         status(`Ghost loaded: ${ghost.label}, ${formatTime(ghost.lapTime)}.`);
