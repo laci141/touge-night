@@ -34,6 +34,17 @@ runs the track, physics and race-rule tests in Node (22 or newer).
 | Pause | `Esc` or `P` |
 | Full screen | `F` |
 
+A controller with the standard layout works as well (Xbox names; PlayStation buttons in the same places):
+
+| Action | Controller |
+|---|---|
+| Steer | Left stick or D-pad |
+| Gas, brake | `RT`, `LT` |
+| Handbrake drift | `A` |
+| Nitro | `B` or `RB` |
+| Reset, camera, pause | `View`, `Y`, `Menu` |
+| Garage and menus | Stick or D-pad, `A` picks, `B` goes back, `LB` and `RB` change the car, right stick turns it |
+
 Nitro is not on Shift or Ctrl on purpose: five taps on Shift open the Windows Sticky Keys dialog, and Ctrl+W closes the tab.
 Touch devices get on-screen buttons for all of these except the racing line and mute. Nitro and Drift hold the gas too, and a thumb can slide from one button to the next. On a touch laptop they appear after the first tap and leave when you use a key.
 

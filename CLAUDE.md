@@ -1,6 +1,6 @@
 # Touge Night: project memory
 
-Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, no framework. Current state, open work, lessons and solved errors are in `docs/HANDOFF.md`: read it before starting. How the code works is in `docs/ARCHITECTURE.md`.
+Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain ES modules, no framework. Current state, open work, lessons and solved errors are in `docs/HANDOFF.md`: read it before starting. How the code works is in `docs/ARCHITECTURE.md`.
 
 ## How to work here
 
@@ -45,9 +45,9 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 
 ## Tests
 
-- `npm test` (94 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (103 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `desktop.cjs garage`, `race` and `auto`, `hands.cjs sizes`, `fingers` and `desktop`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `desktop.cjs garage`, `race` and `auto`, `hands.cjs sizes`, `fingers` and `desktop`, `pad.cjs desktop` and `phone`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.

@@ -30,7 +30,7 @@ const MODE_NOTES = {
 export const RIVAL_COUNTS = [3, 5, 7, 9];
 /** Colours for the words and outlines of the touch buttons. */
 export const TONES = { white: ['White', '244, 240, 231'], ice: ['Ice blue', '127, 220, 255'], green: ['Green', '67, 224, 139'], yellow: ['Yellow', '255, 214, 74'], orange: ['Orange', '255, 150, 60'], red: ['Red', '255, 92, 72'], pink: ['Pink', '255, 140, 205'] };
-const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps'], ['opt-saver', 'saver']];
+const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps'], ['opt-saver', 'saver'], ['opt-rumble', 'rumble']];
 
 const HOURS = { night: 'at night', sunrise: 'at sunrise', sunset: 'at sunset', day: 'by day' };
 const ROADS = { dry: 'dry', wet: 'wet', rain: 'in the rain' };
@@ -133,9 +133,14 @@ export class Menu {
     this.#wireGhosts();
     this.#wireSend();
     this.#wireDevice();
-    $('key-list').replaceChildren(...KEYS.flatMap(([what, key]) => [el('dt', { textContent: what }), el('dd', {}, el('kbd', { textContent: key }))]));
-    $('hud-keys').replaceChildren(...KEYS.slice(0, 6).map(([what, key]) => el('span', {}, el('kbd', { textContent: key }), ` ${what}`)));
+    this.showKeys();
     this.refresh();
+  }
+
+  /** The help for the keyboard, or for the controller in use. @param keys as KEYS */
+  showKeys(keys = KEYS) {
+    $('key-list').replaceChildren(...keys.flatMap(([what, key]) => [el('dt', { textContent: what }), el('dd', {}, el('kbd', { textContent: key }))]));
+    $('hud-keys').replaceChildren(...keys.slice(0, keys === KEYS ? 6 : 7).map(([what, key]) => el('span', {}, el('kbd', { textContent: key }), ` ${what}`)));
   }
 
   refresh() {

@@ -20,6 +20,10 @@ main.js            screen state machine, wires the layers together
 
 `RaceSession.step(dt)` is the only thing that advances a race. It reports what happened (`light`, `go`, `sector`, `lap`, `gate`, `impact`, `finish`) through an event queue. HUD, audio and effects read that queue, so the rules never call into presentation.
 
+## Controllers and vibration
+
+`Controller` (`src/core/gamepad.js`) is read once per screen refresh through `loop.before` and gives held keys, presses and menu directions. The device touched last is in charge (`#pollPad`, `#showPad` in `main.js`): its keys go to `session.step`, where `keys.pad` selects `GamepadDriver` instead of `KeyboardDriver`. Both end at the same steering limits. `padMenu.js` moves the focus to the nearest control. `Rumble` (`src/core/rumble.js`) shakes the controller along with the road and lets phones tick at events only.
+
 ## Frame loop
 
 `FixedLoop` runs physics at 120 Hz and renders once per display refresh, blending the last two physics states. `loop.limit` caps the pictures a second (`#pace` in `main.js`: 60 on phones, 30 in their garage and with Save battery, 10 while paused); `loop.due` skips the wait once. Change the size of the picture only right before drawing (`resized`), because it empties the canvas. A slow frame is capped at 12 sub-steps, so a stall slows the game down instead of launching cars through a wall. The simulation takes no input from the clock, and its random numbers come from a seeded generator: the same seed and the same keys give the same race.
@@ -144,7 +148,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (2026-12-25) | 94 of 94 pass |
+| Unit tests (2026-12-25) | 103 of 103 pass |
 | Autopilot, 10 cars x 4 circuits, nine rivals, one lap (2026-12-24) | all 40 races finished, 0 resets; contacts that rivals cause on the player's car fell from 8 to 2 per race at the same pace, with the player driven by the old, less careful driver |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |
@@ -162,4 +166,4 @@ Not measured: frame rate on a physical GPU, and how the synthesised sound is per
 
 1. Tune handling and sound on real hardware with the table above.
 2. Online ghosts: the share code is already a compact, validated format, so a server only has to store strings.
-3. Gamepad: add a driver next to `KeyboardDriver` that fills the same input object.
+3. Wheels and controllers without the standard layout: a page to assign buttons, feeding `Controller.keys`.

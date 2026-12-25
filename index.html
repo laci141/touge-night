@@ -37,6 +37,10 @@
 <link rel="modulepreload" href="src/physics/carSpecs.js">
 <link rel="modulepreload" href="src/physics/collision.js">
 <link rel="modulepreload" href="src/physics/keyboardDriver.js">
+<link rel="modulepreload" href="src/physics/gamepadDriver.js">
+<link rel="modulepreload" href="src/core/gamepad.js">
+<link rel="modulepreload" href="src/core/rumble.js">
+<link rel="modulepreload" href="src/ui/padMenu.js">
 <link rel="modulepreload" href="src/physics/vehicle.js">
 <link rel="modulepreload" href="src/race/coach.js">
 <link rel="modulepreload" href="src/race/daily.js">
@@ -123,6 +127,7 @@
     <dl id="best"></dl>
     <div class="launch">
       <button type="button" class="primary" id="start">Start driving</button>
+      <p id="pad-note" role="status" hidden></p>
       <div class="links">
         <button type="button" class="quiet" id="ghost-open">Ghost codes</button>
         <button type="button" class="quiet" data-fullscreen>Full screen</button>
@@ -146,6 +151,7 @@
       <label><input type="checkbox" id="opt-tips"> <span>Driving tips</span></label>
       <label><input type="checkbox" id="opt-fps"> <span>Show FPS</span></label>
       <label title="30 pictures a second: the phone stays cooler and the battery lasts longer"><input type="checkbox" id="opt-saver"> <span>Save battery</span></label>
+      <label id="rumble-row" title="The phone or the controller shakes at hits, kerbs and nitro" hidden><input type="checkbox" id="opt-rumble"> <span>Vibration</span></label>
     </div>
     <label class="tn-volume">Volume <input type="range" id="opt-volume" min="0" max="100" step="5"></label>
     <div id="button-look">

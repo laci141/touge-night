@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { AudioEngine } from './audio/audio.js';
 import { describeDevice, inspectDevice, LEVELS, measure, nextLevel, recommend, shortGpu, SMOOTH } from './core/device.js';
 import { FixedLoop } from './core/loop.js';
+import { Controller, padKeys } from './core/gamepad.js';
 import { Input } from './core/input.js';
+import { Rumble } from './core/rumble.js';
 import { load, save } from './core/storage.js';
 import { CARS, getCar } from './physics/carSpecs.js';
 import { decodeGhost, encodeGhost } from './race/ghost.js';
@@ -24,6 +26,7 @@ import { Track } from './track/track.js';
 import { getTrackDef, TRACKS } from './track/trackData.js';
 import { Hud } from './ui/hud.js';
 import { Menu, RIVAL_COUNTS, TONES } from './ui/menu.js';
+import { moveFocus, pickFocus } from './ui/padMenu.js';
 
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); });
@@ -32,7 +35,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const DEFAULTS = {
   mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
   opponents: 5, line: true, ghost: true, volume: 70, quality: 'auto', camera: 'chase', muted: false,
-  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {}, saver: false,
+  assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {}, saver: false, rumble: true,
 };
 
 function loadSettings() {
@@ -70,6 +73,9 @@ class Game {
     this.screen = 'loading';
     this.audio = new AudioEngine();
     this.input = new Input();
+    this.pad = new Controller();
+    this.rumble = new Rumble({ phone: this.phone });
+    this.rumble.on = this.settings.rumble;
     this.session = null;
     this.frameTimes = [];
   }
@@ -164,6 +170,7 @@ class Game {
     if (!await this.openLink()) this.showMenu();
     addEventListener('hashchange', () => this.openLink());
     this.loop = new FixedLoop({ step: (dt) => this.step(dt), render: (alpha, dt) => this.render(alpha, dt) });
+    this.loop.before = (now) => this.#pollPad(now);
     this.loop.start();
   }
 
@@ -196,10 +203,67 @@ class Game {
       if (this.screen === 'race') this.hud.message(this.settings.muted ? 'Sound off' : 'Sound on', '', '', 0.9);
     });
     this.#bindTouch();
+    this.#bindPad();
     this.#bindFullscreen();
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.screen === 'race') this.pause(); });
     // Safari only accepts the end of a touch as permission to play sound, and pauses it after a call.
     for (const type of ['pointerdown', 'touchend', 'keydown']) addEventListener(type, () => { if (this.audio.context && this.audio.context.state !== 'running') this.audio.unlock(); }, { passive: true });
+  }
+
+  /** A key, the mouse or a finger takes over from the controller. */
+  #bindPad() {
+    const other = () => { if (this.pad.active) { this.pad.active = false; this.#showPad(); } };
+    for (const type of ['keydown', 'pointerdown']) addEventListener(type, (e) => { if (e.isTrusted) other(); }, { capture: true });
+    $('rumble-row').hidden = !(this.phone && navigator.vibrate);
+  }
+
+  /** Help texts, touch buttons and focus rings follow the device in use. */
+  #showPad() {
+    const { pad } = this;
+    const names = pad.active ? pad.names : null;
+    this.padShown = names;
+    document.body.classList.toggle('tn-pad', pad.active);
+    if (pad.active && !this.phone) document.body.classList.remove('touch');
+    this.rumble.pad = pad.active ? pad.pad : null;
+    this.menu.showKeys(names ? padKeys(names) : undefined);
+    this.hud.resetHint = names && `Press ${names.reset} to reset`;
+    if (this.coach) this.coach.pad = names;
+    $('pad-note').hidden = !names;
+    if (!names) return;
+    $('pad-note').textContent = `Controller: ${names.pick} picks, ${names.back} goes back, ${names.cars} change the car.`;
+    $('rumble-row').hidden = !(pad.pad.vibrationActuator || pad.pad.hapticActuators?.length) && !(this.phone && navigator.vibrate);
+  }
+
+  /** Once per refresh of the screen, before the physics. */
+  #pollPad(now) {
+    const { pad, input, screen } = this;
+    const { pressed, lost, direction } = pad.poll(now);
+    if (pad.active) this.rumble.pad = pad.pad; // Chrome hands out a new object every time
+    if ((pad.active ? pad.names : null) !== this.padShown) this.#showPad();
+    if (lost && screen === 'race') { this.pause(); return; }
+    if (!pad.active || screen === 'test') return;
+    if (screen === 'race') {
+      if (pressed.includes('y')) input.press('camera');
+      if (pressed.includes('menu')) this.pause();
+      return;
+    }
+    if (screen === 'menu') {
+      if (pad.turn) { this.world.rig.turn(pad.turn * 0.045); this.lively = now + 1500; }
+      if ($('ghosts').hidden && $('device').hidden) {
+        if (pressed.includes('lb')) $('car-prev').click();
+        if (pressed.includes('rb')) $('car-next').click();
+        if (pressed.includes('menu')) { this.startRace(); return; }
+      }
+    }
+    if (direction) moveFocus(direction);
+    if (pressed.includes('a')) pickFocus();
+    else if (pressed.includes('b')) this.#padBack();
+    else if (pressed.includes('menu') && screen === 'paused') this.resume();
+  }
+
+  #padBack() {
+    const way = [['ghosts', 'ghost-close'], ['device', 'device-close'], ['pause', 'resume'], ['results', 'result-quit'], ['invite', 'invite-quit'], ['tuning', 'tune-close']].find(([id]) => !$(id).hidden && $(id).getClientRects().length);
+    if (way) $(way[1]).click();
   }
 
   /** Buttons appear on phones at once, and on touch laptops after the first tap until a key is used. */
@@ -337,6 +401,8 @@ class Game {
     if (screen === 'results') $('results').scrollTop = 0;
     this.input.enabled = screen === 'race';
     if (screen !== 'race') { this.releaseButtons?.(); this.input.release(); } else this.showFolds?.();
+    this.pad.release();
+    if (screen !== 'race') this.rumble.stop();
     this.audio.setActive(screen === 'race');
   }
 
@@ -409,6 +475,7 @@ class Game {
       if (this.session) { world.setSession(this.session); world.warmUp(); }
     }
     if (key === 'tone' || key === 'seen') this.#dressButtons();
+    if (key === 'rumble') { this.rumble.on = settings.rumble; this.rumble.tick(60, 0.6); }
     if (key === 'camera') world.rig.mode = settings.camera;
     if (key === 'volume') this.audio.setVolume(settings.volume / 100, settings.muted);
     if (!this.session && ['track', 'car', 'color', 'finish', 'quality', 'tune'].includes(key)) this.#showCar();
@@ -576,6 +643,7 @@ class Game {
     this.hud.start(this.session, this.records);
     this.lastClock = Infinity;
     this.coach = settings.tips ? new Coach(this.session, { touch: document.body.classList.contains('touch') }) : null;
+    if (this.coach) this.coach.pad = this.padShown;
     this.hud.guided = !!this.coach;
     this.setScreen('race');
     document.activeElement?.blur?.();
@@ -601,7 +669,7 @@ class Game {
   step(dt) {
     if (!this.session || !['race', 'results', 'test'].includes(this.screen)) return;
     const begun = performance.now();
-    this.session.step(dt, this.input.keys);
+    this.session.step(dt, this.pad.active ? this.pad.keys : this.input.keys);
     this.stepping = (this.stepping ?? 0) + performance.now() - begun;
   }
 
@@ -620,6 +688,7 @@ class Game {
       this.hud.update(dt, { ghostOn: settings.ghost || !!session.rival });
       this.hud.tag(screen === 'race' ? world.rivalTag : null);
       this.#updateCoach(dt);
+      if (screen === 'race') this.rumble.road(session.player.car);
       this.audio.update(session, WEATHER[session.weather].rain, WEATHER[session.weather].wet);
       if (session.mode === 'checkpoint' && session.phase === 'racing') {
         const second = Math.ceil(session.clock);
@@ -663,11 +732,12 @@ class Game {
     hud.handle(event);
     switch (event.type) {
       case 'light': audio.cue('light'); break;
-      case 'go': audio.cue('go'); break;
+      case 'go': audio.cue('go'); this.rumble.tick(40, 0.6); break;
       case 'gate': audio.cue('gate'); break;
       case 'sector': if (event.color !== 'yellow') audio.cue(event.color); break;
       case 'impact': {
         audio.impact(event.strength);
+        if (this.screen === 'race') this.rumble.hit(event.strength);
         this.coach?.hit(event.strength);
         world.rig.kick(event.strength);
         world.effects.impact(this.session.player.car, event.strength, event.side || 1);

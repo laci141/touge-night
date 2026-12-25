@@ -12,6 +12,7 @@ export class FixedLoop {
     this.last = null;
     this.paused = false;
     this.limit = 0; // most pictures a second; 0 for as many as the screen shows
+    this.before = null; // called on every refresh of the screen, also when no picture is drawn
     this.due = false; // draw at the next chance, whatever the limit says
   }
 
@@ -37,6 +38,7 @@ export class FixedLoop {
   start() {
     const frame = (now) => {
       this.handle = requestAnimationFrame(frame);
+      this.before?.(now);
       // A few milliseconds early counts as due, or a 60 Hz screen would give 20 instead of 30.
       if (this.limit && !this.due && this.last !== null && now - this.last < 1000 / this.limit - 4) return;
       this.tick(now);

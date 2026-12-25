@@ -3,6 +3,9 @@
 ## 2026-12-25
 
 ### Added
+- Controllers (Xbox, PlayStation and others with the standard layout): stick and triggers are analog, the garage, pause and results can be used with them too, and help texts name their buttons. Pulling the plug pauses the race.
+- Vibration at hits, kerbs, drifts and nitro on controllers, and at hits, kerbs, nitro and the start on Android phones, with a switch in the garage.
+- `pad.cjs` plays with a made-up controller; `gamepad.test.mjs` tests the rest.
 - Auto graphics, the default for new players: starts with what suits the graphics chip or the device test, and goes a level down or up between two races, never during one.
 - Graphics and volume on the pause page.
 - `desktop.cjs` checks the garage, tips, messages and Auto on a computer.

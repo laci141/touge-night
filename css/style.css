@@ -194,6 +194,11 @@ body.touch #button-look { display: grid; }
 .tn-sample { display: flex; gap: 18px; justify-content: center; padding: 12px; border-radius: 12px; background: linear-gradient(120deg, #6b5a86, #a77f8f 45%, #4d5a3c); }
 .tn-sample span { display: grid; place-items: center; width: 58px; height: 48px; border-radius: 13px; font: 600 16px/1 var(--text); color: rgb(var(--tone)); background: rgba(12,16,20,.36); border: 1px solid rgba(var(--tone), .6); opacity: var(--seen); }
 
+/* A controller in use: the ring shows where it is, and the words for its buttons replace the keys. */
+.tn-pad :focus { outline: 3px solid var(--ice); outline-offset: 2px; }
+.tn-pad fieldset input:focus + span { outline: 3px solid var(--ice); outline-offset: 2px; }
+#pad-note { padding: 8px 0 5px; font-size: 13.5px; line-height: 1.3; text-align: center; color: var(--ice); }
+
 /* Medals and the daily challenge */
 .tn-medal { display: inline-block; flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.07); vertical-align: -2px; }
 .tn-medal.gold { background: radial-gradient(circle at 35% 30%, #fff1b8, #f0b92e 55%, #a87410); border-color: #ffdf80; }

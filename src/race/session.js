@@ -5,6 +5,7 @@ import { clamp, createRng, wrapAngle } from '../core/math.js';
 import { AiDriver } from '../ai/aiDriver.js';
 import { CARS, forwardAccel, getCar } from '../physics/carSpecs.js';
 import { resolveCars, resolveGuardrail } from '../physics/collision.js';
+import { GamepadDriver } from '../physics/gamepadDriver.js';
 import { KeyboardDriver } from '../physics/keyboardDriver.js';
 import { Vehicle } from '../physics/vehicle.js';
 import { computeSpeedProfile } from '../track/racingLine.js';
@@ -64,6 +65,7 @@ export class RaceSession {
     const spec = getCar(carId);
     this.profile = profileFor(track, spec, this.grip);
     this.keyboard = new KeyboardDriver();
+    this.gamepad = new GamepadDriver();
     this.recorder = new GhostRecorder();
     this.entries = [];
     const count = mode === 'race' ? clamp(opponents, 3, RIVALS.length) : 0;
@@ -181,7 +183,7 @@ export class RaceSession {
       const env = { grip: this.grip, slipstream: this.#slipstream(car) };
       let input;
       if (entry.isPlayer) {
-        input = this.phase === 'racing' ? this.keyboard.update(dt, this.hold > 0 ? {} : keys, car) : this.autopilot.update(dt, cars);
+        input = this.phase === 'racing' ? (keys.pad ? this.gamepad : this.keyboard).update(dt, this.hold > 0 ? {} : keys, car) : this.autopilot.update(dt, cars);
         if (this.hold > 0) { this.hold -= dt; input.brake = 0; }
         else if (this.assist && this.phase === 'racing') input = this.#assistBraking(input, car);
       } else {
@@ -217,7 +219,7 @@ export class RaceSession {
   #stepCountdown(dt, keys) {
     this.countdown = (this.countdown ?? 0) + dt;
     const { car } = this.player;
-    const throttle = keys.up ? 1 : 0;
+    const throttle = keys.pad ? keys.pad.gas : keys.up ? 1 : 0;
     car.rpm += clamp((0.12 + throttle * 0.5) - car.rpm, -1.2 * dt, 1.6 * dt);
     for (const e of this.entries) if (!e.isPlayer) e.car.rpm = 0.3 + 0.12 * Math.sin(this.countdown * 5 + e.place * 2);
     const lit = Math.min(LIGHTS, Math.floor(this.countdown / this.lightInterval));
@@ -383,6 +385,7 @@ export class RaceSession {
     const { player } = this;
     player.car.recover(player.car.proj.s);
     this.keyboard.reset();
+    this.gamepad.reset();
     this.resets++;
     player.ghostTimer = GHOSTED_SECONDS;
     this.hold = this.rules.competitive ? RESET_HOLD : 0;

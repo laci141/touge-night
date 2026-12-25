@@ -35,6 +35,7 @@ export class Hud {
     this.cache = new Map();
     this.lights = [...$('hud-lights').children];
     this.nitroButton = document.querySelector('#touch [data-key=nitro]');
+    this.resetHint = null; // for a controller
     this.messageEnd = 0; // by the clock: a slow computer must not keep a message longer
     this.queued = null;
     this.fps = { frames: 0, time: 0 };
@@ -143,7 +144,7 @@ export class Hud {
       if (this.queued) { this.message(...this.queued); this.queued = null; }
     }
     // The coach may already be saying the same thing.
-    if (session.wrongWay > 0.8 && !this.messageEnd && $('hud-tip').hidden) this.message('Wrong way', document.body.classList.contains('touch') ? 'Tap Reset' : 'Press R to reset', 'warn', 0.6);
+    if (session.wrongWay > 0.8 && !this.messageEnd && $('hud-tip').hidden) this.message('Wrong way', this.resetHint ?? (document.body.classList.contains('touch') ? 'Tap Reset' : 'Press R to reset'), 'warn', 0.6);
 
     const { phase, mode } = session;
     this.lights.forEach((el, i) => {

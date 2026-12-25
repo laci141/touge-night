@@ -88,7 +88,7 @@ body[data-lights] #hud-tip { top: 72px; } body[data-lights] #hud-message { top: 
 /* Touch */
 #touch { display: none; }
 body.touch[data-screen=race] { touch-action: none; overscroll-behavior: none; }
-body.touch[data-screen=race] #touch { display: block; }
+body.touch[data-screen=race]:not(.tn-pad) #touch { display: block; }
 #touch { position: absolute; inset: 0; -webkit-touch-callout: none; }
 /* Steering on the left, pedals on the right. --gap keeps a thumb from touching two of them. */
 #touch { --w: 58px; --h: 48px; --mid: 42px; --low: 32px; --gap: 18px; --second: calc(8px + var(--w) + var(--gap)); --above: calc(8px + var(--h) + var(--gap)); --size: 16px; --small: 14px; }

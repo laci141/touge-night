@@ -18,10 +18,17 @@ const WORDS = {
   },
 };
 
+/** The same for a controller, with the names on its buttons. */
+const padWords = (names) => ({
+  gas: `Hold ${names.gas} to drive`, brake: `Brake now: ${names.brake}`, steer: 'Steer with the left stick. A little is often enough',
+  drift: `Hairpin ahead. Turn in, tap ${names.drift}, stay on the gas`, nitro: `Clear road. Hold ${names.nitro} for nitro`, reset: `Stuck? Press ${names.reset} to get back on the road`,
+});
+
 export class Coach {
   constructor(session, { touch = false } = {}) {
     this.session = session;
     this.touch = touch;
+    this.pad = null; // names of the buttons while a controller is in use
     this.text = '';
     this.shown = 0;
     this.clock = 0;
@@ -64,7 +71,7 @@ export class Coach {
 
   #pick() {
     const { session } = this;
-    const words = this.touch ? WORDS.touch : WORDS.keyboard;
+    const words = this.pad ? padWords(this.pad) : this.touch ? WORDS.touch : WORDS.keyboard;
     const { car, lap } = session.player;
     const { track, profile } = session;
     const none = { id: '', text: '' };
