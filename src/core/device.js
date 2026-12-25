@@ -21,7 +21,7 @@ export function inspectDevice() {
 /** The chip without the words browsers wrap around it. */
 export function shortGpu(gpu) {
   if (/swiftshader/i.test(gpu)) return 'SwiftShader (software)';
-  return gpu.replace(/^ANGLE \((?:[^,]*, )?/, '').replace(/,? ?(?:OpenGL|Direct3D|D3D|Vulkan).*$/, '') || gpu;
+  return gpu.replace(/^ANGLE \((?:[^,]*, )?/, '').replace(/,? ?(?:OpenGL|Direct3D|D3D|Vulkan).*$/, '').replace(/ ?\(0x[0-9a-f]+\)/i, '') || gpu;
 }
 
 /** The level to begin with, before anything has been measured. */
@@ -30,13 +30,20 @@ export function firstQuality(gpu, software = false) {
   return /nvidia|geforce|rtx|radeon (rx|pro)|apple m\d/i.test(gpu) ? 'high' : 'medium';
 }
 
+/** Browsers count Windows in their own way: 13 and more is Windows 11, 1 to 10 is Windows 10. */
+export function systemVersion(platform, version = '') {
+  const major = Number(version.split('.')[0]);
+  if (platform === 'Windows') return major >= 13 ? '11' : major >= 1 ? '10' : '';
+  return version.split('.')[0];
+}
+
 /** Lines for the page: [what, value]. Some browsers keep the model or the memory to themselves. */
 export async function describeDevice(device) {
   const { userAgentData: ua, userAgent, deviceMemory, hardwareConcurrency } = navigator;
   let name = '';
   try {
     const { model, platform, platformVersion } = await ua.getHighEntropyValues(['model', 'platformVersion']);
-    name = [model, platform && `${platform} ${platformVersion.split('.')[0]}`].filter(Boolean).join(', ');
+    name = [model, platform && `${platform} ${systemVersion(platform, platformVersion)}`.trim()].filter(Boolean).join(', ');
   } catch {
     name = userAgent.match(/Android [\d.]+(?:; [^);]+)?|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+|Linux/)?.[0].replace(/_/g, '.').replace('; ', ', ') ?? '';
   }

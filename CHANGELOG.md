@@ -2,9 +2,11 @@
 
 ## 2026-12-25
 
+### Removed
+- The first address (workers.dev), its `wrangler.jsonc`, and the code that carried laps over to the new one.
+
 ### Added
 - New address: https://touge-night.pages.dev. The old one sends players on and hands over their laps, medals, ghosts and settings; the better lap stays, and challenge links go along.
-- `move.cjs` plays the move through.
 - Controllers (Xbox, PlayStation and others with the standard layout): stick and triggers are analog, the garage, pause and results can be used with them too, and help texts name their buttons. Pulling the plug pauses the race.
 - Vibration at hits, kerbs, drifts and nitro on controllers, and at hits, kerbs, nitro and the start on Android phones, with a switch in the garage.
 - `pad.cjs` plays with a made-up controller; `gamepad.test.mjs` tests the rest.
@@ -28,6 +30,7 @@
 - The sky is drawn last and only where nothing covers it, on every level.
 
 ### Fixed
+- The device test called Windows 11 "Windows 19".
 - On phones 320 px wide the speed lay under Right and Brake.
 - On Basic the hidden cars that warm up the shaders asked for a lacquer layer their material does not have, so three shaders failed to compile. Nothing of it was visible.
 - Without WebGL 2 the game spoke of Chrome settings in every browser.

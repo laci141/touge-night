@@ -86,12 +86,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works and where to t
 
 ## Deploy
 
-Cloudflare Workers is connected to this GitHub repository (Git integration): every push to `main` is built and deployed automatically. The build puts all code into one page and gives every picture a name with a fingerprint, so players never get a mix of two releases. `wrangler.jsonc` says that only the static files in `dist` are served.
+Cloudflare Pages is connected to this GitHub repository (Git integration): every push to `main` is built and deployed automatically. The build puts all code into one page and gives every picture a name with a fingerprint, so players never get a mix of two releases.
 
 | Setting | Value |
 | --- | --- |
 | Build command | `npm run build` |
-| Deploy command | `npx wrangler deploy` |
+| Build output directory | `dist` |
 | Node version | 22, from `.nvmrc` |
 
 ## License

@@ -21,7 +21,7 @@ export const cleanName = (name) => [...String(name).replace(/[\p{C}\p{Z}]+/gu, '
 
 const sum = (bytes) => bytes.reduce((h, b) => Math.imul(h ^ b, 16777619) >>> 0, 2166136261) & 0xffff;
 
-export async function squeeze(bytes, Stream, most = Infinity) {
+async function squeeze(bytes, Stream, most = Infinity) {
   const reader = new Blob([bytes]).stream().pipeThrough(new Stream('deflate-raw')).getReader();
   const out = [];
   for (let size = 0; ;) {
@@ -34,8 +34,8 @@ export async function squeeze(bytes, Stream, most = Infinity) {
   return new Uint8Array(await new Blob(out).arrayBuffer());
 }
 
-export const toText = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-export const fromText = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const toText = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromText = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 /** Lap to text. `ghost` is a recorded lap, `time` the time of day. Null when the lap is too long for a link. */
 export async function packLap({ name, time, ghost }) {
