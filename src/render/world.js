@@ -15,6 +15,7 @@ import { createSharedUniforms, LampField, ReflectionPicker } from './lighting.js
 import { Pipeline } from './pipeline.js';
 import { buildProps, CheckpointArch, planLights } from './props.js';
 import { buildSea } from './sea.js';
+import { SURFACE } from './surface.js';
 import { Terrain } from './terrain.js';
 import { rivalTune } from './tuning.js';
 import { beamTexture, glowTexture } from './textures.js';
@@ -26,6 +27,7 @@ export const QUALITY = {
   high: { label: 'High', pixelRatio: 2, sharp: [1.5, 1.25], bloom: true, shadows: true, sunShadows: true, trees: 3600, grass: 2.6, reflections: 20, samples: 4, rocks: 5, sharpness: 8, carDetail: 80 },
   medium: { label: 'Medium', pixelRatio: 1.25, bloom: true, shadows: false, sunShadows: true, trees: 2600, grass: 2.6, reflections: 14, samples: 4, rocks: 5, sharpness: 8, carDetail: 50 },
   low: { label: 'Low', pixelRatio: 1, bloom: false, shadows: false, sunShadows: false, trees: 1100, grass: 1.5, reflections: 6, samples: 0, rocks: 2, sharpness: 2, carDetail: 20 },
+  basic: { label: 'Basic', pixelRatio: 1, bloom: false, plain: true, shadows: false, sunShadows: false, trees: 600, grass: 0.9, reflections: 3, samples: 0, rocks: 1, sharpness: 1, carDetail: 7 },
 };
 
 /** For groups that never move: three.js would otherwise work out the place of every part again for each picture. */
@@ -42,7 +44,7 @@ function interpolate(prev, now, t, out) {
 
 export class World {
   constructor(canvas, qualityId) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !QUALITY[qualityId].plain, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -80,11 +82,14 @@ export class World {
     const before = this.quality;
     this.qualityId = id;
     this.quality = QUALITY[id];
+    SURFACE.plain = !!this.quality.plain;
+    this.environment.setPlain(SURFACE.plain);
     setSharpness(this.quality.sharpness);
     this.renderer.shadowMap.enabled = this.quality.sunShadows;
     this.high.castShadow = this.quality.shadows;
     // Every light costs time on every pixel, so Low keeps only the ones that matter most.
     this.poolLights[1].visible = this.tailGlow.visible = this.quality.bloom;
+    this.poolLights[0].visible = this.high.visible = !this.quality.plain;
     this.lights.volumes = this.quality.bloom;
     this.shared.uRelief.value = this.quality.bloom ? 1 : 0;
     this.pipeline?.dispose();
@@ -256,7 +261,7 @@ export class World {
     };
     place(this.low, 22, -0.6);
     place(this.high, 60, 0.6);
-    this.low.intensity = 44 * strength;
+    this.low.intensity = (this.quality.plain ? 80 : 44) * strength;
     this.high.intensity = 52 * strength;
   }
 
@@ -277,6 +282,11 @@ export class World {
       light.intensity = lamp.power * lamp.pool * 5 * this.shared.uLampGain.value * clamp(2.2 - Math.sqrt(lamp.near) / 14, 0, 1);
     });
     this.lampLevel = clamp(1.25 - Math.sqrt(first?.near ?? 1e6) / 20, 0, 1) * this.shared.uLampGain.value;
+  }
+
+  /** For the device test only. */
+  showPlants(on) {
+    for (const mesh of this.props.plants) mesh.visible = on;
   }
 
   /** Compiles every shader up front, so the first corner does not stutter. */

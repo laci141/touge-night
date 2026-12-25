@@ -63,6 +63,9 @@ const SKY_FRAGMENT = `
       photo = texture2D(uMilky, clamp(at * .5 + .5, 0., 1.)).rgb * vec3(.34, .345, .37);
       bare = smoothstep(.55, 1.05, max(abs(at.x), abs(at.y)));
     }
+    #ifdef PLAIN
+    return photo + mix(vec3(.1, .13, .22), vec3(.23, .2, .2), .5) * band * .5 * bare;
+    #endif
     float haze = fb(q * 1.6 + 4.), dust = smoothstep(.42, .68, fb(q * 2.7 + 11.)) * exp(-off * off * 90.);
     return photo + mix(vec3(.1, .13, .22), vec3(.23, .2, .2), haze) * band * haze * (1. - .75 * dust) * bare;
   }
@@ -87,7 +90,7 @@ const SKY_FRAGMENT = `
     vec3 c = mix(uHorizon, uTop, pow(max(up, .0001), .48));
     float toSun = max(dot(d, uSunDir), 0.);
     c += uGlow * uGlowPower * (pow(max(toSun, .0001), 5.) * .45 + .4 * exp(-up * 9.) * (.35 + .65 * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)), 0.), 2.)));
-    vec2 cp = d.xz / (d.y + .12); float cloud = smoothstep(.5 - uCloud * .32, .92 - uCloud * .3, fb(cp * 1.3 + uTime * .004)) * smoothstep(.02, .2, d.y);
+    vec2 cp = d.xz / (d.y + .12); float cloud = uPhoto > .5 ? 0. : smoothstep(.5 - uCloud * .32, .92 - uCloud * .3, fb(cp * 1.3 + uTime * .004)) * smoothstep(.02, .2, d.y);
     if (uStars > .02) {
       float band, bare; vec3 haze = galaxy(d, band, bare); cloud *= mix(1., mix(.3, 1., bare), uStars);
       vec3 sky = haze + stars(d, 260., .012 + .03 * band, .42, 0.) * .8 + stars(d, 150., .006, .4, 31.) * 1.7 + stars(d, 62., .0035, .2, 57.) * 3.2 + vec3(.9, .95, 1.) * meteor(d) * 2.5;
@@ -132,7 +135,7 @@ export class Environment {
     const skyMaterial = new THREE.ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, uniforms: this.skyUniforms, side: THREE.BackSide, depthWrite: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMaterial);
     this.sky.frustumCulled = false;
-    this.sky.renderOrder = -10;
+    this.sky.renderOrder = 2; // last of all solid things: only what is still open is drawn. Hills and lights follow, as see-through ones
     this.group.add(this.sky);
 
     this.hemi = new THREE.HemisphereLight('#ffffff', '#000000', 1);
@@ -322,6 +325,12 @@ export class Environment {
     scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   }
 
+  /** A shorter sky for Basic. */
+  setPlain(plain) {
+    this.sky.material.defines = plain ? { PLAIN: '' } : {};
+    this.sky.material.needsUpdate = true;
+  }
+
   apply(timeId, weather, { shadows = false } = {}) {
     const { rain, wet } = weather;
     const cloudSea = this.mountain && timeId === 'sunrise' && !rain && getTexture('sky-cloudsea.webp');
@@ -383,6 +392,7 @@ export class Environment {
 
     this.shared.uSkyTop.value.copy(u.uTop.value);
     this.shared.uSkyHorizon.value.copy(u.uHorizon.value);
+    CAR_SKY.color.value.set(preset.horizon).lerp(new THREE.Color(preset.top), 0.4).multiplyScalar(preset.env * (rain ? 0.6 : 1));
     this.shared.uWet.value = wet;
     this.shared.uRain.value = rain;
     this.shared.uLampGain.value = preset.lamps;

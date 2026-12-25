@@ -7,6 +7,7 @@ import { clamp } from '../core/math.js';
 import { getTexture } from './assets.js';
 import { tunedParts } from './carBody.js';
 import { photoPaint } from './photoCar.js';
+import { surface } from './surface.js';
 import { stripeTexture } from './textures.js';
 import { RIM_COLORS, STOCK, STRIPE_COLORS, STRIPES } from './tuning.js';
 
@@ -35,7 +36,7 @@ export const RIM_LIGHT = { value: new THREE.Color(0, 0, 0) };
 export const FILL_LIGHT = { value: new THREE.Color(0, 0, 0) };
 
 /** What cars mirror; made by the environment whenever time or weather change. */
-export const CAR_SKY = { texture: null, power: 1 };
+export const CAR_SKY = { texture: null, power: 1, color: { value: new THREE.Color() } };
 
 /** Adds the rim light on top of whatever the material already does to its shader. */
 function withRimLight(material, name = '') {
@@ -44,8 +45,9 @@ function withRimLight(material, name = '') {
     before.call(material, shader, renderer);
     shader.uniforms.uRimLight = RIM_LIGHT;
     shader.uniforms.uFillLight = FILL_LIGHT;
+    shader.uniforms.uShine = CAR_SKY.color;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimLight, uFillLight;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimLight, uFillLight, uShine;')
       .replace('#include <opaque_fragment>', `
         // A low sun or a pair of headlights would lay one cream-coloured sheet over a whole bonnet.
         vec3 glint = reflectedLight.directSpecular, others = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular;
@@ -59,6 +61,11 @@ function withRimLight(material, name = '') {
         outgoingLight += uRimLight * rimEdge * smoothstep(-.5, .5, normal.y);
         float faced = saturate(dot(normal, normalize(vViewPosition)));
         outgoingLight += uFillLight * (diffuseColor.rgb + .02) * faced * (.35 + .65 * faced);
+        #ifdef PLAIN
+        // No mirror on Basic: a touch of sky on what faces it, more at a low angle, keeps paint from looking like chalk.
+        float skyward = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix).y;
+        outgoingLight = outgoingLight * .8 + uShine * smoothstep(-.15, .5, skyward) * (.05 + .5 * pow(max(1. - faced, .0001), 4.));
+        #endif
         // Headlights and the sun may not burn the paint out: above .5 the light is pressed together and stays below 1,
         // where glow begins. Lamps are not touched.
         vec3 lampLight = totalEmissiveRadiance; vec3 bodyLight = max(outgoingLight - lampLight, 0.);
@@ -112,8 +119,9 @@ export class CarModel {
       delete options.clearcoat;
       delete options.clearcoatRoughness;
     }
-    const material = new Type(options);
-    if (this.simple && material.isMeshStandardMaterial) material.defines = { ...material.defines, LITE: '' };
+    const lit = Type === THREE.MeshStandardMaterial || Type === THREE.MeshPhysicalMaterial;
+    const material = lit ? surface(options, Type) : new Type(options);
+    if (this.simple && lit) material.defines = { ...material.defines, LITE: '' };
     this.materials.push(material);
     return material;
   }

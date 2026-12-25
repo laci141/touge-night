@@ -20,10 +20,10 @@ test('no picture is larger than old phones allow', () => {
   assert.equal(Math.max(...sizes), LARGEST_PICTURE);
 });
 
-test('first level of graphics: old phone chips start on Low', () => {
-  const cases = { 'Mali-G72': 'low', 'Mali-T880': 'low', 'Adreno (TM) 540': 'low', 'Adreno (TM) 618': 'low', 'Mali-G715': 'medium', 'Mali-G710 MC10': 'medium', 'Adreno (TM) 740': 'medium', 'NVIDIA GeForce RTX 3060': 'high', 'Apple M2': 'high' };
+test('first level of graphics: old phone chips start on Basic', () => {
+  const cases = { 'Mali-G72': 'basic', 'Mali-T880': 'basic', 'Adreno (TM) 540': 'basic', 'Adreno (TM) 618': 'basic', 'Mali-G715': 'medium', 'Mali-G710 MC10': 'medium', 'Adreno (TM) 740': 'medium', 'NVIDIA GeForce RTX 3060': 'high', 'Apple M2': 'high' };
   for (const [gpu, level] of Object.entries(cases)) assert.equal(firstQuality(gpu), level, gpu);
-  assert.equal(firstQuality('anything', true), 'low');
+  assert.equal(firstQuality('anything', true), 'basic');
 });
 
 test('advice: the best level that stays smooth, and fewer rivals when it does not', () => {
@@ -31,17 +31,18 @@ test('advice: the best level that stays smooth, and fewer rivals when it does no
   assert.deepEqual(measure(Array(100).fill(20)), { fps: 50, slow: 50, capped: false });
   assert.equal(measure(Array(100).fill(33.3)).capped, true);
 
-  const fast = recommend({ low: run(60, 2), medium: run(60, 3), high: run(59, 3) });
+  const fast = recommend({ basic: run(60, 2), low: run(60, 2), medium: run(60, 3), high: run(59, 3) });
   assert.deepEqual([fast.quality, fast.opponents], ['high', 9]);
-  const middle = recommend({ low: run(60), medium: run(58), high: run(35) }, { phone: true });
+  const middle = recommend({ basic: run(60), low: run(60), medium: run(58), high: run(35) }, { phone: true });
   assert.deepEqual([middle.quality, middle.opponents], ['medium', 7]);
   assert.match(middle.reasons.join(' '), /High fell to 35/);
-  const small = recommend({ low: run(57, 7), medium: run(31, 7) }, { phone: true });
-  assert.deepEqual([small.quality, small.opponents], ['low', 5]);
-  const weak = recommend({ low: run(33, 15) }, { phone: true });
-  assert.deepEqual([weak.quality, weak.opponents], ['low', 3]);
-  assert.match(weak.reasons.join(' '), /processor/);
-  assert.match(recommend({ low: run(33, 5) }).reasons.join(' '), /graphics chip/);
-  assert.match(recommend({ low: run(30, 5, 29, true) }).reasons.join(' '), /battery saver/);
-  assert.equal(recommend({ low: run(58, 4, 20) }).opponents, 3, 'stutter is not smooth');
+  const small = recommend({ basic: run(57, 7), low: run(31, 7) }, { phone: true });
+  assert.deepEqual([small.quality, small.opponents], ['basic', 5]);
+  // Measured on a phone from 2017 in battery saver: 13 FPS, 16.5 ms of code. That is the graphics chip, not the processor.
+  const weak = recommend({ basic: run(13, 16.5, 10) }, { phone: true });
+  assert.deepEqual([weak.quality, weak.opponents], ['basic', 3]);
+  assert.match(weak.reasons.join(' '), /graphics chip is the slow part.*battery saver/);
+  assert.match(recommend({ basic: run(33, 25) }).reasons.join(' '), /processor/);
+  assert.match(recommend({ basic: run(30, 5, 29, true) }, { phone: true }).reasons.join(' '), /30 FPS.*battery saver/);
+  assert.equal(recommend({ basic: run(58, 4, 20) }).opponents, 3, 'stutter is not smooth');
 });

@@ -10,10 +10,11 @@ import { groundMaterial } from './ground.js';
 import { MAX_REFLECTIONS, withBakedLight } from './lighting.js';
 import { tiled, tiledInstances } from './tiles.js';
 import { buildTyreWalls } from './tyreWall.js';
+import { surface } from './surface.js';
 
 /** @param lite for Low: fewer kinds of noise in the wet road, which fills half the picture */
 function createRoadMaterial(track, shared, lite) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
+  const material = surface({ color: '#ffffff', roughness: 0.9, metalness: 0 });
   const { def } = track;
   const centre = def.scenery === 'forest' ? 0 : 1;
   const photo = getTexture('asphalt.webp');
@@ -42,6 +43,9 @@ function createRoadMaterial(track, shared, lite) {
         // Two layers at different sizes and angles, swapped by noise, so the tile never shows.
         vec3 stone(vec2 p){
           gSwap = smoothstep(.35, .65, vnoise(p * .37));
+          #ifdef PLAIN
+          gHeight = 0.; return texture2D(uAsphalt, p / 2.3).rgb / .098;
+          #endif
           vec3 a = texture2D(uAsphalt, p / 1.9).rgb, b = texture2D(uAsphalt, mat2(.8, .6, -.6, .8) * p / 2.7 + .41).rgb;
           gHeight = dot(gSwap < .5 ? a : b, vec3(3.4));
           return mix(a, b, gSwap) / .098;
@@ -111,7 +115,7 @@ function createRoadMaterial(track, shared, lite) {
       .replace('#include <roughnessmap_fragment>', `
         float roughnessFactor = mix(.93 - .25 * gPaint, mix(.42, .1, gPuddle), gWet);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        #ifdef ASPHALT
+        #if defined(ASPHALT) && !defined(PLAIN)
         // Low headlights catch every stone: brightness of the photo doubles as height, close to the camera.
         float relief = uRelief * (1. - smoothstep(.004, .02, px)) * (1. - .8 * gPaint) * (1. - .7 * edge);
         if (relief > .01) {
@@ -121,6 +125,9 @@ function createRoadMaterial(track, shared, lite) {
         #endif`)
       .replace('#include <opaque_fragment>', `
         outgoingLight += diffuseColor.rgb * vBaked * uLampGain;
+        #ifdef PLAIN
+        outgoingLight += mix(uSkyHorizon, uSkyTop, .5) * (.7 + 5. * tone) * .13 * (1. - .6 * gWet); // the sky's share, without a mirror
+        #endif
         // There is no moon in the sky, so its light may not leave a white patch on the wet road.
         outgoingLight = max(outgoingLight - reflectedLight.directSpecular * .85 * gWet * uLampGain, 0.);
         // Road markings hold glass beads that send headlight back to the driver.
@@ -339,10 +346,11 @@ export function buildTrackMeshes(track, shared, field, lite) {
   const corners = track.corners();
   const road = new THREE.Mesh(field.bakeGeometry(buildRoadGeometry(track, corners)), createRoadMaterial(track, shared, lite));
   road.receiveShadow = true;
+  road.renderOrder = -2; // near and large: drawn early it hides what lies behind
   group.add(tiled(road, 200));
 
   const beam = getTexture('guardrail.webp');
-  const rail = withBakedLight(new THREE.MeshStandardMaterial(beam
+  const rail = withBakedLight(surface(beam
     ? { map: beam, color: '#b4b8b9', metalness: 0.15, roughness: 0.55, side: THREE.DoubleSide }
     : { color: '#7f8486', metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), shared);
   const earth = groundMaterial(shared, track.def.scenery === 'coast');
@@ -364,13 +372,13 @@ export function buildTrackMeshes(track, shared, field, lite) {
     }
     for (const [a, b] of banks) group.add(new THREE.Mesh(field.bakeGeometry(extrudeAlong(track, side, SKIRT, { from: a, to: b, step: 3 })), earth));
   }
-  buildTyreWalls(group, track, tyres, (options) => withBakedLight(new THREE.MeshStandardMaterial(options), shared), field);
+  buildTyreWalls(group, track, tyres, (options) => withBakedLight(surface(options), shared), field);
 
   // Posts and reflectors.
   const spacing = 4;
   const count = Math.floor(track.length / spacing);
   const post = new THREE.BoxGeometry(0.11, 0.95, 0.09).translate(0, 0.3, 0);
-  const posts = new THREE.InstancedMesh(post, withBakedLight(new THREE.MeshStandardMaterial({ color: '#888e90', roughness: 0.6, metalness: 0.3 }), shared), count * 2);
+  const posts = new THREE.InstancedMesh(post, withBakedLight(surface({ color: '#888e90', roughness: 0.6, metalness: 0.3 }), shared), count * 2);
   const studs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.17, 0.11), new THREE.MeshBasicMaterial({ color: '#ffffff' }), count * 2);
   const matrix = new THREE.Matrix4();
   const quat = new THREE.Quaternion();

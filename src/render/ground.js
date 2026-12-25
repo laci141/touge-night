@@ -5,12 +5,15 @@ import * as THREE from 'three';
 import { getTexture } from './assets.js';
 import { NOISE_GLSL } from './glsl.js';
 import { withBakedLight } from './lighting.js';
+import { SURFACE } from './surface.js';
 
 export function groundMaterial(shared, coast = false) {
   const photo = getTexture('ground.webp');
   const grass = getTexture('slope.webp') ?? photo;
   const cliff = getTexture(coast ? 'basalt.webp' : 'cliff.webp') ?? photo;
-  return withBakedLight(new THREE.MeshLambertMaterial({ color: '#ffffff' }), shared, photo ? function photoGround(shader) {
+  const base = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  if (SURFACE.plain) base.defines = { PLAIN: '' };
+  return withBakedLight(base, shared, photo ? function photoGround(shader) {
     shader.uniforms.uGround = { value: photo };
     shader.uniforms.uCliff = { value: cliff };
     shader.uniforms.uGrass = { value: grass };
@@ -22,6 +25,15 @@ export function groundMaterial(shared, coast = false) {
       .replace('#include <common>', `#include <common>\n${NOISE_GLSL}\nuniform sampler2D uGround, uCliff, uGrass; uniform float uShore; varying vec3 vGround; varying vec3 vGroundN;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 g = vGround.xz;
+        #ifdef PLAIN
+        // Basic: grass, rock on steep faces, darker far away.
+        float broad = vnoise(g * .05);
+        vec3 n = normalize(vGroundN); float steep = 1. - smoothstep(.7, .84, n.y);
+        vec3 rock = texture2D(uCliff, vec2(g.x + g.y, vGround.y) / 7.).rgb;
+        diffuseColor.rgb = mix(mix(texture2D(uGrass, g / 3.7).rgb, texture2D(uGround, g / 4.4).rgb, smoothstep(.45, .7, broad)) * (.62 + .75 * broad), rock, steep);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06, .062, .024), smoothstep(38., 170., distance(vGround, cameraPosition)) * .8 * (1. - .75 * steep));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .1, .075), 1. - smoothstep(1.2, 3.4, vGround.y - uShore));
+        #else
         float broad = vnoise(g * .035) * .6 + vnoise(g * .17) * .4;
         // The grass appears at two sizes and angles; leaves and soil of the forest lie between.
         vec3 a = mix(texture2D(uGrass, g / 3.1).rgb, texture2D(uGrass, mat2(.8, .6, -.6, .8) * g / 5.3 + .37).rgb, smoothstep(.35, .65, vnoise(g * .31)));
@@ -41,7 +53,8 @@ export function groundMaterial(shared, coast = false) {
         // Wet stone and pale sand along the water.
         float above = vGround.y - uShore + (broad - .5) * 2.4;
         vec3 beach = mix(vec3(.05, .046, .04), vec3(.21, .18, .135), smoothstep(.2, 1.6, above)) * (.55 + broad);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(beach, rock * .55, steep), 1. - smoothstep(1.6, 3.6, above));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(beach, rock * .55, steep), 1. - smoothstep(1.6, 3.6, above));
+        #endif`);
   } : function plainGround(shader) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround; varying vec3 vGroundN;')

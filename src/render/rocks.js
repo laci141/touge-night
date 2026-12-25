@@ -6,12 +6,13 @@ import { createRng, fbm2, lerp, smoothstep } from '../core/math.js';
 import { SEA_LEVEL } from '../track/heightfield.js';
 import { getTexture } from './assets.js';
 import { withBakedLight } from './lighting.js';
+import { surface } from './surface.js';
 
 const TILE = 5.2; // metres covered by one repeat of the cliff photo
 
 function rockMaterial(shared, name, bump) {
   const photo = getTexture(name);
-  return withBakedLight(new THREE.MeshStandardMaterial({
+  return withBakedLight(surface({
     color: photo ? '#b9b6b0' : '#5b5751', map: photo, bumpMap: photo, bumpScale: bump, roughness: 0.82, metalness: 0,
   }), shared);
 }

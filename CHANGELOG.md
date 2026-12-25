@@ -4,10 +4,17 @@
 
 ### Added
 - Test this device, in the garage: shows what the phone or computer can do (graphics chip, largest picture, memory, screen), drives a few seconds of a race at each level of graphics and suggests a level and a number of rivals. The result stays on the device and can be copied as text.
+- Basic, a fourth level of graphics below Low, for old phones: simple shading instead of mirrors and roughness, shorter shaders, fewer plants. About 2.5 to 3 times as fast as Low in a software renderer.
+- On slow devices the test also finds out what costs the time (pixels, shading, plants) and adds it to the copied text.
 - `device.cjs` checks it; a unit test keeps every picture within the 4096 pixels that older phones allow.
 
 ### Changed
-- Phones with older graphics chips start on Low instead of Medium.
+- Phones with older graphics chips start on Basic instead of Medium.
+- The sky is drawn last and only where nothing covers it, on every level.
+
+### Fixed
+- The device test blamed the processor when the graphics chip was the slow part, and never showed less than 10 FPS.
+- On Low with many cars the street lamps were missing from the wet road.
 
 ## 2026-12-24
 

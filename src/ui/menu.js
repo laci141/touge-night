@@ -294,7 +294,7 @@ export class Menu {
         el('tbody', {}, ...Object.entries(runs).map(([level, run]) => el('tr', {}, el('td', { textContent: label(level) }), el('td', { textContent: pace(run) }), el('td', { textContent: `${run.code.toFixed(1)} ms` })))));
     };
     const show = (note = '') => {
-      $('device-status').textContent = note || (result ? `Tested on ${result.when}.` : 'A short drive at each level of graphics, about 20 seconds. Then the game suggests settings.');
+      $('device-status').textContent = note || (result ? `Tested on ${result.when}.` : 'A short drive at each level of graphics, about 25 seconds. Switch battery saver off first. Then the game suggests settings.');
       table(result?.runs ?? {});
       $('device-advice').hidden = $('device-use').hidden = !result;
       $('device-test').textContent = result ? 'Test again' : 'Start test';
@@ -306,7 +306,7 @@ export class Menu {
     };
     $('device-open').addEventListener('click', async () => {
       const saved = load('device-test', null);
-      result = saved?.runs?.low && QUALITY[saved.advice?.quality] ? saved : null;
+      result = saved?.runs?.basic && QUALITY[saved.advice?.quality] ? saved : null;
       show();
       $('device').hidden = false;
       $('device-test').focus();
@@ -317,7 +317,7 @@ export class Menu {
       if (busy) return;
       busy = true;
       $('device-close').textContent = 'Stop';
-      const measured = await on.testDevice((level, runs) => { $('device-status').textContent = `Testing ${label(level)}. Please do not touch the screen.`; table(runs); }).catch((error) => { console.error(error); return null; });
+      const measured = await on.testDevice((level, runs) => { $('device-status').textContent = level === 'brake' ? 'Finding out what slows it down.' : `Testing ${label(level)}. Please do not touch the screen.`; table(runs); }).catch((error) => { console.error(error); return null; });
       busy = false;
       ended = performance.now();
       result = measured ?? result;
@@ -334,7 +334,7 @@ export class Menu {
     });
     $('device-close').addEventListener('click', () => { if (busy) { on.stopTest(); return; } if (performance.now() - ended < 700) return; $('device').hidden = true; $('device-open').focus({ preventScroll: true }); });
     $('device-copy').addEventListener('click', async () => {
-      const lines = [...facts.map(([k, v]) => `${k}: ${v}`), ...Object.entries(result?.runs ?? {}).map(([level, run]) => `${label(level)}: ${pace(run)} FPS, code ${run.code.toFixed(1)} ms`), ...(result ? [$('device-title').textContent] : [])];
+      const lines = [...facts.map(([k, v]) => `${k}: ${v}`), ...Object.entries(result?.runs ?? {}).map(([level, run]) => `${label(level)}: ${pace(run)} FPS, code ${run.code.toFixed(1)} ms`), ...Object.entries(result?.details ?? {}).map(([name, fps]) => `With ${name}: ${fps} FPS`), ...(result ? [$('device-title').textContent] : [])];
       try { await navigator.clipboard.writeText(lines.join('\n')); $('device-copy').textContent = 'Copied'; } catch { $('device-copy').textContent = 'Copying was blocked'; }
     });
   }

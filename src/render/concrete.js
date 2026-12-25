@@ -5,11 +5,12 @@ import { createRng } from '../core/math.js';
 import { getTexture } from './assets.js';
 import { NOISE_GLSL } from './glsl.js';
 import { withBakedLight } from './lighting.js';
+import { surface } from './surface.js';
 
 export function concreteMaterial(shared, { mossy = false } = {}) {
   const cast = getTexture('concrete.webp');
   const moss = mossy && cast ? getTexture('moss.webp') : null;
-  return withBakedLight(new THREE.MeshStandardMaterial({
+  return withBakedLight(surface({
     color: cast ? '#a9a69d' : '#6b6a64', map: cast, bumpMap: cast, bumpScale: 3, roughness: 0.92, side: THREE.DoubleSide,
   }), shared, moss ? function mossyConcrete(shader) {
     shader.uniforms.uMoss = { value: moss };
@@ -29,7 +30,7 @@ export function concreteMaterial(shared, { mossy = false } = {}) {
 export function tunnelMaterial(shared) {
   const map = getTexture('tunnel.webp');
   if (!map) return concreteMaterial(shared);
-  return withBakedLight(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, color: '#a8a49a', roughness: 0.75, side: THREE.DoubleSide }), shared);
+  return withBakedLight(surface({ map, bumpMap: map, bumpScale: 2, color: '#a8a49a', roughness: 0.75, side: THREE.DoubleSide }), shared);
 }
 
 /** Ivy cards. Each spot is { x, y, z, yaw, width }: the middle of the top edge and the direction it faces. */

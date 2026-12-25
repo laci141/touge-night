@@ -24,6 +24,7 @@ import { buildTimbered, planTimbered } from './timbered.js';
 import { chevronTexture, checkerTexture, signTexture, vendingTexture } from './textures.js';
 import { extrudeAlong } from './trackMesh.js';
 import { buildVillage } from './village.js';
+import { surface } from './surface.js';
 
 const SODIUM = '#ffa347';
 const COOL = '#cfe4ff';
@@ -213,7 +214,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   const group = new THREE.Group();
   const roofs = new THREE.Group();
   group.add(roofs);
-  const lit = (options) => withBakedLight(new THREE.MeshStandardMaterial({ roughness: 0.8, ...options }), shared);
+  const lit = (options) => withBakedLight(surface({ roughness: 0.8, ...options }), shared);
   const animated = [];
 
   // Street lamps.
@@ -260,7 +261,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   const face = (o, item) => { o.rotation.y = item.heading + (item.outside > 0 ? -Math.PI / 2 : Math.PI / 2); };
   instanced(group, mirrorPost, lit({ color: '#d9601a', roughness: 0.45 }), plan.mirrors, face, field, { height: 2 });
   const glass = new THREE.SphereGeometry(0.9, 24, 10, 0, Math.PI * 2, 0, 0.5).rotateX(Math.PI / 2).translate(0, 2.7, -0.68);
-  instanced(group, glass, new THREE.MeshStandardMaterial({ color: '#dfe8ee', metalness: 1, roughness: 0.04 }), plan.mirrors, face);
+  instanced(group, glass, surface({ color: '#dfe8ee', metalness: 1, roughness: 0.04 }), plan.mirrors, face);
 
   // Vending machines.
   if (plan.vending.length) {
@@ -395,7 +396,7 @@ export function buildProps(track, terrain, shared, field, plan, { trees = 2400, 
   const nature = new Nature(group, track, terrain, shared, field, { trees, grass }, keepOut);
 
   return {
-    group, roofs, gantry, signs,
+    group, roofs, gantry, signs, plants: nature.meshes,
     /** @param foliage how dark the plants get; they still catch the light of the sky at sunset */
     setNight(amount, foliage = amount) {
       led.uniforms.uGain.value = lerp(0.8, 1, amount);
@@ -519,7 +520,7 @@ function buildGantry(group, track, lit, field) {
     const material = new THREE.MeshBasicMaterial({ color: '#160303' });
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24).rotateX(Math.PI / 2), material);
     lamp.position.set((2 - i) * 0.62, 4.3, -0.3);
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.14), new THREE.MeshStandardMaterial({ color: '#0a0b0c', roughness: 0.7 }));
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.14), surface({ color: '#0a0b0c', roughness: 0.7 }));
     hood.position.set(lamp.position.x, 4.3, -0.2);
     root.add(hood, lamp);
     lights.push(material);

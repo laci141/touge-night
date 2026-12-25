@@ -8,7 +8,7 @@ const SLOW_PHONE = /mali-(t|g3|g5|g7[1268]\b|4)|adreno[^\d]*(3|4|5|6[01])\d|powe
 /** Graphics chip and limits, read from a throw-away WebGL context. */
 export function inspectDevice() {
   const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) return { gpu: 'No WebGL 2', software: true, texture: 0, quality: 'low' };
+  if (!gl) return { gpu: 'No WebGL 2', software: true, texture: 0, quality: 'basic' };
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const texture = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -20,7 +20,7 @@ export function inspectDevice() {
 
 /** The level to begin with, before anything has been measured. */
 export function firstQuality(gpu, software = false) {
-  if (software || SLOW_PHONE.test(gpu)) return 'low';
+  if (software || SLOW_PHONE.test(gpu)) return 'basic';
   return /nvidia|geforce|rtx|radeon (rx|pro)|apple m\d/i.test(gpu) ? 'high' : 'medium';
 }
 
@@ -59,22 +59,32 @@ export function measure(times) {
   return { fps: 1000 / mean, slow: 1000 / at(0.95), capped: at(0.1) > 31 && at(0.9) < 36 };
 }
 
+export const LEVELS = ['basic', 'low', 'medium', 'high'];
+const NAMES = { basic: 'Basic', low: 'Low', medium: 'Medium', high: 'High' };
+
 /**
  * Settings that suit the measurements.
- * @param runs { low, medium, high } as far as tested, each { fps, slow, capped, code }
+ * @param runs { basic, low, medium, high } as far as tested, each { fps, slow, capped, code }
  */
 export function recommend(runs, { phone = false } = {}) {
   const smooth = (run) => run && run.fps >= SMOOTH && run.slow >= 36;
-  const quality = ['high', 'medium', 'low'].find((level) => smooth(runs[level])) ?? 'low';
+  const quality = [...LEVELS].reverse().find((level) => smooth(runs[level])) ?? 'basic';
   const run = runs[quality];
   const fine = smooth(run);
-  const opponents = !fine ? 3 : run.code > 9 ? 3 : quality === 'low' || run.code > 6 ? 5 : phone || quality === 'medium' ? 7 : 9;
+  const small = ['basic', 'low'].includes(quality);
+  const opponents = !fine || run.code > 9 ? 3 : small || run.code > 6 ? 5 : phone || quality === 'medium' ? 7 : 9;
+  const fps = Math.round(run.fps);
   const reasons = [];
-  if (run.capped) reasons.push('Your browser holds the game at 30 FPS. Switch off battery saver and test again.');
-  else if (fine) reasons.push(`${quality === 'high' ? 'The best picture runs smoothly here.' : `Runs smoothly at ${Math.round(run.fps)} FPS.`}`);
-  else reasons.push(`Even Low reaches only ${Math.round(run.fps)} FPS. The game draws a softer picture by itself while you race, which helps.`);
-  const next = { low: 'medium', medium: 'high' }[quality];
-  if (fine && runs[next]) reasons.push(`${next === 'high' ? 'High' : 'Medium'} fell to ${Math.round(runs[next].fps)} FPS.`);
-  if (!fine && !run.capped) reasons.push(run.code > 12 ? 'The processor is the slow part, so fewer rivals help most.' : 'The graphics chip is the slow part. Day and a dry road are easier to draw than rain at night.');
+  if (run.capped) reasons.push('Your browser holds the game at 30 FPS.');
+  else if (fine) reasons.push(quality === 'high' ? 'The best picture runs smoothly here.' : `Runs smoothly at ${fps} FPS.`);
+  else reasons.push(`${NAMES[quality]}, the lightest picture, reaches ${fps} FPS. While you race the game lowers the resolution by itself, which helps.`);
+  const next = LEVELS[LEVELS.indexOf(quality) + 1];
+  if (fine && runs[next]) reasons.push(`${NAMES[next]} fell to ${Math.round(runs[next].fps)} FPS.`);
+  if (!fine) {
+    // How much of the time for one picture goes to the game's own code; the rest is the graphics chip.
+    const share = run.code / (1000 / run.fps);
+    if (!run.capped) reasons.push(share > 0.6 ? 'The processor is the slow part, so fewer rivals help most.' : 'The graphics chip is the slow part. Day and a dry road are easier to draw than rain at night.');
+    if (phone) reasons.push('If battery saver is on, switch it off, let the phone cool down and test again: both slow it down a lot.');
+  }
   return { quality, opponents, reasons };
 }

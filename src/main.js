@@ -1,7 +1,8 @@
 // Composition root: owns the screen state machine and wires input → session → world, audio and HUD.
 
+import * as THREE from 'three';
 import { AudioEngine } from './audio/audio.js';
-import { describeDevice, inspectDevice, measure, recommend, SMOOTH } from './core/device.js';
+import { describeDevice, inspectDevice, LEVELS, measure, recommend, SMOOTH } from './core/device.js';
 import { FixedLoop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { load, save } from './core/storage.js';
@@ -408,7 +409,14 @@ class Game {
     const going = () => this.testing === test && !document.hidden;
     const runs = {};
     this.setScreen('test');
-    for (const level of ['low', 'medium', 'high']) {
+    const drive = async (ms) => {
+      test.times = [];
+      test.last = 0;
+      this.busy = 0;
+      await wait(ms);
+      return going() && test.times.length > 2 ? { ...measure(test.times), code: this.busy } : null;
+    };
+    for (const level of LEVELS) {
       progress(level, runs);
       await wait(60); // lets the page show it
       if (!going()) break;
@@ -425,13 +433,12 @@ class Game {
       this.applySize();
       await world.warmUp();
       await wait(900); // the first pictures of a level still load things
-      test.times = [];
-      this.busy = 0;
-      await wait(3000);
-      if (!going() || test.times.length < 3) break;
-      runs[level] = { ...measure(test.times), code: this.busy };
-      if (runs[level].fps < SMOOTH - 6) break;
+      const run = await drive(3000);
+      if (!run) break;
+      runs[level] = run;
+      if (run.fps < SMOOTH - 6) break;
     }
+    const details = going() && Object.values(runs).at(-1)?.fps < 45 ? await this.#findBrake(drive, progress, runs) : {};
     const done = going();
     this.testing = null;
     settings.quality = own;
@@ -441,9 +448,32 @@ class Game {
     this.showMenu();
     this.applySize();
     if (!done) return null;
-    const result = { runs, advice: recommend(runs, { phone }), when: new Date().toISOString().slice(0, 10) };
+    const result = { runs, details, advice: recommend(runs, { phone }), when: new Date().toISOString().slice(0, 10) };
     save('device-test', result);
     return result;
+  }
+
+  /** On a slow device: the last level again without this or that, to learn what costs the time. For the text to copy. */
+  async #findBrake(drive, progress, runs) {
+    const { world } = this;
+    const found = {};
+    const plain = new THREE.MeshBasicMaterial({ color: '#7d8791' });
+    const tries = {
+      'a quarter of the pixels': [() => { world.scales = [0.5, 0.5]; this.applySize(); }, () => { world.scales = [1, 1]; this.applySize(); }],
+      'no light or pictures on anything': [() => { world.scene.overrideMaterial = plain; }, () => { world.scene.overrideMaterial = null; }],
+      'no plants': [() => world.showPlants(false), () => world.showPlants(true)],
+    };
+    for (const [name, [change, back]] of Object.entries(tries)) {
+      progress('brake', runs);
+      change();
+      await new Promise((resolve) => { setTimeout(resolve, 350); });
+      const run = await drive(1300);
+      back();
+      if (!run) break;
+      found[name] = Math.round(run.fps);
+    }
+    plain.dispose();
+    return found;
   }
 
   startRace() {
@@ -522,7 +552,12 @@ class Game {
     }
     this.busy = (this.busy ?? 0) * 0.95 + (performance.now() - begun + (this.stepping ?? 0)) * 0.05; // milliseconds of code per picture
     this.stepping = 0;
-    if (screen === 'test') { this.testing?.times.push(dt * 1000); return; }
+    if (screen === 'test') {
+      // The clock itself: `dt` is cut off at a tenth of a second.
+      if (this.testing?.last) this.testing.times.push(begun - this.testing.last);
+      if (this.testing) this.testing.last = begun;
+      return;
+    }
     if (settings.fps && session) this.hud.countFrame(dt, world.renderScale, this.busy);
     $('hud-fps').hidden = !settings.fps;
     this.#adaptResolution(dt);

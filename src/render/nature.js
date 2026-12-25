@@ -8,6 +8,7 @@ import { SEA_LEVEL } from '../track/heightfield.js';
 import { getTexture } from './assets.js';
 import { withBakedLight } from './lighting.js';
 import { PLANTS } from './plants.js';
+import { SURFACE } from './surface.js';
 
 const CANOPY = 256; // square at the lower right of every plant picture
 
@@ -58,7 +59,9 @@ function starGeometry(plant, image) {
 
 function plantMaterial(plant, map, normals, shared) {
   const { width, height } = map.image;
-  return withBakedLight(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide }), shared, function plantCard(shader) {
+  const base = new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide });
+  if (SURFACE.plain) base.defines = { PLAIN: '' };
+  return withBakedLight(base, shared, function plantCard(shader) {
     shader.uniforms.uNormals = { value: normals };
     shader.uniforms.uPicture = { value: new THREE.Vector2(width, height) };
     shader.uniforms.uTall = { value: plant.height };
@@ -96,6 +99,10 @@ function plantMaterial(plant, map, normals, shared) {
         diffuseColor *= leaf;`)
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = 1.;
+        #ifdef PLAIN
+        vec3 normal = normalize((viewMatrix * vec4(normalize(eye) + vec3(0., .6, 0.), 0.)).xyz);
+        vec3 nonPerturbedNormal = normal;
+        #else
         vec3 relief = texture2D(uNormals, vMapUv).xyz * 2. - 1.;
         vec3 world = relief.x * vCardR + relief.y * vCardU + relief.z * vCardN * sign(facing);
         // Upright cards share one round shape turned to the viewer. Lit each by its own direction, they
@@ -106,13 +113,15 @@ function plantMaterial(plant, map, normals, shared) {
           world = relief.x * sign(dot(vCardR, across)) * across + vec3(0., relief.y, 0.) + relief.z * toEye;
         }
         vec3 normal = normalize((viewMatrix * vec4(world, 0.)).xyz);
-        vec3 nonPerturbedNormal = normal;`);
+        vec3 nonPerturbedNormal = normal;
+        #endif`);
   });
 }
 
 export class Nature {
   constructor(group, track, terrain, shared, field, amount, keepOut) {
     this.materials = [];
+    this.meshes = [];
     const lists = this.#plant(track, terrain, field, amount, keepOut);
     for (const plant of PLANTS) {
       const items = lists.get(plant);
@@ -194,8 +203,10 @@ export class Nature {
     });
     mesh.geometry.setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 3));
     mesh.frustumCulled = false;
+    mesh.renderOrder = 1; // after the solid ground, so hidden leaves cost nothing
     mesh.castShadow = plant.height > 4;
     group.add(mesh);
+    this.meshes.push(mesh);
     this.materials.push(mesh.material);
   }
 }
