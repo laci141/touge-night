@@ -47,7 +47,7 @@ export function profileFor(track, spec, grip) {
 const SNAPSHOT = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'bodyRoll', 'bodyPitch', 'wheelSpin', 'steerAngle', 'rpm'];
 
 export class RaceSession {
-  constructor({ track, mode = 'trial', carId, color, finish, weather = 'wet', difficulty = 'street', opponents = 4, laps, ghost = null, rival = null, records = null, seed = 7, assist = false }) {
+  constructor({ track, mode = 'trial', carId, color, finish, weather = 'wet', difficulty = 'street', opponents = 4, laps, ghost = null, rival = null, records = null, seed = 7, assist = false, order = null }) {
     Object.assign(this, { track, mode, weather, difficulty, ghost: rival?.ghost ?? ghost, rival, records, assist });
     this.rules = MODES[mode];
     this.grip = WEATHER[weather].grip;
@@ -69,7 +69,7 @@ export class RaceSession {
     this.recorder = new GhostRecorder();
     this.entries = [];
     const count = mode === 'race' ? clamp(opponents, 3, RIVALS.length) : 0;
-    this.#addRivals(count, spec);
+    this.#addRivals(count, spec, order);
     this.player = this.#addEntry({
       name: 'You', spec, color: color ?? spec.body.colors[0], finish: finish ?? 'metallic', isPlayer: true, slot: count,
     });
@@ -91,18 +91,21 @@ export class RaceSession {
 
   // --- Setup ------------------------------------------------------------------------------------
 
-  #addRivals(count, playerSpec) {
+  /** @param order which rival stands in which place on the grid; places in front are quicker */
+  #addRivals(count, playerSpec, order) {
     const base = DIFFICULTY[this.difficulty].pace;
     const target = this.profile.lapTime / base;
     for (let i = 0; i < count; i++) {
-      const spec = CARS[(CARS.indexOf(playerSpec) + 1 + i) % CARS.length];
+      const who = order?.[i] ?? i; // name, car and colours belong together
+      const spec = CARS[(CARS.indexOf(playerSpec) + 1 + who) % CARS.length];
       const profile = profileFor(this.track, spec, this.grip);
       // Equalise machinery, then spread the field by a couple of percent from front to back.
       const skill = clamp(profile.lapTime / target, 0.72, 1) * (1.012 - i * Math.min(0.012, 0.06 / count));
       const entry = this.#addEntry({
-        name: RIVALS[i], spec, color: spec.body.colors[(i + 2) % spec.body.colors.length],
-        finish: ['metallic', 'stripes', 'matte'][i % 3], isPlayer: false, slot: i,
+        name: RIVALS[who], spec, color: spec.body.colors[(who + 2) % spec.body.colors.length],
+        finish: ['metallic', 'stripes', 'matte'][who % 3], isPlayer: false, slot: i,
       });
+      entry.who = who;
       entry.driver = new AiDriver(entry.car, profile, { skill: Math.min(1, skill), seed: 11 + i * 17 });
     }
   }

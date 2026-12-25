@@ -5,6 +5,7 @@ import { KEYS } from '../core/input.js';
 import { formatDelta, formatTime } from '../core/math.js';
 import { load, save } from '../core/storage.js';
 import { CARS, displayStats, FINISHES, getCar } from '../physics/carSpecs.js';
+import { POINTS, ROUNDS } from '../race/cup.js';
 import { dailyChallenge } from '../race/daily.js';
 import { cleanName, lapLink, packLap, sendLink } from '../race/lapLink.js';
 import { MEDALS, medalFor, medalTargets, nextMedal, wonMedal } from '../race/medals.js';
@@ -43,6 +44,8 @@ function verdict(track, spec, weather, lap) {
   return { medal, next, text: `${medal ? `${medal.label} medal.` : 'No medal yet.'}${next ? ` ${next.label} takes ${goalTime(next.time)}.` : ''}` };
 }
 
+const ordinal = (place) => ['', '1st', '2nd', '3rd'][place] ?? `${place}th`;
+
 function radios(fieldset, name, options, current, onChange) {
   fieldset.querySelectorAll('label').forEach((n) => n.remove());
   for (const { value, content, style, label } of options) {
@@ -74,8 +77,8 @@ function outline(track) {
 
 export class Menu {
   /** @param on { change(key), start, resume, restart, quit, exportGhost, importGhost } */
-  constructor(settings, getTrack, records, dailyLog, on) {
-    Object.assign(this, { settings, getTrack, records, dailyLog, on });
+  constructor(settings, getTrack, records, dailyLog, cup, on) {
+    Object.assign(this, { settings, getTrack, records, dailyLog, cup, on });
     const set = (key) => (value) => { settings[key] = value; on.change(key); this.refresh(); };
     const simple = (map) => Object.entries(map).map(([value, o]) => ({ value, content: [o.label] }));
 
@@ -127,12 +130,13 @@ export class Menu {
     $('tune-reset').addEventListener('click', () => { settings.tune[settings.car] = { ...STOCK }; on.change('tune'); this.refresh(); });
     $('car-prev').addEventListener('click', step(-1));
     $('car-next').addEventListener('click', step(1));
-    for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'restart'], ['result-quit', 'quit'], ['invite-start', 'race'], ['invite-quit', 'quit']]) {
+    for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'again'], ['cup-start', 'cup'], ['result-quit', 'quit'], ['invite-start', 'race'], ['invite-quit', 'quit']]) {
       $(id).addEventListener('click', () => on[action]());
     }
     this.#wireGhosts();
     this.#wireSend();
     this.#wireDevice();
+    this.#wireCup(set);
     this.showKeys();
     this.refresh();
   }
@@ -180,6 +184,7 @@ export class Menu {
     $('best').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
     this.#medals(spec);
     this.#daily();
+    this.#cupCard();
   }
 
   /** Rims, stripes and aero parts of the chosen car. Every choice turns the car to the side it changes. */
@@ -213,6 +218,56 @@ export class Menu {
     const rank = won ? MEDALS.findIndex((m) => m.id === won.id) : MEDALS.length;
     const goals = medalTargets(track, spec, settings.weather).map((medal, i) => el('span', { className: i >= rank ? 'won' : '', title: `${medal.label}${i >= rank ? ', won' : ''}` }, disc(medal), goalTime(medal.time)));
     $('medals').replaceChildren(el('small', { textContent: `Medals ${count}/${TRACKS.length * Object.keys(WEATHER).length}` }), ...goals.reverse());
+  }
+
+  #cupCard() {
+    const { cup } = this;
+    $('cup-short').textContent = cup.running ? `Race ${cup.round + 1} of ${ROUNDS.length}` : '';
+    const best = Object.keys(DIFFICULTY).filter((d) => cup.best[d]).at(-1);
+    $('cup-line').textContent = cup.running ? `You are ${ordinal(cup.place())}. Go on where you stopped`
+      : best ? `Best on ${DIFFICULTY[best].label}: ${cup.best[best] === 1 ? 'champion' : ordinal(cup.best[best])}` : 'Four circuits, one car, points for every race';
+  }
+
+  #wireCup(set) {
+    const { settings, cup } = this;
+    for (const [id, name, options] of [['cup-difficulty', 'difficulty', Object.entries(DIFFICULTY).map(([value, d]) => ({ value, content: [d.label] }))], ['cup-opponents', 'opponents', RIVAL_COUNTS.map((value) => ({ value, content: [String(value)] }))]]) {
+      this[`draw-${id}`] = () => radios($(id), `cup${name}`, options, settings[name], (value) => { set(name)(value); this.syncRadios(); });
+    }
+    $('cup-open').addEventListener('click', () => this.showCup());
+    $('cup-close').addEventListener('click', () => { $('cup').hidden = true; this.refresh(); $('cup-open').focus({ preventScroll: true }); });
+    let sure = false;
+    $('cup-clear').addEventListener('click', () => {
+      if (!sure) { sure = true; $('cup-clear').textContent = 'Lose all points?'; setTimeout(() => { sure = false; $('cup-clear').textContent = 'Start over'; }, 3000); return; }
+      cup.clear();
+      this.showCup();
+    });
+  }
+
+  /** The page of the championship: before the start, between two races and at the end. */
+  showCup() {
+    const { cup, settings } = this;
+    const { state, round, done } = cup;
+    const fresh = !round;
+    const rows = cup.standings();
+    const place = done ? cup.place() : 0;
+    const car = getCar(state && !done ? state.car : settings.car);
+    $('cup-title').replaceChildren(...(place && place <= 3 ? [disc(MEDALS.find((m) => m.id === ['gold', 'silver', 'bronze'][place - 1]))] : []), !done ? 'Championship' : place === 1 ? 'You are the champion' : `${ordinal(place)} in the championship`);
+    $('cup-note').textContent = fresh ? `Four races in the ${car.name}, about 20 minutes. It is saved after every race, so you can go on another day.`
+      : done ? `${DIFFICULTY[state.difficulty].label} pace, ${state.opponents} rivals, ${getCar(state.car).name}.`
+        : `You are ${ordinal(cup.place())} after ${round} of ${ROUNDS.length} races. You drive the ${car.name}.`;
+    $('cup-rounds').replaceChildren(...ROUNDS.map((r, i) => el('li', { className: i === round ? 'next' : '' }, el('i', { textContent: i + 1 }),
+      el('span', {}, this.getTrack(r.track).name, el('small', { textContent: `${HOURS[r.time]}, ${ROADS[r.weather]}` })), el('span', { textContent: i < round ? ordinal(state.races[i].indexOf('You') + 1) : i === round ? 'Next' : '' }))));
+    $('cup-choice').hidden = !fresh;
+    if (fresh) { this['draw-cup-difficulty'](); this['draw-cup-opponents'](); }
+    $('cup-table').hidden = fresh;
+    $('cup-table').replaceChildren(el('thead', {}, el('tr', {}, ...['Place', 'Driver', 'Points'].map((c) => el('th', { textContent: c })))),
+      el('tbody', {}, ...rows.map((r, i) => el('tr', { className: r.name === 'You' ? 'me' : '' }, el('td', { textContent: i + 1 }), el('td', { textContent: r.name }), el('td', { textContent: r.points })))));
+    $('cup-start').textContent = done ? 'New championship' : `Start race ${round + 1}`;
+    $('cup-clear').hidden = !cup.running;
+    $('cup-clear').textContent = 'Start over';
+    $('cup').hidden = false;
+    $('cup').scrollTop = 0;
+    $('cup-start').focus({ preventScroll: true });
   }
 
   #daily() {
@@ -368,7 +423,7 @@ export class Menu {
 
   /** Re-checks the radios after settings changed from outside (ghost import, quality fallback). */
   syncRadios() {
-    for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera', 'opponents']) {
+    for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera', 'opponents', 'difficulty']) {
       const input = document.getElementById(`${key}-${this.settings[key]}`);
       if (input) input.checked = true;
     }
@@ -379,8 +434,7 @@ export class Menu {
 
   results(session, results) {
     const { mode, outcome, rows, place } = results;
-    const ordinal = ['', '1st', '2nd', '3rd'][place] ?? `${place}th`;
-    $('result-title').textContent = mode === 'race' ? (place === 1 ? 'You won' : `${ordinal} place`)
+    $('result-title').textContent = mode === 'race' ? (place === 1 ? 'You won' : `${ordinal(place)} place`)
       : outcome === 'eliminated' ? 'Out of time' : mode === 'checkpoint' ? 'You made it' : 'Time trial results';
     $('result-note').textContent = mode === 'race' ? `${session.track.name}, ${session.laps} laps. Best lap ${formatTime(results.bestLap)}.`
       : mode === 'checkpoint' ? `${results.gates} gates passed${outcome === 'finished' ? `, ${results.clock.toFixed(1)} s left` : ''}.`
@@ -396,7 +450,11 @@ export class Menu {
     this.#challenge(session, results.bestLap, medal);
 
     const { rival } = session;
-    $('again').textContent = rival ? 'Try again' : 'Race again';
+    $('again').textContent = rival ? 'Try again' : session.cup ? (this.cup.done ? 'Final standings' : 'Standings') : 'Race again';
+    if (session.cup) {
+      $('result-note').textContent = `Championship, race ${session.cup.round + 1} of ${ROUNDS.length}: ${session.track.name}. ${POINTS[place - 1]} points for you.`;
+      $('challenge').hidden = true;
+    }
     if (rival) {
       const theirs = Math.round(rival.ghost.lapTime * 1000);
       const mine = Math.round(results.bestLap * 1000);
@@ -413,11 +471,11 @@ export class Menu {
       const both = [{ name: 'You', time: results.bestLap, me: true }, { name: rival.name, time: rival.ghost.lapTime }].sort((a, b) => a.time - b.time);
       both.forEach((r, i) => body.append(el('tr', { className: r.me ? 'me' : '' }, el('td', { textContent: r.name }), el('td', { textContent: formatTime(r.time) }), el('td', { textContent: i ? formatDelta(r.time - both[0].time) : '' }))));
     } else if (mode === 'race') {
-      head('Place', 'Driver', 'Car', 'Time', 'Best lap');
+      head('Place', 'Driver', 'Car', 'Time', session.cup ? 'Points' : 'Best lap');
       const lead = rows[0].time;
       rows.forEach((r, i) => body.append(el('tr', { className: r.isPlayer ? 'me' : '' },
         el('td', { textContent: i + 1 }), el('td', { textContent: r.name }), el('td', { textContent: r.car }),
-        el('td', { textContent: i ? formatDelta(r.time - lead) : formatTime(r.time) }), el('td', { textContent: formatTime(r.bestLap) }))));
+        el('td', { textContent: i ? formatDelta(r.time - lead) : formatTime(r.time) }), el('td', { textContent: session.cup ? POINTS[i] : formatTime(r.bestLap) }))));
     } else if (results.laps.length) {
       head('Lap', 'Time', 'Sector 1', 'Sector 2', 'Sector 3');
       for (const lap of results.laps) {

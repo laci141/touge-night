@@ -15,6 +15,7 @@ import { DailyLog, dailyChallenge } from './race/daily.js';
 import { lapFromAddress } from './race/lapLink.js';
 import { medalFor, nextMedal, wonMedal } from './race/medals.js';
 import { Records } from './race/records.js';
+import { Cup } from './race/cup.js';
 import { DIFFICULTY, MODES, RaceSession, WEATHER } from './race/session.js';
 import { TIMES } from './render/environment.js';
 import { loadAssets } from './render/assets.js';
@@ -67,6 +68,8 @@ class Game {
     $('quality-chip').textContent = shortGpu(this.device.gpu);
     this.records = new Records();
     this.dailyLog = new DailyLog();
+    this.cup = new Cup();
+    this.cupRace = null; // the championship race being driven
     this.rival = null; // the friend's lap from a link, while that challenge lasts
     this.daily = null; // the challenge being driven; the garage settings stay as they are
     this.tracks = new Map();
@@ -141,9 +144,9 @@ class Game {
     this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
     this.world.setTrack(this.getTrack(this.settings.track));
     this.hud = new Hud();
-    this.menu = new Menu(this.settings, this.getTrack, this.records, this.dailyLog, {
+    this.menu = new Menu(this.settings, this.getTrack, this.records, this.dailyLog, this.cup, {
       change: (key) => this.onSetting(key),
-      start: () => this.startRace(), daily: () => { this.daily = dailyChallenge(); this.startRace(); }, resume: () => this.resume(), restart: () => this.startRace(), quit: () => this.showMenu(),
+      start: () => this.startRace(), daily: () => { this.daily = dailyChallenge(); this.startRace(); }, resume: () => this.resume(), restart: () => this.startRace(), again: () => { if (this.cupRace) this.showCup(); else this.startRace(); }, cup: () => this.startCup(), quit: () => this.showMenu(),
       race: () => { if (!this.rival) { this.settings.mode = 'trial'; this.onSetting('mode'); this.menu.syncRadios(); } this.startRace(); },
       finish: () => { this.session.finishTrial(); this.resume(); },
       exportGhost: () => {
@@ -179,6 +182,7 @@ class Game {
     input.on('pause', () => {
       if (!$('ghosts').hidden) $('ghost-close').click();
       else if (!$('device').hidden) $('device-close').click();
+      else if (!$('cup').hidden) $('cup-close').click();
       else if (this.screen === 'race') this.pause();
       else if (this.screen === 'paused') this.resume();
     });
@@ -249,7 +253,7 @@ class Game {
     }
     if (screen === 'menu') {
       if (pad.turn) { this.world.rig.turn(pad.turn * 0.045); this.lively = now + 1500; }
-      if ($('ghosts').hidden && $('device').hidden) {
+      if ($('ghosts').hidden && $('device').hidden && $('cup').hidden) {
         if (pressed.includes('lb')) $('car-prev').click();
         if (pressed.includes('rb')) $('car-next').click();
         if (pressed.includes('menu')) { this.startRace(); return; }
@@ -262,7 +266,7 @@ class Game {
   }
 
   #padBack() {
-    const way = [['ghosts', 'ghost-close'], ['device', 'device-close'], ['pause', 'resume'], ['results', 'result-quit'], ['invite', 'invite-quit'], ['tuning', 'tune-close']].find(([id]) => !$(id).hidden && $(id).getClientRects().length);
+    const way = [['ghosts', 'ghost-close'], ['device', 'device-close'], ['cup', 'cup-close'], ['pause', 'resume'], ['results', 'result-quit'], ['invite', 'invite-quit'], ['tuning', 'tune-close']].find(([id]) => !$(id).hidden && $(id).getClientRects().length);
     if (way) $(way[1]).click();
   }
 
@@ -499,7 +503,8 @@ class Game {
     this.session = null;
     // The link stays in the address until here, so a reload does not lose the challenge.
     if (location.hash.startsWith('#lap=')) history.replaceState(null, '', location.pathname + location.search);
-    if (this.daily || this.rival) {
+    if (this.daily || this.rival || this.cupRace) {
+      this.cupRace = null;
       this.daily = null;
       this.rival = null;
       this.world.setTrack(this.getTrack(this.settings.track));
@@ -516,6 +521,8 @@ class Game {
     const rival = await lapFromAddress((id) => TRACKS.some((t) => t.id === id) && this.getTrack(id));
     if (rival === undefined) return false;
     this.rival = rival;
+    this.cupRace = null;
+    $('cup').hidden = true;
     this.daily = null;
     this.session = null;
     const place = rival ?? this.settings;
@@ -617,11 +624,26 @@ class Game {
     return found;
   }
 
+  /** The next race of the championship; begins a new one when none is running. */
+  startCup() {
+    const { cup, settings } = this;
+    if (cup.done) { cup.clear(); this.menu.showCup(); return; } // choose pace and rivals again
+    if (!cup.round) cup.begin(settings);
+    this.cupRace = cup.next();
+    $('cup').hidden = true;
+    this.startRace();
+  }
+
+  showCup() {
+    this.showMenu();
+    this.menu.showCup();
+  }
+
   startRace() {
     this.#learn();
-    const { daily, rival } = this;
-    const fixed = rival ?? daily; // both bring their own circuit, car and weather
-    const settings = fixed ? { ...this.settings, mode: 'trial', track: fixed.track, car: fixed.car, time: fixed.time, weather: fixed.weather } : this.settings;
+    const { daily, rival, cupRace } = this;
+    const fixed = rival ?? daily ?? cupRace; // all bring their own circuit, car and weather
+    const settings = cupRace ? { ...this.settings, ...cupRace } : fixed ? { ...this.settings, mode: 'trial', track: fixed.track, car: fixed.car, time: fixed.time, weather: fixed.weather } : this.settings;
     this.audio.unlock();
     const track = this.getTrack(settings.track);
     this.world.setTrack(track);
@@ -633,8 +655,9 @@ class Game {
     this.session = new RaceSession({
       track, mode: settings.mode, carId: spec.id, color: settings.colors[spec.id], finish: settings.finish, weather: settings.weather,
       difficulty: settings.difficulty, opponents: settings.opponents, ghost, rival, records: this.records, seed: (Date.now() & 0xffff) + 1,
-      assist: settings.assist,
+      assist: settings.assist, order: cupRace?.order,
     });
+    this.session.cup = cupRace;
     this.session.daily = daily;
     this.session.player.tune = cleanTune(settings.tune[spec.id]);
     this.session.timeOfDay = settings.time;
@@ -745,6 +768,7 @@ class Game {
       }
       case 'finish':
         audio.cue(event.outcome === 'eliminated' ? 'out' : 'purple');
+        if (this.session.cup) this.cup.submit(event.results.rows.map((row) => row.name));
         this.setScreen('results');
         this.audio.setActive(true);
         this.menu.results(this.session, event.results);

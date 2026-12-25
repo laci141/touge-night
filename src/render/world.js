@@ -213,7 +213,7 @@ export class World {
     if (moved && this.width) this.resize(this.width, this.height);
     this.#showSign('roof');
     for (const [slot, entry] of session.entries.entries()) {
-      const model = new CarModel(entry.spec, { tune: entry.tune ?? rivalTune(slot), color: entry.color, finish: entry.finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
+      const model = new CarModel(entry.spec, { tune: entry.tune ?? rivalTune(entry.who ?? slot), color: entry.color, finish: entry.finish, shadowTexture: this.shadowTexture, simple: !this.quality.bloom });
       this.lights.attach(model, !entry.isPlayer);
       this.scene.add(model.root);
       let beam = null;

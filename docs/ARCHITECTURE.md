@@ -20,6 +20,10 @@ main.js            screen state machine, wires the layers together
 
 `RaceSession.step(dt)` is the only thing that advances a race. It reports what happened (`light`, `go`, `sector`, `lap`, `gate`, `impact`, `finish`) through an event queue. HUD, audio and effects read that queue, so the rules never call into presentation.
 
+## Championship
+
+`Cup` (`src/race/cup.js`) holds the order of finish of every race and works points and standings out of it. `ROUNDS` is the calendar, `POINTS` the scale, `FORM` how much the grid changes. `cup.next()` gives a race its settings; `startCup` in `main.js` starts it as an ordinary race and leaves the garage settings alone. A rival's name, car and colours belong together through `order`.
+
 ## Controllers and vibration
 
 `Controller` (`src/core/gamepad.js`) is read once per screen refresh through `loop.before` and gives held keys, presses and menu directions. The device touched last is in charge (`#pollPad`, `#showPad` in `main.js`): its keys go to `session.step`, where `keys.pad` selects `GamepadDriver` instead of `KeyboardDriver`. Both end at the same steering limits. `padMenu.js` moves the focus to the nearest control. `Rumble` (`src/core/rumble.js`) shakes the controller along with the road and lets phones tick at events only.
@@ -148,7 +152,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (2026-12-25) | 103 of 103 pass |
+| Unit tests (2026-12-25) | 105 of 105 pass |
 | Autopilot, 10 cars x 4 circuits, nine rivals, one lap (2026-12-24) | all 40 races finished, 0 resets; contacts that rivals cause on the player's car fell from 8 to 2 per race at the same pace, with the player driven by the old, less careful driver |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |

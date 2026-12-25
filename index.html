@@ -44,6 +44,7 @@
 <link rel="modulepreload" href="src/physics/vehicle.js">
 <link rel="modulepreload" href="src/race/coach.js">
 <link rel="modulepreload" href="src/race/daily.js">
+<link rel="modulepreload" href="src/race/cup.js">
 <link rel="modulepreload" href="src/race/ghost.js">
 <link rel="modulepreload" href="src/race/lapLink.js">
 <link rel="modulepreload" href="src/race/medals.js">
@@ -117,6 +118,10 @@
       <span class="tn-daily-head"><b>Daily challenge</b><span id="daily-streak"></span></span>
       <span id="daily-what"></span>
       <span id="daily-goal"></span>
+    </button>
+    <button type="button" id="cup-open" class="tn-daily tn-cup">
+      <span class="tn-daily-head"><b>Championship</b><span id="cup-short"></span></span>
+      <span id="cup-line"></span>
     </button>
     <fieldset class="rows" id="opt-mode"><legend>Mode</legend></fieldset>
     <div id="mode-extra">
@@ -289,6 +294,24 @@
       <button type="button" id="device-close">Close</button>
     </div>
     <button type="button" class="quiet" id="device-copy">Copy as text</button>
+  </div>
+</section>
+
+<section class="tn-screen" id="cup" hidden>
+  <div class="glass">
+    <h2 id="cup-title">Championship</h2>
+    <p id="cup-note"></p>
+    <ol id="cup-rounds"></ol>
+    <div id="cup-choice">
+      <fieldset class="segments" id="cup-difficulty"><legend>Pace</legend></fieldset>
+      <fieldset class="segments" id="cup-opponents"><legend>Rivals</legend></fieldset>
+    </div>
+    <div class="scroll"><table id="cup-table"></table></div>
+    <button type="button" class="primary" id="cup-start">Start race 1</button>
+    <div class="actions">
+      <button type="button" id="cup-clear">Start over</button>
+      <button type="button" id="cup-close">Back to garage</button>
+    </div>
   </div>
 </section>
 

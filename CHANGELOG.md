@@ -6,6 +6,8 @@
 - The first address (workers.dev), its `wrangler.jsonc`, and the code that carried laps over to the new one.
 
 ### Added
+- Championship: a race on each of the four circuits, in one car and against the same rivals, with 25 to 1 points. Saved after every race, so it can go on another day; the best result per pace is kept.
+- `cup.cjs` drives a whole championship.
 - New address: https://touge-night.pages.dev. The old one sends players on and hands over their laps, medals, ghosts and settings; the better lap stays, and challenge links go along.
 - Controllers (Xbox, PlayStation and others with the standard layout): stick and triggers are analog, the garage, pause and results can be used with them too, and help texts name their buttons. Pulling the plug pauses the race.
 - Vibration at hits, kerbs, drifts and nitro on controllers, and at hits, kerbs, nitro and the start on Android phones, with a switch in the garage.
