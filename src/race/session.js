@@ -22,14 +22,18 @@ export const MODES = {
   checkpoint: { label: 'Checkpoint', competitive: true },
 };
 /**
- * The rivals' cars against the same cars in the player's hands. Power alone hardly shows on a winding road, so tyres and
- * brakes follow a little. `wait`: how much a rival in front slows down for the player.
+ * The rivals' cars against the same cars in the player's hands. `power` is for cars with a modest engine, `big` for those
+ * above BIG_ENGINE. Power alone hardly shows on a winding road, so tyres and brakes follow a little. `wait`: how much a
+ * rival in front slows down for the player; `chase`: how much one behind speeds up.
  */
 export const STRENGTH = {
-  weak: { label: 'Easy', power: 0.8, grip: 0.91, wait: 1 },
-  normal: { label: 'Normal', power: 1, grip: 1, wait: 1 },
-  strong: { label: 'Hard', power: 1.4, grip: 1.12, wait: 0.4 },
+  weak: { label: 'Easy', power: 0.8, big: 0.7, grip: 0.89, wait: 1, chase: 0.2 },
+  normal: { label: 'Normal', power: 1, big: 1, grip: 1, wait: 1, chase: 1 },
+  strong: { label: 'Hard', power: 1.35, big: 1.45, grip: 1.12, wait: 0.4, chase: 1 },
 };
+const BIG_ENGINE = 441e3; // watts, 600 hp: Fiamma V8, Vanta X1, Colosse 16 and Raiden E4
+/** Engine of a rival's car as a part of the original one. */
+export const enginePart = (spec, strength) => STRENGTH[strength][spec.power > BIG_ENGINE ? 'big' : 'power'];
 export const DIFFICULTY = {
   relaxed: { label: 'Relaxed', pace: 0.84, gateSeconds: 7.4 },
   street: { label: 'Street', pace: 0.9, gateSeconds: 8.1 },
@@ -107,7 +111,8 @@ export class RaceSession {
     for (let i = 0; i < count; i++) {
       const who = order?.[i] ?? i; // name, car and colours belong together
       const stock = CARS[(CARS.indexOf(playerSpec) + 1 + who) % CARS.length];
-      const { power, grip } = STRENGTH[this.strength];
+      const { grip } = STRENGTH[this.strength];
+      const power = enginePart(stock, this.strength);
       const spec = power === 1 ? stock : { ...stock, power: stock.power * power, muFront: stock.muFront * grip, muRear: stock.muRear * grip, brake: stock.brake * grip };
       const profile = profileFor(this.track, spec, this.grip);
       const usual = power === 1 ? profile : profileFor(this.track, stock, this.grip);
@@ -203,7 +208,8 @@ export class RaceSession {
         else if (this.assist && this.phase === 'racing') input = this.#assistBraking(input, car);
       } else {
         const lead = car.progress - player.car.progress;
-        const pace = 1 - clamp(lead / 400, -0.045, 0.06 * STRENGTH[this.strength].wait);
+        const { wait, chase } = STRENGTH[this.strength];
+        const pace = 1 - clamp(lead / 400, -0.045 * chase, 0.06 * wait);
         input = entry.driver.update(dt, cars, { pace });
         if (entry.driver.wantsReset) { car.recover(car.proj.s); entry.ghostTimer = GHOSTED_SECONDS; entry.driver.stuckTime = 0; }
       }

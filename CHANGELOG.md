@@ -6,7 +6,7 @@
 - The first address (workers.dev), its `wrangler.jsonc`, and the code that carried laps over to the new one.
 
 ### Added
-- Difficulty, three buttons for races and the championship: Easy, Normal and Hard. They give the rivals 20 % less, the same or 40 % more engine power. Tyres and brakes follow a little, so stronger rivals lap about 9 % faster; they also wait less for a player who falls behind.
+- Difficulty, three buttons for races and the championship: Easy, Normal and Hard. They change the engines of the rivals: by −20 or +35 %, and by −30 or +45 % for cars above 600 hp. On Easy a rival behind hardly speeds up to catch the player. Tyres and brakes follow a little, so stronger rivals lap about 9 % faster; they also wait less for a player who falls behind.
 - Championship: a race on each of the four circuits, in one car and against the same rivals, with 25 to 1 points. Saved after every race, so it can go on another day; the best result per pace is kept.
 - `cup.cjs` drives a whole championship.
 - New address: https://touge-night.pages.dev. The old one sends players on and hands over their laps, medals, ghosts and settings; the better lap stays, and challenge links go along.

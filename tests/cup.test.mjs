@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Cup, POINTS, ROUNDS } from '../src/race/cup.js';
-import { RaceSession } from '../src/race/session.js';
+import { enginePart, RaceSession } from '../src/race/session.js';
+import { CARS } from '../src/physics/carSpecs.js';
 import { TRACKS, getTrackDef } from '../src/track/trackData.js';
 import { Track } from '../src/track/track.js';
 
@@ -60,4 +61,7 @@ test('rival power: weaker, normal and stronger rivals finish in that order; the 
   const [weak, normal, strong] = ['weak', 'normal', 'strong'].map(finish);
   assert.ok(weak.mean > normal.mean && strong.mean < normal.mean * 0.95, [weak.mean, normal.mean, strong.mean].join(' '));
   assert.equal(weak.power, strong.power);
+  const big = CARS.filter((c) => enginePart(c, 'weak') === 0.7).map((c) => c.id).sort();
+  assert.deepEqual(big, ['colosse', 'fiamma', 'raiden', 'vanta']);
+  for (const c of CARS) assert.deepEqual([enginePart(c, 'normal'), enginePart(c, 'strong')], [1, big.includes(c.id) ? 1.45 : 1.35]);
 });

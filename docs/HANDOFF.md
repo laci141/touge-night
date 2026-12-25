@@ -38,7 +38,7 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [x] Huawei Mate 10 Pro (Mali-G72), 5 ellenfél: Basic 60 FPS (leglassabb 56, kód 8,6 ms), Low 42 FPS (28, kód 11,9 ms). Energiatakarékos módban a régi Low csak 13 FPS volt
 - [x] PC, Radeon RX 580: High 91 FPS (leglassabb 88, kód 2,6 ms), Medium, Low és Basic 120 FPS, 5 ellenféllel mérve
 - [x] Mate 10 Pro: Basic + `Save battery`, 10 perc játék után sem melegszik
-- [ ] Nehézség (Easy: −20%, Normal, Hard: +40% motorerő): elég nagy-e a különbség (`STRENGTH` a `session.js` fájlban). Mérve: a Hard körülbelül 9%-kal gyorsabb kör
+- [ ] Nehézség (Easy −20/−30%, Hard +35/+45% motorerő, a nagyobb 600 lóerő felett): elég nagy-e a különbség (`STRENGTH` a `session.js` fájlban). Mérve: a Hard körülbelül 9%-kal gyorsabb kör
 - [ ] Bajnokság végig vezetve: jó-e a nehézség és a pontozás (`cup.js`)
 - [ ] Készülékteszt (`Test this device` a garázsban) régi és új telefonon: jó-e az ajánlás. A `Copy as text` szövegét érdemes elküldeni
 - [x] Firefox 162 és WebKitGTK 2.52 (a Safari motorja): garázs, verseny, szünet, mind a négy grafikai szint árnyalói jók (2026-12-25, videókártya nélkül)
