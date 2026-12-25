@@ -1,6 +1,7 @@
 // Guided first lap. Watches the session and returns at most one short tip at a time. Pure logic:
 // the HUD only prints the text, and nothing here changes the race.
 
+import { keyFor } from '../core/input.js';
 import { wrapAngle } from '../core/math.js';
 
 const MIN_SHOW = 1.6;   // seconds a tip stays up, so it can be read
@@ -9,7 +10,7 @@ const STEP = 0.1;       // tips are re-evaluated ten times a second
 const WORDS = {
   keyboard: {
     gas: 'Hold W or the up arrow to drive', brake: 'Brake now: S or the down arrow', steer: 'Steer with A and D. Short taps are enough',
-    drift: 'Hairpin ahead. Turn in, tap Space, stay on the gas', nitro: 'Clear road. Hold E for nitro', reset: 'Stuck? Press R to get back on the road',
+    drift: 'Hairpin ahead. Turn in, tap Space, stay on the gas', nitro: `Clear road. Hold ${keyFor('Nitro')} for nitro`, reset: `Stuck? Press ${keyFor('Reset car')} to get back on the road`,
   },
   touch: {
     gas: 'Hold Gas to drive', brake: 'Brake now', steer: 'Steer with Left and Right. Short taps are enough',
@@ -25,6 +26,8 @@ export class Coach {
     this.shown = 0;
     this.clock = 0;
     this.still = 0;
+    this.moved = false; // since the start or the last reset: who has not driven yet is not stuck
+    this.resets = session.resets;
     this.hits = 0;
     this.count = {};
     this.done = false;
@@ -40,6 +43,12 @@ export class Coach {
     const { session } = this;
     if (this.done || session.phase === 'finished') return (this.text = '');
     this.shown += dt;
+    if (session.resets !== this.resets) {
+      this.resets = session.resets;
+      this.moved = false;
+      this.still = 0;
+      if (this.id === 'reset') { this.id = ''; this.text = ''; }
+    }
     this.clock -= dt;
     if (this.clock > 0) return this.text;
     this.clock = STEP;
@@ -67,9 +76,10 @@ export class Coach {
     const v = Math.max(speed, 4);
     const s = car.proj.s;
 
+    if (speed > 4) this.moved = true;
     const lost = speed < 1.5 || Math.abs(wrapAngle(car.yaw - car.proj.heading)) > 1.9;
     this.still = lost ? this.still + STEP : 0;
-    if (this.still > 2.5 && session.time > 6) return tip('reset', 3) ?? none;
+    if (this.moved && this.still > 2.5) return tip('reset', 3) ?? none;
     if (speed < 6) return tip('gas', 2) ?? none;
     if (this.hits >= 3 && !session.assist) {
       const help = tip('assist', 1, 'Hitting the rail? Turn on Brake assist in the garage');

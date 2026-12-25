@@ -8,6 +8,8 @@ import { CAMERA_LABELS } from '../render/cameraRig.js';
 const $ = (id) => document.getElementById(id);
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
+const DEBUG = new URLSearchParams(location.search).has('debug');
+
 const sizes = new Map();
 
 function fitCanvas(canvas) {
@@ -33,7 +35,7 @@ export class Hud {
     this.cache = new Map();
     this.lights = [...$('hud-lights').children];
     this.nitroButton = document.querySelector('#touch [data-key=nitro]');
-    this.messageTimer = 0;
+    this.messageEnd = 0; // by the clock: a slow computer must not keep a message longer
     this.queued = null;
     this.fps = { frames: 0, time: 0 };
   }
@@ -80,7 +82,7 @@ export class Hud {
     const el = $('hud-message');
     el.replaceChildren(title, Object.assign(document.createElement('small'), { textContent: note }));
     el.className = title ? `show ${tone}` : '';
-    this.messageTimer = title ? seconds : 0;
+    this.messageEnd = title ? performance.now() + seconds * 1000 : 0;
   }
 
   tip(text) {
@@ -99,13 +101,13 @@ export class Hud {
     this.message(`${CAMERA_LABELS[mode]} camera`, '', '', 0.9);
   }
 
-  /** Frames per second over the last half second, the resolution the game settled on, and the milliseconds its code takes per picture. */
+  /** Frames per second over the last half second. With ?debug in the address also the resolution the game settled on and the milliseconds its code takes per picture. */
   countFrame(dt, scale, busy) {
     const { fps } = this;
     fps.frames++;
     fps.time += dt;
     if (fps.time < 0.5) return;
-    this.#text('hud-fps', `${Math.round(fps.frames / fps.time)} fps, ${Math.round(scale * 100)}%, code ${busy.toFixed(1)} ms`);
+    this.#text('hud-fps', `${Math.round(fps.frames / fps.time)} FPS${DEBUG ? `, ${Math.round(scale * 100)}%, code ${busy.toFixed(1)} ms` : ''}`);
     fps.frames = 0;
     fps.time = 0;
   }
@@ -135,12 +137,13 @@ export class Hud {
     const { session } = this;
     const { player } = session;
     const { car } = player;
-    if (this.messageTimer > 0 && (this.messageTimer -= dt) <= 0) {
+    if (this.messageEnd && performance.now() >= this.messageEnd) {
+      this.messageEnd = 0;
       $('hud-message').classList.remove('show');
       if (this.queued) { this.message(...this.queued); this.queued = null; }
     }
     // The coach may already be saying the same thing.
-    if (session.wrongWay > 0.8 && this.messageTimer <= 0 && $('hud-tip').hidden) this.message('Wrong way', document.body.classList.contains('touch') ? 'Tap Reset' : 'Press R to reset', 'warn', 0.6);
+    if (session.wrongWay > 0.8 && !this.messageEnd && $('hud-tip').hidden) this.message('Wrong way', document.body.classList.contains('touch') ? 'Tap Reset' : 'Press R to reset', 'warn', 0.6);
 
     const { phase, mode } = session;
     this.lights.forEach((el, i) => {

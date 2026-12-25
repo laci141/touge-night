@@ -8,6 +8,13 @@ const HELD = {
 };
 const PRESSED = { KeyC: 'camera', KeyP: 'pause', Escape: 'pause', KeyL: 'line', KeyM: 'mute', KeyF: 'fullscreen' };
 
+/** What every help text calls the keys above. */
+export const KEYS = [
+  ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
+  ['Camera', 'C'], ['Pause', 'Esc or P'], ['Racing line', 'L'], ['Mute', 'M'], ['Full screen', 'F'],
+];
+export const keyFor = (what) => KEYS.find(([name]) => name === what)[1];
+
 export class Input {
   constructor(target = window) {
     this.counts = {};

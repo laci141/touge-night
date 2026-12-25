@@ -136,6 +136,7 @@
     <fieldset class="segments" id="opt-weather"><legend>Road</legend></fieldset>
     <fieldset class="segments" id="opt-camera"><legend>Camera</legend></fieldset>
     <fieldset class="segments" id="opt-quality"><legend>Graphics</legend></fieldset>
+    <p id="auto-note" role="status" hidden></p>
     <button type="button" id="device-open">Test this device</button>
     <p id="quality-note" hidden>No graphics card in use. Turn on hardware acceleration in the browser for a smoother, better picture.</p>
     <div class="toggles">
@@ -153,6 +154,7 @@
       <div class="tn-sample" aria-hidden="true"><span>Left</span><span>Right</span><span>Gas</span></div>
     </div>
     <p class="credit">Wheels based on <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Car Concept</a> by Eric Chadwick, DGG, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified.</p>
+    <button type="button" id="world-more" tabindex="-1" aria-hidden="true">More settings ↓</button>
   </section>
 
   <section class="glass" id="panel-car" aria-label="Car">
@@ -228,6 +230,8 @@
     <button type="button" id="restart">Restart</button>
     <button type="button" id="quit">Back to garage</button>
     <button type="button" class="quiet" data-fullscreen>Full screen</button>
+    <fieldset class="segments" id="pause-quality"><legend>Graphics</legend></fieldset>
+    <label class="tn-volume">Volume <input type="range" id="pause-volume" min="0" max="100" step="5"></label>
     <dl id="key-list"></dl>
   </div>
 </section>

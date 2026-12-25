@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Input, keyFor } from '../src/core/input.js';
 import { Coach } from '../src/race/coach.js';
 import { Records } from '../src/race/records.js';
 import { RaceSession } from '../src/race/session.js';
@@ -58,7 +59,27 @@ test('coach: a guided lap teaches gas, start line, braking, drift and nitro, the
   assert.equal(coach.text, '');
 });
 
-test('coach: a player who stands still is told how to move and how to reset; touch wording differs', () => {
+test('coach: only a car that has driven can be stuck, and a reset takes the tip away', () => {
+  const session = new RaceSession({ track: hero, mode: 'trial', carId: 'kaze' });
+  const coach = new Coach(session);
+  const drive = (seconds, keys) => { const seen = new Set(); for (let t = 0; t < seconds; t += DT) { session.step(DT, keys); seen.add(coach.update(DT)); } return [...seen].join('|'); };
+  assert.doesNotMatch(drive(20, {}), /Stuck/, 'has not moved yet');
+  drive(4, { up: true });
+  assert.match(drive(12, { down: false, handbrake: true }), /Stuck\? Press R/);
+  session.step(DT, { reset: true });
+  assert.doesNotMatch(coach.update(DT), /Stuck/, 'gone at once');
+  assert.doesNotMatch(drive(8, {}), /Stuck/, 'and stays away until the car has moved');
+});
+
+test('help texts name the real keys', () => {
+  const pressed = (code) => { const target = new EventTarget(); const input = new Input(target); input.enabled = true; const hits = []; for (const a of ['camera', 'pause', 'line', 'mute', 'fullscreen']) input.on(a, () => hits.push(a)); target.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code })); return hits[0] ?? Object.keys(input.keys)[0]; };
+  globalThis.HTMLElement ??= class {};
+  const codes = { E: 'KeyE', Enter: 'Enter', Space: 'Space', R: 'KeyR', C: 'KeyC', Esc: 'Escape', P: 'KeyP', L: 'KeyL', M: 'KeyM', F: 'KeyF' };
+  const does = { 'Handbrake drift': 'handbrake', Nitro: 'nitro', 'Reset car': 'reset', Camera: 'camera', Pause: 'pause', 'Racing line': 'line', Mute: 'mute', 'Full screen': 'fullscreen' };
+  for (const [what, action] of Object.entries(does)) for (const key of keyFor(what).split(' or ')) assert.equal(pressed(codes[key]), action, `${what}: ${key}`);
+});
+
+test('coach: a player who stands still is told how to move; touch wording differs', () => {
   const session = new RaceSession({ track: hero, mode: 'trial', carId: 'kaze' });
   const coach = new Coach(session, { touch: true });
   const seen = new Set();

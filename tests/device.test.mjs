@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { firstQuality, LARGEST_PICTURE, measure, recommend } from '../src/core/device.js';
+import { firstQuality, LARGEST_PICTURE, measure, nextLevel, recommend } from '../src/core/device.js';
 
 /** Width and height from the header of a WebP file. */
 function size(file) {
@@ -45,4 +45,20 @@ test('advice: the best level that stays smooth, and fewer rivals when it does no
   assert.match(recommend({ basic: run(33, 25) }).reasons.join(' '), /processor/);
   assert.match(recommend({ basic: run(30, 5, 29, true) }, { phone: true }).reasons.join(' '), /30 FPS.*battery saver/);
   assert.equal(recommend({ basic: run(58, 4, 20) }).opponents, 3, 'stutter is not smooth');
+});
+
+test('Auto goes down when a race was slow, tries a better level once, and never swings to and fro', () => {
+  const slow = { fps: 40, wanted: 60, scale: 0.55 };
+  const fine = { fps: 60, wanted: 60, scale: 1 };
+  let state = { level: 'medium', ceiling: 'high' };
+  state = nextLevel(state, fine);
+  assert.equal(state.level, 'high');
+  state = nextLevel(state, slow);
+  assert.deepEqual(state, { level: 'medium', ceiling: 'medium' });
+  for (let i = 0; i < 5; i++) state = nextLevel(state, fine);
+  assert.equal(state.level, 'medium', 'High is not tried again');
+  assert.equal(nextLevel({ level: 'medium', ceiling: 'high' }, { ...fine, scale: 0.6 }).level, 'low', 'smooth only at half the resolution');
+  assert.equal(nextLevel({ level: 'low', ceiling: 'high' }, { fps: 30, wanted: 30, scale: 1 }, { phone: true }).level, 'low', 'phones stay cool');
+  assert.equal(nextLevel({ level: 'basic', ceiling: 'basic' }, slow).level, 'basic', 'nothing below Basic');
+  assert.equal(nextLevel({ level: 'medium', ceiling: 'high' }, { fps: 55, wanted: 60, scale: 0.88 }).level, 'medium', 'close enough stays');
 });

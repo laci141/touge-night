@@ -59,6 +59,6 @@ const ch=await p.textContent('#challenge-text'); t('challenge text',/^Kurokami P
 await p.click('#result-quit'); t('menu: your ghost',/Your ghost1:/.test(await p.textContent('#best')),await p.textContent('#best'));
 await p.click('#ghost-open'); const c2=await p.inputValue('#ghost-export'); await p.fill('#ghost-import',c2); await p.click('#ghost-load'); await p.click('#ghost-close'); t('menu: imported ghost',/Imported ghost1:/.test(await p.textContent('#best')));
 await p.click('label:has(#camera-hood)'); t('garage camera',(await S()).cam==='hood'); await p.click('label:has(#camera-chase)');
-await p.click('label:has(#opt-assist)'); await p.click('label:has(#opt-fps)'); await p.click('#start'); t('assist reaches the race',await p.evaluate(()=>tougeNight.session.assist===true)); await p.waitForTimeout(1500); t('fps readout',/\d+ fps, \d+%, code \d+\.\d ms/.test(await p.textContent('#hud-fps'))&&await p.isVisible('#hud-fps'),await p.textContent('#hud-fps'));
+await p.click('label:has(#opt-assist)'); await p.click('label:has(#opt-fps)'); await p.click('#start'); t('assist reaches the race',await p.evaluate(()=>tougeNight.session.assist===true)); await p.waitForTimeout(1500); t('fps readout',/^\d+ FPS$/.test(await p.textContent('#hud-fps'))&&await p.isVisible('#hud-fps'),await p.textContent('#hud-fps'));
 }
 t('no console errors',!errs.length,errs.join('|').slice(0,400)); console.log(ok,'ok',bad,'fail'); await b.close(); })().catch(e=>{console.error(e);process.exit(1);});

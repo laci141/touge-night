@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { AudioEngine } from './audio/audio.js';
-import { describeDevice, inspectDevice, LEVELS, measure, recommend, SMOOTH } from './core/device.js';
+import { describeDevice, inspectDevice, LEVELS, measure, nextLevel, recommend, SMOOTH } from './core/device.js';
 import { FixedLoop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { load, save } from './core/storage.js';
@@ -31,13 +31,13 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const DEFAULTS = {
   mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
-  opponents: 5, line: true, ghost: true, volume: 70, quality: null, camera: 'chase', muted: false,
+  opponents: 5, line: true, ghost: true, volume: 70, quality: 'auto', camera: 'chase', muted: false,
   assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {}, saver: false,
 };
 
 function loadSettings() {
   const settings = { ...DEFAULTS, ...load('settings', {}) };
-  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, quality: QUALITY, camera: CAMERA_LABELS, tone: TONES };
+  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, quality: { auto: 1, ...QUALITY }, camera: CAMERA_LABELS, tone: TONES };
   for (const [key, map] of Object.entries(allowed)) if (!Object.hasOwn(map, settings[key])) settings[key] = DEFAULTS[key];
   if (!TRACKS.some((t) => t.id === settings.track)) settings.track = DEFAULTS.track;
   if (!CARS.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
@@ -59,7 +59,7 @@ class Game {
     this.settings = loadSettings();
     this.device = inspectDevice();
     this.phone = matchMedia('(pointer: coarse)').matches;
-    this.settings.quality ??= this.device.quality;
+    this.auto = this.#firstAuto();
     $('quality-note').hidden = !this.device.software;
     this.records = new Records();
     this.dailyLog = new DailyLog();
@@ -71,6 +71,42 @@ class Game {
     this.input = new Input();
     this.session = null;
     this.frameTimes = [];
+  }
+
+  /** The level of graphics in use: the chosen one, or what Auto has settled on. */
+  get level() { return this.settings.quality === 'auto' ? this.auto.level : this.settings.quality; }
+
+  /** Where Auto begins: what it learned before, else what the device test found, else a guess from the graphics chip. */
+  #firstAuto() {
+    const known = (state) => QUALITY[state?.level] && QUALITY[state.ceiling] && state;
+    const tested = load('device-test', null)?.advice?.quality;
+    return known(load('auto', null)) || known({ level: tested, ceiling: tested }) || { level: this.device.quality, ceiling: 'high' };
+  }
+
+  #setAuto(state) {
+    this.auto = state;
+    save('auto', { level: state.level, ceiling: state.ceiling });
+  }
+
+  /** Between two races: Auto goes a level down when the last one was too slow, or up when there is room. */
+  #learn() {
+    const { pace, auto, world } = this;
+    this.pace = null;
+    if (this.settings.quality !== 'auto' || !pace || pace.time < 8) return;
+    const next = nextLevel(auto, { ...pace, scale: world.scales[1] }, { phone: this.phone || this.settings.saver });
+    if (next.level === auto.level) return;
+    const down = LEVELS.indexOf(next.level) < LEVELS.indexOf(auto.level);
+    this.#setAuto({ ...next, why: down ? `: ${QUALITY[auto.level].label} was too slow` : `: ${QUALITY[auto.level].label} left room` });
+    this.#applyLevel();
+  }
+
+  #applyLevel() {
+    document.body.dataset.quality = this.level;
+    this.world.scales = [1, 1];
+    this.world.setQuality(this.level);
+    this.applySize();
+    this.frameTimes = [];
+    this.settle = 1.5;
   }
 
   getTrack = (id) => {
@@ -91,8 +127,8 @@ class Game {
     if (await assets && reloadOnce()) { await progress('A new version is out. Reloading', 60); return; }
     await Promise.race([document.fonts?.load('700 20px "Barlow Condensed"') ?? null, new Promise((r) => { setTimeout(r, 1500); })]).catch(() => {});
     await progress('Planting the forest', 55);
-    document.body.dataset.quality = this.settings.quality;
-    this.world = new World($('view'), this.settings.quality);
+    document.body.dataset.quality = this.level;
+    this.world = new World($('view'), this.level);
     this.world.rig.mode = this.settings.camera;
     this.world.environment.storm.onStrike = (delay) => this.audio.thunder(delay);
     this.world.setConditions(this.settings.time, WEATHER[this.settings.weather]);
@@ -107,6 +143,7 @@ class Game {
         const ghost = this.records.loadGhost(this.settings.track, this.settings.weather);
         return ghost && encodeGhost(ghost);
       },
+      autoNote: () => `Auto picks ${QUALITY[this.auto.level].label} here${this.auto.why ?? ''}.`,
       device: () => describeDevice(this.device),
       testDevice: (progress) => this.testDevice(progress),
       stopTest: () => { this.testing = null; },
@@ -245,14 +282,29 @@ class Game {
 
   #bindFullscreen() {
     const buttons = document.querySelectorAll('[data-fullscreen]');
-    const toggle = () => Promise.resolve(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    const name = () => (document.fullscreenElement ? 'Leave full screen' : 'Full screen');
+    const refused = () => {
+      const keys = !document.body.classList.contains('touch');
+      if (this.screen === 'race') { this.hud.message('Full screen is blocked', keys ? 'Try F11' : '', '', 2.5); return; }
+      for (const button of buttons) button.textContent = keys ? 'Blocked. Try F11' : 'Blocked by the browser';
+      clearTimeout(this.blocked);
+      this.blocked = setTimeout(() => { for (const button of buttons) button.textContent = name(); }, 4000);
+    };
+    const toggle = async () => {
+      try {
+        await (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+      } catch {
+        refused();
+      }
+    };
     for (const button of buttons) {
       button.hidden = !document.fullscreenEnabled;
+      button.setAttribute('aria-live', 'polite');
       button.addEventListener('click', toggle);
     }
-    this.input.on('fullscreen', () => { if (document.fullscreenEnabled) toggle(); });
+    this.input.on('fullscreen', () => toggle());
     document.addEventListener('fullscreenchange', () => {
-      for (const button of buttons) button.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+      for (const button of buttons) button.textContent = name();
       // The browser keeps Esc for itself in full screen, so leaving it has to pause as Esc would.
       if (!document.fullscreenElement && this.screen === 'race') this.pause();
     });
@@ -349,15 +401,16 @@ class Game {
     if (key === 'track') world.setTrack(this.getTrack(settings.track));
     if (key === 'time' || key === 'weather') world.setConditions(settings.time, WEATHER[settings.weather]);
     if (key === 'quality') {
-      document.body.dataset.quality = settings.quality;
-      world.scales = [1, 1];
-      world.setQuality(settings.quality);
-      this.applySize();
+      if (settings.quality === 'auto') { save('auto', null); this.auto = this.#firstAuto(); } // chosen again: learns anew
+      this.pace = null;
+      this.#applyLevel();
+      // Changed during a race: its cars are built again for the new level, everything else goes on.
+      if (this.session) { world.setSession(this.session); world.warmUp(); }
     }
     if (key === 'tone' || key === 'seen') this.#dressButtons();
     if (key === 'camera') world.rig.mode = settings.camera;
     if (key === 'volume') this.audio.setVolume(settings.volume / 100, settings.muted);
-    if (['track', 'car', 'color', 'finish', 'quality', 'tune'].includes(key)) this.#showCar();
+    if (!this.session && ['track', 'car', 'color', 'finish', 'quality', 'tune'].includes(key)) this.#showCar();
   }
 
   #showCar(place = this.settings) {
@@ -374,6 +427,7 @@ class Game {
   }
 
   showMenu() {
+    this.#learn();
     this.session = null;
     // The link stays in the address until here, so a reload does not lose the challenge.
     if (location.hash.startsWith('#lap=')) history.replaceState(null, '', location.pathname + location.search);
@@ -423,7 +477,6 @@ class Game {
    */
   async testDevice(progress) {
     const { settings, world } = this;
-    const own = settings.quality;
     const phone = matchMedia('(pointer: coarse)').matches;
     const test = (this.testing = { times: [] });
     const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -462,15 +515,14 @@ class Game {
     const details = going() && Object.values(runs).at(-1)?.fps < 45 ? await this.#findBrake(drive, progress, runs) : {};
     const done = going();
     this.testing = null;
-    settings.quality = own;
-    world.scales = [1, 1];
-    world.setQuality(own);
-    document.body.dataset.quality = own;
+    let result = null;
+    if (done) {
+      result = { runs, details, advice: recommend(runs, { phone }), when: new Date().toISOString().slice(0, 10) };
+      save('device-test', result);
+      this.#setAuto({ level: result.advice.quality, ceiling: result.advice.quality });
+    }
+    this.#applyLevel();
     this.showMenu();
-    this.applySize();
-    if (!done) return null;
-    const result = { runs, details, advice: recommend(runs, { phone }), when: new Date().toISOString().slice(0, 10) };
-    save('device-test', result);
     return result;
   }
 
@@ -498,6 +550,7 @@ class Game {
   }
 
   startRace() {
+    this.#learn();
     const { daily, rival } = this;
     const fixed = rival ?? daily; // both bring their own circuit, car and weather
     const settings = fixed ? { ...this.settings, mode: 'trial', track: fixed.track, car: fixed.car, time: fixed.time, weather: fixed.weather } : this.settings;
@@ -641,6 +694,7 @@ class Game {
     const median = sorted[45];
     this.frameTimes = [];
     const wanted = Math.min(60, this.loop.limit || 60);
+    if (this.screen === 'race') this.pace = { fps: 1 / median, wanted, time: (this.pace?.time ?? 0) + sorted.reduce((sum, t) => sum + t, 0) };
     if (median > 1.15 / wanted && this.world.renderScale > 0.55) {
       this.world.renderScale = Math.max(0.55, this.world.renderScale * (median > 1.7 / wanted ? 0.78 : 0.88));
       this.resized = true;

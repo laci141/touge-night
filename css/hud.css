@@ -70,6 +70,7 @@ body[data-lights] #hud-tip { top: 72px; } body[data-lights] #hud-message { top: 
 #hud-fps { position: absolute; left: 20px; bottom: 2px; font: 500 12px/1 var(--num); color: var(--dim); text-shadow: 0 1px 2px #000; }
 #hud-keys { left: 16px; bottom: 18px; width: 268px; font: 500 13px/1.75 var(--text); color: var(--dim); transition: opacity .8s; }
 #hud-keys kbd { font-size: 12px; }
+#hud-keys span { display: inline-block; white-space: nowrap; margin-right: 12px; } /* a key never parts from its meaning */
 #hud-keys.gone { opacity: 0; }
 
 /* Small desktop windows */

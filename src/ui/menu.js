@@ -1,6 +1,7 @@
 // Garage, pause, results and ghost screens. Pure DOM: reports choices through callbacks and never
 // touches the simulation. All dynamic text goes through textContent.
 
+import { KEYS } from '../core/input.js';
 import { formatDelta, formatTime } from '../core/math.js';
 import { load, save } from '../core/storage.js';
 import { CARS, displayStats, FINISHES, getCar } from '../physics/carSpecs.js';
@@ -30,10 +31,6 @@ export const RIVAL_COUNTS = [3, 5, 7, 9];
 /** Colours for the words and outlines of the touch buttons. */
 export const TONES = { white: ['White', '244, 240, 231'], ice: ['Ice blue', '127, 220, 255'], green: ['Green', '67, 224, 139'], yellow: ['Yellow', '255, 214, 74'], orange: ['Orange', '255, 150, 60'], red: ['Red', '255, 92, 72'], pink: ['Pink', '255, 140, 205'] };
 const TOGGLES = [['opt-line', 'line'], ['opt-ghost', 'ghost'], ['opt-assist', 'assist'], ['opt-tips', 'tips'], ['opt-fps', 'fps'], ['opt-saver', 'saver']];
-export const KEYS = [
-  ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
-  ['Camera', 'C'], ['Pause', 'Esc or P'], ['Racing line', 'L'], ['Mute', 'M'], ['Full screen', 'F'],
-];
 
 const HOURS = { night: 'at night', sunrise: 'at sunrise', sunset: 'at sunset', day: 'by day' };
 const ROADS = { dry: 'dry', wet: 'wet', rain: 'in the rain' };
@@ -93,16 +90,25 @@ export class Menu {
     radios($('opt-time'), 'time', simple(TIMES), settings.time, set('time'));
     radios($('opt-weather'), 'weather', simple(WEATHER), settings.weather, set('weather'));
     radios($('opt-camera'), 'camera', simple(Object.fromEntries(Object.entries(CAMERA_LABELS).map(([k, label]) => [k, { label }]))), settings.camera, set('camera'));
-    this.setQuality = () => radios($('opt-quality'), 'quality', simple(QUALITY), settings.quality, set('quality'));
-    this.setQuality();
+    // Graphics and volume are here and on the pause page; both always show the same.
+    const levels = simple({ auto: { label: 'Auto' }, ...QUALITY });
+    for (const [id, name] of [['opt-quality', 'quality'], ['pause-quality', 'pausequality']]) radios($(id), name, levels, settings.quality, (value) => { set('quality')(value); this.syncRadios(); });
     radios($('opt-finish'), 'finish', FINISHES.filter((value) => value !== 'stripes').map((value) => ({ value, content: [{ metallic: 'Metallic', matte: 'Matte' }[value]] })), settings.finish, set('finish'));
 
     for (const [id, key] of TOGGLES) {
       $(id).checked = settings[key];
       $(id).addEventListener('change', (e) => set(key)(e.target.checked));
     }
-    $('opt-volume').value = settings.volume;
-    $('opt-volume').addEventListener('input', (e) => { settings.volume = Number(e.target.value); on.change('volume'); });
+    for (const id of ['opt-volume', 'pause-volume']) {
+      $(id).value = settings.volume;
+      $(id).addEventListener('input', (e) => {
+        settings.volume = Number(e.target.value);
+        settings.muted = false; // who moves it wants to hear something
+        on.change('volume');
+        this.syncRadios();
+      });
+    }
+    this.#wireMore();
     radios($('opt-tone'), 'tone', Object.entries(TONES).map(([value, [label, rgb]]) => ({ value, content: [], style: ['--c', `rgb(${rgb})`], label })), settings.tone, set('tone'));
     $('opt-seen').value = settings.seen;
     $('opt-seen').addEventListener('input', (e) => { settings.seen = Number(e.target.value); on.change('seen'); });
@@ -128,7 +134,7 @@ export class Menu {
     this.#wireSend();
     this.#wireDevice();
     $('key-list').replaceChildren(...KEYS.flatMap(([what, key]) => [el('dt', { textContent: what }), el('dd', {}, el('kbd', { textContent: key }))]));
-    $('hud-keys').replaceChildren(...KEYS.slice(0, 6).flatMap(([what, key], i) => [i ? '   ' : '', el('kbd', { textContent: key }), ` ${what}`]));
+    $('hud-keys').replaceChildren(...KEYS.slice(0, 6).map(([what, key]) => el('span', {}, el('kbd', { textContent: key }), ` ${what}`)));
     this.refresh();
   }
 
@@ -153,6 +159,8 @@ export class Menu {
       settings.colors[spec.id] = value;
       this.on.change('color');
     });
+    $('auto-note').hidden = settings.quality !== 'auto';
+    $('auto-note').textContent = this.on.autoNote();
     $('mode-extra').hidden = settings.mode === 'trial';
     $('opt-opponents').hidden = settings.mode !== 'race';
 
@@ -212,6 +220,17 @@ export class Menu {
     $('daily-what').textContent = `${track.name} ${HOURS[today.time]}, ${ROADS[today.weather]}. ${spec.name}`;
     $('daily-goal').replaceChildren(...(Number.isFinite(best) ? [disc(medal), `${formatTime(best)}. ${text}`] : [text.replace('No medal yet. ', '')]));
     $('daily-streak').textContent = streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row` : 'New every day';
+  }
+
+  /** In a low window the panel on the right scrolls. A button at its lower edge says so until the end is in view. */
+  #wireMore() {
+    const panel = $('panel-world');
+    const more = $('world-more');
+    const check = () => more.classList.toggle('on', panel.scrollHeight - panel.clientHeight - panel.scrollTop > 12);
+    more.addEventListener('click', () => panel.scrollBy({ top: panel.clientHeight * 0.7, behavior: 'smooth' }));
+    panel.addEventListener('scroll', check, { passive: true });
+    const watch = new ResizeObserver(check);
+    for (const node of [panel, ...panel.children]) watch.observe(node);
   }
 
   #wireGhosts() {
@@ -348,6 +367,8 @@ export class Menu {
       if (input) input.checked = true;
     }
     for (const [id, key] of TOGGLES) $(id).checked = this.settings[key];
+    document.getElementById(`pausequality-${this.settings.quality}`).checked = true;
+    $('opt-volume').value = $('pause-volume').value = this.settings.volume;
   }
 
   results(session, results) {

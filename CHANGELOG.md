@@ -3,6 +3,9 @@
 ## 2026-12-25
 
 ### Added
+- Auto graphics, the default for new players: starts with what suits the graphics chip or the device test, and goes a level down or up between two races, never during one.
+- Graphics and volume on the pause page.
+- `desktop.cjs` checks the garage, tips, messages and Auto on a computer.
 - Test this device, in the garage: shows what the phone or computer can do (graphics chip, largest picture, memory, screen), drives a few seconds of a race at each level of graphics and suggests a level and a number of rivals. The result stays on the device and can be copied as text.
 - Save battery: holds the game at a steady 30 pictures a second. The device test suggests it on phones that need Low or Basic.
 - Basic, a fourth level of graphics below Low, for old phones: simple shading instead of mirrors and roughness, shorter shaders, fewer plants. About 2.5 to 3 times as fast as Low in a software renderer.
@@ -10,11 +13,18 @@
 - `device.cjs` checks it; a unit test keeps every picture within the 4096 pixels that older phones allow.
 
 ### Changed
+- Show FPS says only `60 FPS`; the resolution and milliseconds of code appear with `?debug` in the address.
+- Moving the volume also ends Mute.
 - Phones draw no more than 60 pictures a second, 30 in the garage and 10 while paused, to stay cooler.
 - Phones with older graphics chips start on Basic instead of Medium.
 - The sky is drawn last and only where nothing covers it, on every level.
 
 ### Fixed
+- Volume lay below the edge of the garage panel in a 1080p browser window. The circuits now stand side by side there, and in lower windows More settings shows that the panel goes on.
+- "Stuck? Press R" appeared before the car had moved and stayed after a reset.
+- "Go!" and other short messages stayed longer on slow computers.
+- A refused full screen says so.
+- The key hints broke between a key and its meaning, and the nitro tip left out Enter.
 - On phones and tablets the tuning page covered the car. It is now one low panel (beside the car when held sideways) with one part at a time: rims, stripes or aero. Slim phones show the whole car.
 - The picture could turn black for a moment when the game lowered its resolution.
 - With the tuning page open its heading covered the device test and other windows on phones.

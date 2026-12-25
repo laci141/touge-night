@@ -91,3 +91,16 @@ export function recommend(runs, { phone = false } = {}) {
   if (saver) reasons.push('Save battery holds it at a steady 30 FPS, so the phone stays cooler.');
   return { quality, opponents, saver, reasons };
 }
+
+/**
+ * Auto: the level for the next race, from how the last one ran. Never changes during a race, because that stops the picture for a moment.
+ * @param state { level, ceiling } `ceiling` is the best level that has not been too slow yet
+ * @param run { fps, wanted, scale } pictures a second, how many were asked for, and the part of the resolution that was left
+ */
+export function nextLevel({ level, ceiling }, { fps, wanted, scale }, { phone = false } = {}) {
+  const at = LEVELS.indexOf(level);
+  if ((fps < wanted * 0.85 || scale < 0.7) && at > 0) return { level: LEVELS[at - 1], ceiling: LEVELS[at - 1] };
+  // A phone stays where it runs well: more work only makes it hot.
+  if (!phone && fps >= wanted * 0.95 && scale === 1 && at < LEVELS.indexOf(ceiling)) return { level: LEVELS[at + 1], ceiling };
+  return { level, ceiling };
+}
