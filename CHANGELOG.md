@@ -15,7 +15,7 @@
 - The sky is drawn last and only where nothing covers it, on every level.
 
 ### Fixed
-- On phones and tablets the tuning page covered the car. It is now one low panel (beside the car when held sideways) with one part at a time: rims, stripes or aero.
+- On phones and tablets the tuning page covered the car. It is now one low panel (beside the car when held sideways) with one part at a time: rims, stripes or aero. Slim phones show the whole car.
 - The picture could turn black for a moment when the game lowered its resolution.
 - With the tuning page open its heading covered the device test and other windows on phones.
 - The device test blamed the processor when the graphics chip was the slow part, and never showed less than 10 FPS.

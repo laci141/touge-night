@@ -119,7 +119,8 @@ export class CameraRig {
     camera.position.set(pose.x + Math.sin(a) * r, pose.y + this.lift, pose.z + Math.cos(a) * r);
     camera.up.set(0, 1, 0);
     camera.lookAt(pose.x, pose.y + 0.62, pose.z);
-    camera.fov = camera.aspect < 1 ? 66 : 44;
+    // Slim phones look wider, so that a whole car seen from the side fits between the edges.
+    camera.fov = camera.aspect < 1 ? Math.max(66, Math.atan(0.39 / camera.aspect) * 360 / Math.PI) : 44;
     const h = 1000 / camera.aspect;
     camera.setViewOffset(1000, h, shift.x * 1000, shift.y * h, 1000, h);
     camera.updateProjectionMatrix();
