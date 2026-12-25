@@ -38,13 +38,14 @@ Browser racing game in three.js 0.180 for keyboard and touch. Plain ES modules, 
 - Class names must be the game's own (`tn-...`): browser extensions style common ones such as `slider` or `overlay` on every page.
 - Raise `VERSION` in `src/race/lapLink.js` when a circuit changes shape: laps in old links would no longer fit the road.
 - Long meshes go through `tiled()` or `tiledInstances()` (`src/render/tiles.js`), or all of them is drawn all the time. Groups under `trackGroup` never move: their places are worked out once.
+- No picture wider or higher than 4096: older phones (Huawei Mate 10 Pro, Android 10) allow no more, newer ones (Android 16) 8192. In WebGPU projects never ask for a fixed limit such as 8192; ask for what `adapter.limits` offers, or the device request fails.
 - `LITE` in a shader is the shorter version for Low. Compare both when changing one.
 
 ## Tests
 
-- `npm test` (85 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (88 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.

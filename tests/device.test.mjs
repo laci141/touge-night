@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { firstQuality, LARGEST_PICTURE, measure, recommend } from '../src/core/device.js';
+
+/** Width and height from the header of a WebP file. */
+function size(file) {
+  const b = readFileSync(file);
+  const kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+test('no picture is larger than old phones allow', () => {
+  const folder = new URL('../assets/', import.meta.url);
+  const files = readdirSync(folder).filter((f) => f.endsWith('.webp'));
+  assert.ok(files.length > 80);
+  const sizes = files.map((f) => Math.max(...size(new URL(f, folder))));
+  assert.equal(Math.max(...sizes), LARGEST_PICTURE);
+});
+
+test('first level of graphics: old phone chips start on Low', () => {
+  const cases = { 'Mali-G72': 'low', 'Mali-T880': 'low', 'Adreno (TM) 540': 'low', 'Adreno (TM) 618': 'low', 'Mali-G715': 'medium', 'Mali-G710 MC10': 'medium', 'Adreno (TM) 740': 'medium', 'NVIDIA GeForce RTX 3060': 'high', 'Apple M2': 'high' };
+  for (const [gpu, level] of Object.entries(cases)) assert.equal(firstQuality(gpu), level, gpu);
+  assert.equal(firstQuality('anything', true), 'low');
+});
+
+test('advice: the best level that stays smooth, and fewer rivals when it does not', () => {
+  const run = (fps, code = 4, slow = fps * 0.85, capped = false) => ({ fps, slow, code, capped });
+  assert.deepEqual(measure(Array(100).fill(20)), { fps: 50, slow: 50, capped: false });
+  assert.equal(measure(Array(100).fill(33.3)).capped, true);
+
+  const fast = recommend({ low: run(60, 2), medium: run(60, 3), high: run(59, 3) });
+  assert.deepEqual([fast.quality, fast.opponents], ['high', 9]);
+  const middle = recommend({ low: run(60), medium: run(58), high: run(35) }, { phone: true });
+  assert.deepEqual([middle.quality, middle.opponents], ['medium', 7]);
+  assert.match(middle.reasons.join(' '), /High fell to 35/);
+  const small = recommend({ low: run(57, 7), medium: run(31, 7) }, { phone: true });
+  assert.deepEqual([small.quality, small.opponents], ['low', 5]);
+  const weak = recommend({ low: run(33, 15) }, { phone: true });
+  assert.deepEqual([weak.quality, weak.opponents], ['low', 3]);
+  assert.match(weak.reasons.join(' '), /processor/);
+  assert.match(recommend({ low: run(33, 5) }).reasons.join(' '), /graphics chip/);
+  assert.match(recommend({ low: run(30, 5, 29, true) }).reasons.join(' '), /battery saver/);
+  assert.equal(recommend({ low: run(58, 4, 20) }).opponents, 3, 'stutter is not smooth');
+});

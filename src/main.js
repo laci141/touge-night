@@ -1,6 +1,7 @@
 // Composition root: owns the screen state machine and wires input → session → world, audio and HUD.
 
 import { AudioEngine } from './audio/audio.js';
+import { describeDevice, inspectDevice, measure, recommend, SMOOTH } from './core/device.js';
 import { FixedLoop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { load, save } from './core/storage.js';
@@ -52,23 +53,12 @@ function loadSettings() {
   return settings;
 }
 
-/** Discrete GPUs start on High, everything else on Medium, software drawing on Low. */
-function inspectGpu() {
-  const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) return { quality: 'low', software: true };
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
-  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return { quality: 'low', software: true };
-  return { quality: /nvidia|geforce|rtx|radeon (rx|pro)|apple m\d/i.test(name) ? 'high' : 'medium', software: false };
-}
-
 class Game {
   constructor() {
     this.settings = loadSettings();
-    const gpu = inspectGpu();
-    this.settings.quality ??= gpu.quality;
-    $('quality-note').hidden = !gpu.software;
+    this.device = inspectDevice();
+    this.settings.quality ??= this.device.quality;
+    $('quality-note').hidden = !this.device.software;
     this.records = new Records();
     this.dailyLog = new DailyLog();
     this.rival = null; // the friend's lap from a link, while that challenge lasts
@@ -115,6 +105,9 @@ class Game {
         const ghost = this.records.loadGhost(this.settings.track, this.settings.weather);
         return ghost && encodeGhost(ghost);
       },
+      device: () => describeDevice(this.device),
+      testDevice: (progress) => this.testDevice(progress),
+      stopTest: () => { this.testing = null; },
       turn: () => this.world.rig.turn(Math.PI / 3),
       face: (part) => this.showSide(part),
       importGhost: (code) => this.importGhost(code),
@@ -137,6 +130,7 @@ class Game {
     const { input } = this;
     input.on('pause', () => {
       if (!$('ghosts').hidden) $('ghost-close').click();
+      else if (!$('device').hidden) $('device-close').click();
       else if (this.screen === 'race') this.pause();
       else if (this.screen === 'paused') this.resume();
     });
@@ -278,7 +272,8 @@ class Game {
     document.body.dataset.screen = screen;
     $('loading').hidden = true;
     $('menu').hidden = screen !== 'menu';
-    $('hud').hidden = screen === 'menu' || screen === 'invite';
+    $('hud').hidden = ['menu', 'invite', 'test'].includes(screen);
+    document.body.classList.toggle('tn-testing', screen === 'test');
     $('invite').hidden = screen !== 'invite';
     $('pause').hidden = screen !== 'paused';
     $('results').hidden = screen !== 'results';
@@ -400,6 +395,57 @@ class Game {
     return ghost;
   }
 
+  /**
+   * Drives a few seconds of a real race at each level of graphics, from Low upwards, and stops where it gets slow.
+   * Returns { runs, advice, when }, or null when it was stopped or the page went to the background.
+   */
+  async testDevice(progress) {
+    const { settings, world } = this;
+    const own = settings.quality;
+    const phone = matchMedia('(pointer: coarse)').matches;
+    const test = (this.testing = { times: [] });
+    const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+    const going = () => this.testing === test && !document.hidden;
+    const runs = {};
+    this.setScreen('test');
+    for (const level of ['low', 'medium', 'high']) {
+      progress(level, runs);
+      await wait(60); // lets the page show it
+      if (!going()) break;
+      world.scales = [1, 1];
+      world.setQuality(level);
+      document.body.dataset.quality = level;
+      // The same stretch of the same race for every level.
+      const session = new RaceSession({ track: this.getTrack(settings.track), mode: 'race', carId: settings.car, weather: settings.weather, opponents: 5, laps: 1, seed: 5 });
+      session.keyboard.update = (dt) => session.autopilot.update(dt, session.cars);
+      while (session.phase === 'countdown' || session.time < 5) session.step(1 / 120, {});
+      session.drainEvents();
+      this.session = session;
+      world.setSession(session);
+      this.applySize();
+      await world.warmUp();
+      await wait(900); // the first pictures of a level still load things
+      test.times = [];
+      this.busy = 0;
+      await wait(3000);
+      if (!going() || test.times.length < 3) break;
+      runs[level] = { ...measure(test.times), code: this.busy };
+      if (runs[level].fps < SMOOTH - 6) break;
+    }
+    const done = going();
+    this.testing = null;
+    settings.quality = own;
+    world.scales = [1, 1];
+    world.setQuality(own);
+    document.body.dataset.quality = own;
+    this.showMenu();
+    this.applySize();
+    if (!done) return null;
+    const result = { runs, advice: recommend(runs, { phone }), when: new Date().toISOString().slice(0, 10) };
+    save('device-test', result);
+    return result;
+  }
+
   startRace() {
     const { daily, rival } = this;
     const fixed = rival ?? daily; // both bring their own circuit, car and weather
@@ -448,7 +494,7 @@ class Game {
   }
 
   step(dt) {
-    if (!this.session || (this.screen !== 'race' && this.screen !== 'results')) return;
+    if (!this.session || !['race', 'results', 'test'].includes(this.screen)) return;
     const begun = performance.now();
     this.session.step(dt, this.input.keys);
     this.stepping = (this.stepping ?? 0) + performance.now() - begun;
@@ -458,8 +504,8 @@ class Game {
     const begun = performance.now();
     const { session, settings, world, screen } = this;
     const running = screen === 'race' || screen === 'results';
-    if (session) for (const event of session.drainEvents()) this.#onEvent(event);
-    world.render(running ? alpha : 1, dt, {
+    if (session) for (const event of session.drainEvents()) if (screen !== 'test') this.#onEvent(event);
+    world.render(running || screen === 'test' ? alpha : 1, dt, {
       showLine: settings.line, showGhost: settings.ghost || !!session?.rival, alpha, paused: screen === 'paused', reducedMotion: reducedMotion.matches,
       showroomShift: { x: 0, y: world.width > 1180 ? 0.1 + 0.55 * (world.rig.far - 1 || 0) : 0.26 },
     });
@@ -476,6 +522,7 @@ class Game {
     }
     this.busy = (this.busy ?? 0) * 0.95 + (performance.now() - begun + (this.stepping ?? 0)) * 0.05; // milliseconds of code per picture
     this.stepping = 0;
+    if (screen === 'test') { this.testing?.times.push(dt * 1000); return; }
     if (settings.fps && session) this.hud.countFrame(dt, world.renderScale, this.busy);
     $('hud-fps').hidden = !settings.fps;
     this.#adaptResolution(dt);

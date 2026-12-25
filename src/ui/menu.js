@@ -124,6 +124,7 @@ export class Menu {
     }
     this.#wireGhosts();
     this.#wireSend();
+    this.#wireDevice();
     $('key-list').replaceChildren(...KEYS.flatMap(([what, key]) => [el('dt', { textContent: what }), el('dd', {}, el('kbd', { textContent: key }))]));
     $('hud-keys').replaceChildren(...KEYS.slice(0, 6).flatMap(([what, key], i) => [i ? '   ' : '', el('kbd', { textContent: key }), ` ${what}`]));
     this.refresh();
@@ -278,9 +279,69 @@ export class Menu {
     $('send-status').textContent = '';
   }
 
+  /** The page about the device: what it can do, a test drive, and settings that suit it. */
+  #wireDevice() {
+    const { settings, on } = this;
+    let facts = [];
+    let result = null;
+    let busy = false;
+    let ended = -Infinity; // a tap on Stop that comes just too late must not close the result
+    const label = (level) => QUALITY[level].label;
+    const pace = (run) => `${Math.round(run.fps)}, slowest ${Math.round(run.slow)}`;
+    const table = (runs) => {
+      $('device-runs').hidden = !Object.keys(runs).length;
+      $('device-runs').replaceChildren(el('thead', {}, el('tr', {}, ...['Graphics', 'FPS', 'Code'].map((c) => el('th', { textContent: c })))),
+        el('tbody', {}, ...Object.entries(runs).map(([level, run]) => el('tr', {}, el('td', { textContent: label(level) }), el('td', { textContent: pace(run) }), el('td', { textContent: `${run.code.toFixed(1)} ms` })))));
+    };
+    const show = (note = '') => {
+      $('device-status').textContent = note || (result ? `Tested on ${result.when}.` : 'A short drive at each level of graphics, about 20 seconds. Then the game suggests settings.');
+      table(result?.runs ?? {});
+      $('device-advice').hidden = $('device-use').hidden = !result;
+      $('device-test').textContent = result ? 'Test again' : 'Start test';
+      $('device-close').textContent = 'Close';
+      if (!result) return;
+      const { quality, opponents, reasons } = result.advice;
+      $('device-title').textContent = `Best for you: ${label(quality)}, ${opponents} rivals`;
+      $('device-why').textContent = reasons.join(' ');
+    };
+    $('device-open').addEventListener('click', async () => {
+      const saved = load('device-test', null);
+      result = saved?.runs?.low && QUALITY[saved.advice?.quality] ? saved : null;
+      show();
+      $('device').hidden = false;
+      $('device-test').focus();
+      facts = await on.device();
+      $('device-facts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+    });
+    $('device-test').addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      $('device-close').textContent = 'Stop';
+      const measured = await on.testDevice((level, runs) => { $('device-status').textContent = `Testing ${label(level)}. Please do not touch the screen.`; table(runs); }).catch((error) => { console.error(error); return null; });
+      busy = false;
+      ended = performance.now();
+      result = measured ?? result;
+      show(measured ? '' : 'The test was stopped.');
+      $(result ? 'device-use' : 'device-test').focus({ preventScroll: true });
+    });
+    $('device-use').addEventListener('click', () => {
+      const { quality, opponents } = result.advice;
+      Object.assign(settings, { quality, opponents });
+      on.change('quality');
+      this.syncRadios();
+      $('device').hidden = true;
+      $('start').focus({ preventScroll: true });
+    });
+    $('device-close').addEventListener('click', () => { if (busy) { on.stopTest(); return; } if (performance.now() - ended < 700) return; $('device').hidden = true; $('device-open').focus({ preventScroll: true }); });
+    $('device-copy').addEventListener('click', async () => {
+      const lines = [...facts.map(([k, v]) => `${k}: ${v}`), ...Object.entries(result?.runs ?? {}).map(([level, run]) => `${label(level)}: ${pace(run)} FPS, code ${run.code.toFixed(1)} ms`), ...(result ? [$('device-title').textContent] : [])];
+      try { await navigator.clipboard.writeText(lines.join('\n')); $('device-copy').textContent = 'Copied'; } catch { $('device-copy').textContent = 'Copying was blocked'; }
+    });
+  }
+
   /** Re-checks the radios after settings changed from outside (ghost import, quality fallback). */
   syncRadios() {
-    for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera']) {
+    for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera', 'opponents']) {
       const input = document.getElementById(`${key}-${this.settings[key]}`);
       if (input) input.checked = true;
     }

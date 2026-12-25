@@ -28,6 +28,7 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="src/ai/aiDriver.js">
 <link rel="modulepreload" href="src/audio/audio.js">
+<link rel="modulepreload" href="src/core/device.js">
 <link rel="modulepreload" href="src/core/input.js">
 <link rel="modulepreload" href="src/core/loop.js">
 <link rel="modulepreload" href="src/core/math.js">
@@ -134,6 +135,7 @@
     <fieldset class="segments" id="opt-weather"><legend>Road</legend></fieldset>
     <fieldset class="segments" id="opt-camera"><legend>Camera</legend></fieldset>
     <fieldset class="segments" id="opt-quality"><legend>Graphics</legend></fieldset>
+    <button type="button" id="device-open">Test this device</button>
     <p id="quality-note" hidden>No graphics card in use. Turn on hardware acceleration in the browser for a smoother, better picture.</p>
     <div class="toggles">
       <label><input type="checkbox" id="opt-line"> <span>Racing line</span></label>
@@ -258,6 +260,22 @@
     <p id="invite-note"></p>
     <button type="button" class="primary" id="invite-start"></button>
     <button type="button" id="invite-quit">Back to garage</button>
+  </div>
+</section>
+
+<section class="tn-screen" id="device" hidden>
+  <div class="glass">
+    <h2>This device</h2>
+    <dl id="device-facts"></dl>
+    <p id="device-status" role="status"></p>
+    <table id="device-runs" hidden></table>
+    <div id="device-advice" hidden><b id="device-title"></b><p id="device-why"></p></div>
+    <div class="actions">
+      <button type="button" class="primary" id="device-test">Start test</button>
+      <button type="button" class="primary" id="device-use" hidden>Use this</button>
+      <button type="button" id="device-close">Close</button>
+    </div>
+    <button type="button" class="quiet" id="device-copy">Copy as text</button>
   </div>
 </section>
 

@@ -126,6 +126,18 @@ body[data-quality=low] .tn-screen > .glass { --tint: rgba(12, 15, 19, .95); }
 
 
 @media (min-width: 601px) { .paint { gap: 14px !important; } .paint .swatches { width: 222px; gap: 7px; } .paint .swatches span { width: 38px; } .paint .segments span { font-size: 13.5px; } }
+/* What the device can do, and the test drive */
+#device-open { min-height: 38px; font-size: 15px; border-color: rgba(127,220,255,.5); color: var(--ice); }
+#device > .glass { width: min(520px, 100%); }
+#device-facts { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; font-size: 15px; } #device-facts dt { color: var(--dim); } #device-facts dd { text-align: right; overflow-wrap: anywhere; }
+#device-status:empty { display: none; }
+#device-advice { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(67,224,139,.5); background: rgba(67,224,139,.09); } #device-advice b { font: 700 23px/1.15 var(--num); color: var(--green); }
+#device .actions:has(#device-use:not([hidden])) #device-test { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); color: var(--ink); font: 600 17px/1.2 var(--text); }
+#device-use { grid-column: 1 / -1; order: -1; }
+@media (max-width: 600px) { #device .glass { gap: 9px; padding: 20px 18px; } #device-facts { font-size: 14px; gap: 3px 12px; } #device-why { font-size: 15px; } #device .actions button { min-height: 50px; } }
+/* During the test only a narrow panel stays, below the car. */
+.tn-testing #device { place-items: end center; background: none; } .tn-testing #device :is(#device-facts, #device-copy, #device-test, #device-use, #device-advice, h2) { display: none; } .tn-testing #device .actions { grid-template-columns: 1fr; } .tn-testing #device > .glass { width: min(360px, 100%); padding: 16px 20px; }
+
 /* Turning the car, and the tuning page that takes the place of the car's data */
 #view { touch-action: pan-y; }
 body[data-screen=menu] #view { cursor: grab; }

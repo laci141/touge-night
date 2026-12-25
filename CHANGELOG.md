@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-25
+
+### Added
+- Test this device, in the garage: shows what the phone or computer can do (graphics chip, largest picture, memory, screen), drives a few seconds of a race at each level of graphics and suggests a level and a number of rivals. The result stays on the device and can be copied as text.
+- `device.cjs` checks it; a unit test keeps every picture within the 4096 pixels that older phones allow.
+
+### Changed
+- Phones with older graphics chips start on Low instead of Medium.
+
 ## 2026-12-24
 
 ### Added
