@@ -5,11 +5,11 @@ import { KEYS } from '../core/input.js';
 import { formatDelta, formatTime } from '../core/math.js';
 import { load, save } from '../core/storage.js';
 import { CARS, displayStats, FINISHES, getCar } from '../physics/carSpecs.js';
-import { POINTS, ROUNDS } from '../race/cup.js';
+import { bestKey, POINTS, ROUNDS } from '../race/cup.js';
 import { dailyChallenge } from '../race/daily.js';
 import { cleanName, lapLink, packLap, sendLink } from '../race/lapLink.js';
 import { MEDALS, medalFor, medalTargets, nextMedal, wonMedal } from '../race/medals.js';
-import { DIFFICULTY, MODES, WEATHER } from '../race/session.js';
+import { DIFFICULTY, MODES, STRENGTH, WEATHER } from '../race/session.js';
 import { CAMERA_LABELS } from '../render/cameraRig.js';
 import { TIMES } from '../render/environment.js';
 import { AERO, cleanTune, RIM_COLORS, RIM_DESIGNS, STOCK, STRIPE_COLORS, STRIPES } from '../render/tuning.js';
@@ -44,6 +44,7 @@ function verdict(track, spec, weather, lap) {
   return { medal, next, text: `${medal ? `${medal.label} medal.` : 'No medal yet.'}${next ? ` ${next.label} takes ${goalTime(next.time)}.` : ''}` };
 }
 
+const levelName = (difficulty, strength) => `${DIFFICULTY[difficulty].label}${strength === 'normal' ? '' : `, rival power ${STRENGTH[strength].label}`}`;
 const ordinal = (place) => ['', '1st', '2nd', '3rd'][place] ?? `${place}th`;
 
 function radios(fieldset, name, options, current, onChange) {
@@ -85,6 +86,7 @@ export class Menu {
     radios($('opt-mode'), 'mode', Object.entries(MODES).map(([value, m]) => ({ value, content: [m.label, el('small', { textContent: MODE_NOTES[value] })] })), settings.mode, set('mode'));
     radios($('opt-difficulty'), 'difficulty', simple(DIFFICULTY), settings.difficulty, set('difficulty'));
     radios($('opt-opponents'), 'opponents', RIVAL_COUNTS.map((value) => ({ value, content: [String(value)] })), settings.opponents, set('opponents'));
+    radios($('opt-strength'), 'strength', simple(STRENGTH), settings.strength, set('strength'));
     radios($('opt-track'), 'track', TRACKS.map((def) => {
       const track = getTrack(def.id);
       const text = el('div', {}, def.name, el('small', {}, `${(track.length / 1000).toFixed(1)} km`, el('i', { textContent: `. ${def.tagline}` })), el('span', { className: 'tn-won', id: `won-${def.id}` }));
@@ -171,7 +173,7 @@ export class Menu {
     $('auto-note').hidden = settings.quality !== 'auto';
     $('auto-note').textContent = this.on.autoNote();
     $('mode-extra').hidden = settings.mode === 'trial';
-    $('opt-opponents').hidden = settings.mode !== 'race';
+    $('opt-opponents').hidden = $('opt-strength').hidden = settings.mode !== 'race';
 
     const mine = this.records.personal(settings.track, settings.weather, settings.car).lap;
     const best = this.records.board(settings.track, settings.weather)[0];
@@ -223,14 +225,16 @@ export class Menu {
   #cupCard() {
     const { cup } = this;
     $('cup-short').textContent = cup.running ? `Race ${cup.round + 1} of ${ROUNDS.length}` : '';
-    const best = Object.keys(DIFFICULTY).filter((d) => cup.best[d]).at(-1);
+    // The hardest one that was finished: power counts more than pace.
+    const best = Object.keys(STRENGTH).flatMap((s) => Object.keys(DIFFICULTY).map((d) => [d, s])).filter(([d, s]) => cup.best[bestKey(d, s)]).at(-1);
+    const place = best && cup.best[bestKey(...best)];
     $('cup-line').textContent = cup.running ? `You are ${ordinal(cup.place())}. Go on where you stopped`
-      : best ? `Best on ${DIFFICULTY[best].label}: ${cup.best[best] === 1 ? 'champion' : ordinal(cup.best[best])}` : 'Four circuits, one car, points for every race';
+      : best ? `Best on ${levelName(...best)}: ${place === 1 ? 'champion' : ordinal(place)}` : 'Four circuits, one car, points for every race';
   }
 
   #wireCup(set) {
     const { settings, cup } = this;
-    for (const [id, name, options] of [['cup-difficulty', 'difficulty', Object.entries(DIFFICULTY).map(([value, d]) => ({ value, content: [d.label] }))], ['cup-opponents', 'opponents', RIVAL_COUNTS.map((value) => ({ value, content: [String(value)] }))]]) {
+    for (const [id, name, options] of [['cup-difficulty', 'difficulty', Object.entries(DIFFICULTY).map(([value, d]) => ({ value, content: [d.label] }))], ['cup-opponents', 'opponents', RIVAL_COUNTS.map((value) => ({ value, content: [String(value)] }))], ['cup-strength', 'strength', Object.entries(STRENGTH).map(([value, s]) => ({ value, content: [s.label] }))]]) {
       this[`draw-${id}`] = () => radios($(id), `cup${name}`, options, settings[name], (value) => { set(name)(value); this.syncRadios(); });
     }
     $('cup-open').addEventListener('click', () => this.showCup());
@@ -253,12 +257,12 @@ export class Menu {
     const car = getCar(state && !done ? state.car : settings.car);
     $('cup-title').replaceChildren(...(place && place <= 3 ? [disc(MEDALS.find((m) => m.id === ['gold', 'silver', 'bronze'][place - 1]))] : []), !done ? 'Championship' : place === 1 ? 'You are the champion' : `${ordinal(place)} in the championship`);
     $('cup-note').textContent = fresh ? `Four races in the ${car.name}, about 20 minutes. It is saved after every race, so you can go on another day.`
-      : done ? `${DIFFICULTY[state.difficulty].label} pace, ${state.opponents} rivals, ${getCar(state.car).name}.`
+      : done ? `${levelName(state.difficulty, state.strength)}, ${state.opponents} rivals, ${getCar(state.car).name}.`
         : `You are ${ordinal(cup.place())} after ${round} of ${ROUNDS.length} races. You drive the ${car.name}.`;
     $('cup-rounds').replaceChildren(...ROUNDS.map((r, i) => el('li', { className: i === round ? 'next' : '' }, el('i', { textContent: i + 1 }),
       el('span', {}, this.getTrack(r.track).name, el('small', { textContent: `${HOURS[r.time]}, ${ROADS[r.weather]}` })), el('span', { textContent: i < round ? ordinal(state.races[i].indexOf('You') + 1) : i === round ? 'Next' : '' }))));
     $('cup-choice').hidden = !fresh;
-    if (fresh) { this['draw-cup-difficulty'](); this['draw-cup-opponents'](); }
+    if (fresh) { this['draw-cup-difficulty'](); this['draw-cup-opponents'](); this['draw-cup-strength'](); }
     $('cup-table').hidden = fresh;
     $('cup-table').replaceChildren(el('thead', {}, el('tr', {}, ...['Place', 'Driver', 'Points'].map((c) => el('th', { textContent: c })))),
       el('tbody', {}, ...rows.map((r, i) => el('tr', { className: r.name === 'You' ? 'me' : '' }, el('td', { textContent: i + 1 }), el('td', { textContent: r.name }), el('td', { textContent: r.points })))));
@@ -423,7 +427,7 @@ export class Menu {
 
   /** Re-checks the radios after settings changed from outside (ghost import, quality fallback). */
   syncRadios() {
-    for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera', 'opponents', 'difficulty']) {
+    for (const key of ['mode', 'track', 'weather', 'time', 'quality', 'camera', 'opponents', 'difficulty', 'strength']) {
       const input = document.getElementById(`${key}-${this.settings[key]}`);
       if (input) input.checked = true;
     }

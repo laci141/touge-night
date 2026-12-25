@@ -16,7 +16,7 @@ import { lapFromAddress } from './race/lapLink.js';
 import { medalFor, nextMedal, wonMedal } from './race/medals.js';
 import { Records } from './race/records.js';
 import { Cup } from './race/cup.js';
-import { DIFFICULTY, MODES, RaceSession, WEATHER } from './race/session.js';
+import { DIFFICULTY, MODES, RaceSession, STRENGTH, WEATHER } from './race/session.js';
 import { TIMES } from './render/environment.js';
 import { loadAssets } from './render/assets.js';
 import { CAMERA_LABELS } from './render/cameraRig.js';
@@ -34,14 +34,14 @@ const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => s
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const DEFAULTS = {
-  mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street',
+  mode: 'trial', track: 'kurokami', time: 'night', weather: 'wet', car: 'kaze', finish: 'metallic', colors: {}, difficulty: 'street', strength: 'normal',
   opponents: 5, line: true, ghost: true, volume: 70, quality: 'auto', camera: 'chase', muted: false,
   assist: false, tips: true, fps: false, folded: {}, tone: 'white', seen: 100, tune: {}, saver: false, rumble: true,
 };
 
 function loadSettings() {
   const settings = { ...DEFAULTS, ...load('settings', {}) };
-  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, quality: { auto: 1, ...QUALITY }, camera: CAMERA_LABELS, tone: TONES };
+  const allowed = { mode: MODES, time: TIMES, weather: WEATHER, difficulty: DIFFICULTY, strength: STRENGTH, quality: { auto: 1, ...QUALITY }, camera: CAMERA_LABELS, tone: TONES };
   for (const [key, map] of Object.entries(allowed)) if (!Object.hasOwn(map, settings[key])) settings[key] = DEFAULTS[key];
   if (!TRACKS.some((t) => t.id === settings.track)) settings.track = DEFAULTS.track;
   if (!CARS.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
@@ -654,7 +654,7 @@ class Game {
     if (!ghost && settings.mode === 'trial' && this.imported?.trackId === settings.track && this.imported.weather === settings.weather) ghost = this.imported;
     this.session = new RaceSession({
       track, mode: settings.mode, carId: spec.id, color: settings.colors[spec.id], finish: settings.finish, weather: settings.weather,
-      difficulty: settings.difficulty, opponents: settings.opponents, ghost, rival, records: this.records, seed: (Date.now() & 0xffff) + 1,
+      difficulty: settings.difficulty, strength: settings.strength, opponents: settings.opponents, ghost, rival, records: this.records, seed: (Date.now() & 0xffff) + 1,
       assist: settings.assist, order: cupRace?.order,
     });
     this.session.cup = cupRace;

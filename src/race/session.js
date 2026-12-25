@@ -21,6 +21,15 @@ export const MODES = {
   race: { label: 'Race', competitive: true },
   checkpoint: { label: 'Checkpoint', competitive: true },
 };
+/**
+ * The rivals' cars against the same cars in the player's hands. Power alone hardly shows on a winding road, so tyres and
+ * brakes follow a little. `wait`: how much a rival in front slows down for the player.
+ */
+export const STRENGTH = {
+  weak: { label: '\u221220%', power: 0.8, grip: 0.91, wait: 1 },
+  normal: { label: 'Normal', power: 1, grip: 1, wait: 1 },
+  strong: { label: '+40%', power: 1.4, grip: 1.12, wait: 0.4 },
+};
 export const DIFFICULTY = {
   relaxed: { label: 'Relaxed', pace: 0.84, gateSeconds: 7.4 },
   street: { label: 'Street', pace: 0.9, gateSeconds: 8.1 },
@@ -47,8 +56,8 @@ export function profileFor(track, spec, grip) {
 const SNAPSHOT = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'bodyRoll', 'bodyPitch', 'wheelSpin', 'steerAngle', 'rpm'];
 
 export class RaceSession {
-  constructor({ track, mode = 'trial', carId, color, finish, weather = 'wet', difficulty = 'street', opponents = 4, laps, ghost = null, rival = null, records = null, seed = 7, assist = false, order = null }) {
-    Object.assign(this, { track, mode, weather, difficulty, ghost: rival?.ghost ?? ghost, rival, records, assist });
+  constructor({ track, mode = 'trial', carId, color, finish, weather = 'wet', difficulty = 'street', strength = 'normal', opponents = 4, laps, ghost = null, rival = null, records = null, seed = 7, assist = false, order = null }) {
+    Object.assign(this, { track, mode, weather, difficulty, strength, ghost: rival?.ghost ?? ghost, rival, records, assist });
     this.rules = MODES[mode];
     this.grip = WEATHER[weather].grip;
     // A friend's lap may have had a flying start, so a challenge gives three tries.
@@ -97,10 +106,13 @@ export class RaceSession {
     const target = this.profile.lapTime / base;
     for (let i = 0; i < count; i++) {
       const who = order?.[i] ?? i; // name, car and colours belong together
-      const spec = CARS[(CARS.indexOf(playerSpec) + 1 + who) % CARS.length];
+      const stock = CARS[(CARS.indexOf(playerSpec) + 1 + who) % CARS.length];
+      const { power, grip } = STRENGTH[this.strength];
+      const spec = power === 1 ? stock : { ...stock, power: stock.power * power, muFront: stock.muFront * grip, muRear: stock.muRear * grip, brake: stock.brake * grip };
       const profile = profileFor(this.track, spec, this.grip);
+      const usual = power === 1 ? profile : profileFor(this.track, stock, this.grip);
       // Equalise machinery, then spread the field by a couple of percent from front to back.
-      const skill = clamp(profile.lapTime / target, 0.72, 1) * (1.012 - i * Math.min(0.012, 0.06 / count));
+      const skill = clamp(usual.lapTime / target, 0.72, 1) * (1.012 - i * Math.min(0.012, 0.06 / count));
       const entry = this.#addEntry({
         name: RIVALS[who], spec, color: spec.body.colors[(who + 2) % spec.body.colors.length],
         finish: ['metallic', 'stripes', 'matte'][who % 3], isPlayer: false, slot: i,
@@ -191,7 +203,7 @@ export class RaceSession {
         else if (this.assist && this.phase === 'racing') input = this.#assistBraking(input, car);
       } else {
         const lead = car.progress - player.car.progress;
-        const pace = 1 - clamp(lead / 400, -0.045, 0.06);
+        const pace = 1 - clamp(lead / 400, -0.045, 0.06 * STRENGTH[this.strength].wait);
         input = entry.driver.update(dt, cars, { pace });
         if (entry.driver.wantsReset) { car.recover(car.proj.s); entry.ghostTimer = GHOSTED_SECONDS; entry.driver.stuckTime = 0; }
       }

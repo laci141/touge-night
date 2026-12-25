@@ -76,6 +76,7 @@ A dynamic bicycle model with slip-curve tires and load transfer. Three things ma
 | Medal times | `factor` in `medals.js` | gold 1.08, silver 1.15, bronze 1.25 times the ideal lap of the car |
 | Work per level of graphics | `QUALITY` in `world.js` | trees, grass, rocks, `sharpness` (anisotropy), `carDetail` (metres of full cars: 7, 20, 50, 80); `plain` for simple shading |
 | Advice of the device test | `recommend` and `SMOOTH` in `device.js` | the best level with 54 FPS or more; 3 to 9 rivals by the time the code takes |
+| Rival power | `STRENGTH` in `session.js` | power, grip and how much a leading rival waits; pace (`DIFFICULTY`) stays a separate choice |
 | Auto graphics | `nextLevel` in `device.js`, `#learn` in `main.js` | between races only: down below 85 % of the wanted FPS or 70 % resolution, up with full resolution to spare (not on phones); a level that was too slow is not tried again |
 | Rival caution | `SIDE_ROOM`, `FOLLOW_GAP`, `FOLLOW_BRAKING`, `REACTION` in `aiDriver.js` | 0.9 m beside, 1.5 m behind, 4 m/s2, 0.35 s |
 | Rival pace | `DIFFICULTY` in `session.js` | 84 %, 90 %, 96 % of the ideal profile |
@@ -152,7 +153,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (2026-12-25) | 105 of 105 pass |
+| Unit tests (2026-12-25) | 106 of 106 pass |
 | Autopilot, 10 cars x 4 circuits, nine rivals, one lap (2026-12-24) | all 40 races finished, 0 resets; contacts that rivals cause on the player's car fell from 8 to 2 per race at the same pace, with the player driven by the old, less careful driver |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |

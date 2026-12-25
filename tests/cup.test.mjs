@@ -46,3 +46,18 @@ test('championship: points, ties and the end', () => {
   cup.submit(['You', 'Aoki', 'Castell', 'Brandt']);
   assert.equal(JSON.stringify(cup.state), before, 'over is over');
 });
+
+test('rival power: weaker, normal and stronger rivals finish in that order; the player\'s car stays as it is', () => {
+  const track = new Track(getTrackDef('kurokami'));
+  const finish = (strength) => {
+    const s = new RaceSession({ track, mode: 'race', carId: 'meridian', opponents: 3, laps: 1, weather: 'dry', strength, seed: 5 });
+    assert.equal(s.player.spec, s.autopilot.car.spec);
+    s.keyboard.update = (dt) => s.autopilot.update(dt, s.cars);
+    for (let n = 0; n < 120 * 300 && !s.entries.every((e) => e.finished); n++) s.step(1 / 120, {});
+    const times = s.entries.filter((e) => !e.isPlayer).map((e) => e.finishTime);
+    return { mean: times.reduce((a, b) => a + b) / times.length, power: s.player.spec.power };
+  };
+  const [weak, normal, strong] = ['weak', 'normal', 'strong'].map(finish);
+  assert.ok(weak.mean > normal.mean && strong.mean < normal.mean * 0.95, [weak.mean, normal.mean, strong.mean].join(' '));
+  assert.equal(weak.power, strong.power);
+});

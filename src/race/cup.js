@@ -3,7 +3,7 @@
 import { createRng } from '../core/math.js';
 import { load, save } from '../core/storage.js';
 import { CARS } from '../physics/carSpecs.js';
-import { DIFFICULTY } from './session.js';
+import { DIFFICULTY, STRENGTH } from './session.js';
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 export const ROUNDS = [
@@ -14,12 +14,15 @@ export const ROUNDS = [
 ];
 const FORM = 3.5; // how far a rival may move on the grid from one race to the next
 
+export const bestKey = (difficulty, strength) => (strength === 'normal' ? difficulty : `${difficulty}/${strength}`);
+
 const isRace = (race) => Array.isArray(race) && race.length >= 4 && race.length <= POINTS.length && race.every((name) => typeof name === 'string') && race.includes('You');
 
 export class Cup {
   constructor() {
     const s = load('cup', null);
-    const ok = s && CARS.some((c) => c.id === s.car) && Object.hasOwn(DIFFICULTY, s.difficulty) && [3, 5, 7, 9].includes(s.opponents) && Number.isInteger(s.seed)
+    if (s) s.strength ??= 'normal'; // begun before there was a choice
+    const ok = s && Object.hasOwn(STRENGTH, s.strength) && CARS.some((c) => c.id === s.car) && Object.hasOwn(DIFFICULTY, s.difficulty) && [3, 5, 7, 9].includes(s.opponents) && Number.isInteger(s.seed)
       && Array.isArray(s.races) && s.races.length <= ROUNDS.length && s.races.every((r) => isRace(r) && r.length === s.opponents + 1);
     this.state = ok ? s : null;
     this.best = load('cup-best', {});
@@ -32,8 +35,8 @@ export class Cup {
 
   get done() { return this.round === ROUNDS.length; }
 
-  begin({ car, difficulty, opponents }, seed = Date.now() & 0xffff) {
-    this.state = { car, difficulty, opponents, seed, races: [] };
+  begin({ car, difficulty, strength = 'normal', opponents }, seed = Date.now() & 0xffff) {
+    this.state = { car, difficulty, strength, opponents, seed, races: [] };
     save('cup', this.state);
   }
 
@@ -44,10 +47,10 @@ export class Cup {
 
   /** What the next race needs. `order`: which rival stands where; the quick ones are usually in front, but not always. */
   next() {
-    const { car, difficulty, opponents, seed } = this.state;
+    const { car, difficulty, strength, opponents, seed } = this.state;
     const rng = createRng(seed * 7 + this.round * 101 + 1);
     const order = Array.from({ length: opponents }, (_, i) => [i + rng() * FORM, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
-    return { ...ROUNDS[this.round], mode: 'race', car, difficulty, opponents, order, round: this.round };
+    return { ...ROUNDS[this.round], mode: 'race', car, difficulty, strength, opponents, order, round: this.round };
   }
 
   /** @param names of the drivers from first to last */
@@ -56,8 +59,8 @@ export class Cup {
     this.state.races.push([...names]);
     save('cup', this.state);
     if (!this.done) return;
-    const { difficulty } = this.state;
-    this.best[difficulty] = Math.min(this.best[difficulty] ?? Infinity, this.place());
+    const key = bestKey(this.state.difficulty, this.state.strength);
+    this.best[key] = Math.min(this.best[key] ?? Infinity, this.place());
     save('cup-best', this.best);
   }
 
