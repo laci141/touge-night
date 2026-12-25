@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A playable 3D racing game set on a Japanese mountain pass at night. The player drives a 1990s-style drift coupe, a mid-engine GT or a hypercar with the keyboard through wet hairpins, drifts to refill nitro, and races a ghost, AI rivals or a checkpoint clock. Dark, wet asphalt with lamp and tail-light reflections, light beams, rock faces, cedars, bamboo and red maples, and frosted-glass panels. Also known as a touge, drift or arcade driving game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<link rel="canonical" href="https://touge-night.laszlokasa6.workers.dev/">
+<link rel="canonical" href="https://touge-night.pages.dev/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap">
@@ -39,6 +39,7 @@
 <link rel="modulepreload" href="src/physics/keyboardDriver.js">
 <link rel="modulepreload" href="src/physics/gamepadDriver.js">
 <link rel="modulepreload" href="src/core/gamepad.js">
+<link rel="modulepreload" href="src/core/move.js">
 <link rel="modulepreload" href="src/core/rumble.js">
 <link rel="modulepreload" href="src/ui/padMenu.js">
 <link rel="modulepreload" href="src/physics/vehicle.js">
@@ -128,6 +129,7 @@
     <div class="launch">
       <button type="button" class="primary" id="start">Start driving</button>
       <p id="pad-note" role="status" hidden></p>
+      <p id="moved-note" role="status" hidden>New address: your laps, ghosts and settings came along.</p>
       <div class="links">
         <button type="button" class="quiet" id="ghost-open">Ghost codes</button>
         <button type="button" class="quiet" data-fullscreen>Full screen</button>

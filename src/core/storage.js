@@ -1,6 +1,6 @@
 // localStorage that never throws: private windows and sandboxed frames simply do not persist.
 
-const PREFIX = 'touge-night:';
+export const PREFIX = 'touge-night:';
 
 export function load(key, fallback) {
   try {

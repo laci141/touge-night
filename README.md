@@ -1,6 +1,6 @@
 # Touge Night
 
-**Play it live: https://touge-night.laszlokasa6.workers.dev**
+**Play it live: https://touge-night.pages.dev**
 
 A 3D racing game for the browser, set on Japanese mountain and coast roads. Tuned for the keyboard, with buttons for phones.
 Plain ES modules and Three.js: it runs straight from the source, without a build or installs. The road, props and all sounds are generated in code; cars, plants, surfaces and the far view come from a few small files in `assets/`.

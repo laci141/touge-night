@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { extname, join } from 'node:path';
 import { build } from 'esbuild';
 
-const ADDRESS = 'https://touge-night.laszlokasa6.workers.dev/';
+const ADDRESS = 'https://touge-night.pages.dev/';
 const ABOUT = 'Drive mountain and coast roads at night: drift, race rivals or chase your own ghost. Free 3D racing game in the browser.';
 
 const { outputFiles: [bundle] } = await build({

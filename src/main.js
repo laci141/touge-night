@@ -7,6 +7,7 @@ import { FixedLoop } from './core/loop.js';
 import { Controller, padKeys } from './core/gamepad.js';
 import { Input } from './core/input.js';
 import { Rumble } from './core/rumble.js';
+import { moveHouse } from './core/move.js';
 import { load, save } from './core/storage.js';
 import { CARS, getCar } from './physics/carSpecs.js';
 import { decodeGhost, encodeGhost } from './race/ghost.js';
@@ -786,9 +787,16 @@ function reloadOnce() {
   return true;
 }
 
-const game = new Game();
-globalThis.tougeNight = game; // handy in the console and used by the browser smoke test
-game.boot().catch((error) => {
+async function open() {
+  const move = await moveHouse(); // before anything reads the saved laps
+  if (move === 'leaving') { $('load-status').textContent = 'The game has moved. Taking you there'; return; }
+  const game = new Game();
+  globalThis.tougeNight = game; // handy in the console and used by the browser smoke test
+  $('moved-note').hidden = move !== 'moved';
+  await game.boot();
+}
+
+open().catch((error) => {
   console.error(error);
   $('load-status').textContent = 'WebGL 2 could not start. Turn on hardware acceleration in the settings of your browser, then reload.';
 });

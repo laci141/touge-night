@@ -10,7 +10,7 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 - Commit messages end with "🤖 Generated with Claude Code" only: no session link, no trailer, no model name.
 - `git add` by file name. `dist/`, `.claude/` and `PROMPT.md` stay out of commits.
 - The repository is public: no private data, no keys, nothing from private projects.
-- A push to `main` deploys https://touge-night.laszlokasa6.workers.dev by itself in 1 to 4 minutes. Check it with `node tools/check/rollout.cjs 60`.
+- A push to `main` deploys (Cloudflare Pages) https://touge-night.pages.dev by itself in 1 to 4 minutes. Check it with `node tools/check/rollout.cjs 60`.
 - Keep the glass panels on phone and desktop and say so in the answer. The middle of the picture stays free of panels. No moon in the night sky.
 - No real brand or car names in the game. How the car pictures were made is recorded in `docs/car-origins.md`: keep it, add every new car there (prompt, commit, checksum), and commit the untouched original first because it carries Google's signed AI label.
 
@@ -45,9 +45,9 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 
 ## Tests
 
-- `npm test` (103 tests, seconds). `npm run build` writes `dist/`.
+- `npm test` (105 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `desktop.cjs garage`, `race` and `auto`, `hands.cjs sizes`, `fingers` and `desktop`, `pad.cjs desktop` and `phone`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `desktop.cjs garage`, `race` and `auto`, `hands.cjs sizes`, `fingers` and `desktop`, `pad.cjs desktop` and `phone`, `move.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.

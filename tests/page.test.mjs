@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 test('the page knows its own address: it is what players share', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(page, /<link rel="canonical" href="https:\/\/touge-night\.laszlokasa6\.workers\.dev\/">/);
+  assert.match(page, /<link rel="canonical" href="https:\/\/touge-night\.pages\.dev\/">/);
 });
 
 test('no class name that browser extensions style on every page', () => {

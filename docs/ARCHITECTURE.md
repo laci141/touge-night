@@ -148,7 +148,7 @@ Measured on 2026-12-22 in Node and in headless Chromium with software rendering.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (2026-12-25) | 103 of 103 pass |
+| Unit tests (2026-12-25) | 105 of 105 pass |
 | Autopilot, 10 cars x 4 circuits, nine rivals, one lap (2026-12-24) | all 40 races finished, 0 resets; contacts that rivals cause on the player's car fell from 8 to 2 per race at the same pace, with the player driven by the old, less careful driver |
 | AI driver, 3 cars x 3 circuits x dry and rain, two laps each | 0 guardrail hits, 0 resets |
 | Kurokami ideal lap, by car and surface | 88 to 101 s |

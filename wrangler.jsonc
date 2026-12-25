@@ -3,7 +3,7 @@
   "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
   "name": "touge-night",
   "compatibility_date": "2026-12-01",
-  // Public address: https://touge-night.laszlokasa6.workers.dev
+  // Only for the first address, which sends players on to https://touge-night.pages.dev (Cloudflare Pages builds that one)
   "workers_dev": true,
   "assets": { "directory": "./dist" }
 }

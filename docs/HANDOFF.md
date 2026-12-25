@@ -4,7 +4,7 @@
 
 | Mi | Hol |
 | --- | --- |
-| Játék | https://touge-night.laszlokasa6.workers.dev (a `main` ágra küldött változás után magától frissül, 1–4 perc) |
+| Játék | https://touge-night.pages.dev (a `main` ágra küldött változás után magától frissül, 1–4 perc) |
 | Repó (nyilvános) | https://github.com/laci141/touge-night, ág: `main` |
 | Utolsó commit, ami a játékot érinti | `git log -1 --format=%h -- src assets css` kiírja. Az átadáskor: `d1c5c19` |
 | claude.ai oldal | Régi változat, nem frissítjük |
@@ -42,6 +42,7 @@ A felhős chat alapból csak a saját ágára tölthet fel. A `main` ágra küld
 - [ ] Igazi iPhone/Safari és Firefox Androidon: még nem próbálta senki
 - [ ] Igazi kontroller (USB és Bluetooth): kormányzás érzete (`stick` a `gamepad.js`, `rate` a `gamepadDriver.js` fájlban), rezgés ereje (`rumble.js`). Eddig csak utánzott kontrollerrel próbáltuk
 - [ ] Rezgés Androidos telefonon: nem túl erős vagy zavaró-e
+- [ ] A régi címet (workers.dev) minden saját eszközön egyszer meg kell nyitni, hogy a rekordok átjöjjenek (`src/core/move.js`). Utána törölhető a régi Worker, és vele a `wrangler.jsonc`
 - [ ] Auto grafika valódi gépen és telefonon: jó szintre áll-e be két verseny között
 - [ ] FPS telefonon Low beállításon: korábban 32–36 volt, a rajzolás munkája azóta kb. a felére csökkent. A Show FPS sora `?debug` címmel a kód idejét is írja (`code ... ms`): 12 ms fölött a processzor a szűk hely, alatta a videókártya
 - [ ] Az új telefonos gombok: rés, betűméret, szín és áttetszőség (`--w`, `--gap`, `--size` a `hud.css`, `TONES` a `menu.js` fájlban)
@@ -119,7 +120,7 @@ A korábbi napok munkája a `CHANGELOG.md` fájlban van.
 
 ## 5. Ellenőrzött állapot (`d1c5c19`)
 
-- 103 teszt jó.
+- 105 teszt jó.
 - Böngészős próbák: billentyűk 29, verseny 7, szellemautó 10, egyéb 7, telefon 28, mind jó. A memória nem nő.
 - 40 verseny (tíz autó, négy pálya, kilenc ellenfél, egy kör, gépi vezető): mind célba ért, senki nem akadt el.
 - Mind a négy pálya végignézve 48 képen, különböző napszakban és időben.

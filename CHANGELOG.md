@@ -3,6 +3,8 @@
 ## 2026-12-25
 
 ### Added
+- New address: https://touge-night.pages.dev. The old one sends players on and hands over their laps, medals, ghosts and settings; the better lap stays, and challenge links go along.
+- `move.cjs` plays the move through.
 - Controllers (Xbox, PlayStation and others with the standard layout): stick and triggers are analog, the garage, pause and results can be used with them too, and help texts name their buttons. Pulling the plug pauses the race.
 - Vibration at hits, kerbs, drifts and nitro on controllers, and at hits, kerbs, nitro and the start on Android phones, with a switch in the garage.
 - `pad.cjs` plays with a made-up controller; `gamepad.test.mjs` tests the rest.
