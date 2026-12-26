@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+### Changed
+- `TOUGE_NIGHT.md` and `TOUGE_NIGHT_MEMORY.md`: state and lessons of the day.
+
 ### Fixed
 - A few pixels of a barely visible sliver of the guardrail came out negative on the wet road: the baked lamp light can no longer go below zero.
 

@@ -24,6 +24,8 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 - Látható változásról előbb mintaképet mutass, eredetit és javítottat egymás mellett, azonos helyről.
 - A képlapot az új felvételek után rakd össze. Egyszer a régi képek kerültek bele, mert a próba még futott.
 - Új próbánál tedd vissza a hibát, és nézd meg, hogy tényleg elbukik-e.
+- Új felhős gépen a `build` előtt `npm install` kell. Ha minden próba `404 /` hibával bukik el, nincs `dist` mappa.
+- A próbasor előtt nézd meg, hogy a `build` tényleg lefutott.
 - Legfeljebb három próba fusson egyszerre, a teljes sor kb. 8 perc.
 - A böngésző címenként ment. Címváltásnál a rekordokat át kell vinni, mielőtt a régi oldalt törlöd.
 

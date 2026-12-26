@@ -6,7 +6,7 @@
 | --- | --- |
 | Játék | https://touge-night.pages.dev |
 | Repó (nyilvános) | https://github.com/laci141/touge-night, ág: `main` |
-| Utolsó játékos commit | `372a55a` (2026-12-25). Később: `git log -1 --format=%h -- src assets css index.html` |
+| Utolsó játékos commit | `1aac4cd` (2026-12-26). Később: `git log -1 --format=%h -- src assets css index.html` |
 | Feltöltés | A `main` ágra küldött változást a Cloudflare Pages magától kiteszi, 1–4 perc |
 | Tartós memória | `TOUGE_NIGHT_MEMORY.md`: döntések, tanulságok, megoldott hibák |
 | Szabályok Claude-nak | `CLAUDE.md` |
@@ -49,21 +49,13 @@ Olvasd el a CLAUDE.md, a TOUGE_NIGHT.md és a TOUGE_NIGHT_MEMORY.md fájlt, azt�
 - [ ] **Online ranglista:** mások idejei és szellemei. Szerver, adatbázis és csalás elleni védelem kell hozzá. Akkor érdemes, ha már többen játszanak.
 - [ ] **Kormány és nem szabványos kontroller:** oldal a gombok beállításához
 
-## 3. Ami ma (2026-12-25) elkészült
+## 3. Ami ma (2026-12-26) elkészült
 
 | Commit | Mi készült el | Hol a kódban |
 | --- | --- | --- |
-| `0a33894` | `Test this device`: megméri a készüléket és beállítást javasol | `src/core/device.js` |
-| `5679e13` | `Basic` grafika régi telefonokra, kb. 2,5–3-szor gyorsabb a Low-nál | `src/render/surface.js` |
-| `6eaba5e`, `262b7cf`, `15fbaa0` | A Tuning nem takarja a kocsit, `Save battery` (30 FPS), keskeny telefon | `css/style.css`, `src/core/loop.js`, `cameraRig.js` |
-| `598557a` | PC-hibák, `Auto` grafika, grafika és hangerő a szünetben | `main.js` (`#learn`), `tools/check/desktop.cjs` |
-| `e1955ba` | Böngészős tesztterv hibái: 320 px-es telefon, 44 px-es érintés, árnyalók | `css/hud.css`, `tools/check/hands.cjs` |
-| `6dfd970` | Kontroller (Xbox, PlayStation) analóg vezérléssel és menüvel, rezgés | `gamepad.js`, `gamepadDriver.js`, `padMenu.js`, `rumble.js` |
-| `6272d25`, `292ebcb` | Új cím: `touge-night.pages.dev`. A mentések átköltöztek, a régi oldal törölve | `tools/build.mjs` |
-| `8ad3bb4` | Bajnokság: négy futam, pontok, mentés futamok között | `src/race/cup.js` |
-| `fcbda66`, `ad7e611`, `372a55a` | Nehézség: `Easy`, `Normal`, `Hard`, az eredeti motorhoz igazítva | `STRENGTH` a `session.js` fájlban |
+| `1aac4cd` | Pixelhiba javítva: a vizes úton a szalagkorlát pár képpontja negatív lett. Kint van az élő oldalon | egy sor: `max(vBaked, 0.0)` a `src/render/lighting.js` fájlban |
 
-**Tegnap este (2026-12-24):** óvatosabb ellenfelek, új esőfelhők, napi kihívás és érmek, szellemfutam linkben, nagy gyorsítás Low szinten, állítható színű érintőgombok, Tuning oldal (felnik, csíkok, szárnyak).
+**Korábbi napok:** minden változás a `CHANGELOG.md` fájlban van.
 
 ## 4. Mért eredmények
 
@@ -80,19 +72,15 @@ Olvasd el a CLAUDE.md, a TOUGE_NIGHT.md és a TOUGE_NIGHT_MEMORY.md fájlt, azt�
 | 600 lóerő felett: Fiamma V8, Vanta X1, Colosse 16, Raiden E4 | −30% | +45% |
 | A többi hat | −20% | +35% |
 
-## 5. A mai nap fő tanulságai és hibái
+## 5. A mai nap tanulságai és kis hibái
 
-- **Igazi telefonon kell mérni.** A teszt először a processzort hibáztatta, pedig a grafikus chip volt a lassú.
-- **A gombnak érezhető hatása legyen.** Csak több motorerőtől az ellenfelek alig lettek gyorsabbak, a tapadás és a bevárás is számít.
-- **A feliraton szó legyen, ne százalék:** `Easy`, `Normal`, `Hard`.
-- **Új feliratról előbb mintakép kell**, utána mehet az élő oldalra.
-- **Más böngészőmotorban is próbáld ki:** a Firefox naplója mutatott meg egy hibás árnyalót, amit Chromiumban nem vettünk észre.
-- **A próbát is ellenőrizd:** egy új próba a hiba visszatételekor is átment, a kapott tesztcsomag pedig jó játéknál is mindent pirosnak jelzett.
+- **Új felhős gépen előbb `npm install`.** Nélküle a `build` elbukott (`esbuild` hiányzott), nem lett `dist`, és mind a 20 próba 404-gyel bukott el. Nem a játék volt a hibás.
+- **A hibás képpont nem mindig jön elő.** Az 57,5 mp-es egy futásban látszott, egy másikban nem, ezért a javítás után kétszer is le kell mérni.
 
 A részletes lista a `TOUGE_NIGHT_MEMORY.md` fájlban van.
 
-## 6. Ellenőrzött állapot (`372a55a`)
+## 6. Ellenőrzött állapot (`1aac4cd`)
 
-- 106 teszt és 23 böngészős próba jó, a memória nem nő.
-- Az élő oldal pontosan ez a változat.
-- Az üveg-panel telefonon és asztali gépen is megvan.
+- 106 teszt és a 20 böngészős próbafuttatás jó, a memória nem nő.
+- Az élő oldalon benne van a javítás, betöltés közben nem volt hiányzó fájl (2026-12-26, 10:58).
+- Az üveg-panelhez ma nem nyúltunk, telefonon és asztali gépen is megmaradt.
