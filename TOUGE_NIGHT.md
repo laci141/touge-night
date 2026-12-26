@@ -1,4 +1,4 @@
-# Touge Night: itt tartunk (2026-12-25, 20:38, Europe/Bucharest)
+# Touge Night: itt tartunk (2026-12-26, Europe/Bucharest)
 
 **A játék kész, játszható és kint van. Félbehagyott munka nincs.** Négy pálya, tíz autó, 3–9 ellenfél, bajnokság, napi kihívás, érmek, szellemfutam, tuning, kontroller.
 
@@ -48,7 +48,6 @@ Olvasd el a CLAUDE.md, a TOUGE_NIGHT.md és a TOUGE_NIGHT_MEMORY.md fájlt, azt�
 
 - [ ] **Online ranglista:** mások idejei és szellemei. Szerver, adatbázis és csalás elleni védelem kell hozzá. Akkor érdemes, ha már többen játszanak.
 - [ ] **Kormány és nem szabványos kontroller:** oldal a gombok beállításához
-- [ ] **3 kicsit negatív képpont** egy-egy nézetben (Kurokami vizes út 57,5 és 90 mp). A képen nem látszik, az oka nincs meg, ráér.
 
 ## 3. Ami ma (2026-12-25) elkészült
 

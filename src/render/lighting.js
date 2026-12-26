@@ -102,7 +102,7 @@ export function withBakedLight(material, shared, extra = null) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBaked = aLight;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uLampGain;\nuniform float uTime;\nvarying vec3 vBaked;')
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vBaked * uLampGain;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * max(vBaked, 0.0) * uLampGain;\n#include <opaque_fragment>');
     extra?.(shader);
   };
   material.customProgramCacheKey = () => `baked-${extra ? extra.name : ''}`;

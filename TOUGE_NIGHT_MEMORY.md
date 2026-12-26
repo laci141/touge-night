@@ -72,3 +72,4 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 | A hiányzó kép hiányzó maradt | Az `immutable` a 404-et is eltette | Nincs `immutable` |
 | A domb rálógott az útra | A talaj nem követte a döntött kanyart | `dip` a `heightfield.js` fájlban |
 | Elszállt az árnyaló | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj bele |
+| Negatív képpont a szalagkorláton (vizes út) | A hajszálvékony háromszögön a beégetett fény túlfutott nulla alá | `max(vBaked, 0.0)` (`lighting.js`) |

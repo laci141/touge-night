@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26
+
+### Fixed
+- A few pixels of a barely visible sliver of the guardrail came out negative on the wet road: the baked lamp light can no longer go below zero.
+
 ## 2026-12-25
 
 ### Removed
