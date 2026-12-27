@@ -45,7 +45,7 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 - Long meshes go through `tiled()` or `tiledInstances()` (`src/render/tiles.js`), or all of them is drawn all the time. Groups under `trackGroup` never move: their places are worked out once.
 - No picture wider or higher than 4096: older phones (Huawei Mate 10 Pro, Android 10) allow no more, newer ones (Android 16) 8192.
 - New lit materials come from `surface()` (`src/render/surface.js`), not from `new THREE.MeshStandardMaterial`: Basic needs the simple kind. `PLAIN` marks its shader parts.
-- `settings.quality` may be `auto`: the level in use is `game.level`. Names of keys in help texts come from `KEYS` in `src/core/input.js`.
+- `settings.quality` may be `auto`: the level in use is `game.level`. Names of keys and touch buttons in help texts come from `KEYS` and `TOUCH_KEYS` in `src/core/input.js`.
 - `LITE` in a shader is the shorter version for Low. Compare both when changing one.
 
 ## Tests

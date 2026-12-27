@@ -10,6 +10,8 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 - **Grafika:** `Auto` az alap új játékosnál, csak két verseny között vált. Telefonon nem lép feljebb, hogy ne melegedjen.
 - **Telefon:** legfeljebb 60 kép másodpercenként, garázsban 30, szünetben 10. `Save battery`: 30.
 - **Érintőgombok:** a látható méretük maradjon (58×48), köztük 18 px rés (350 px alatt 8). Az érintési felület nagyobb lehet a gombnál.
+- **Betöltés:** a kiadott oldal nem függ idegen szervertől. A 3D motor az oldalban van (kb. 320 kB tömörítve), csak a betűtípus jön kívülről, és arra nem vár.
+- **Súgó:** azt mutatja, amit a játékos használ: billentyűk, érintőgombok (`TOUCH_KEYS`) vagy kontroller.
 - **Kontroller:** ugyanaz a kormányzási határ, mint billentyűzettel, így a köridők összevethetők.
 - **Tuning:** csak kinézet, a köridőt nem változtatja.
 - **Éjjel nincs hold.** A kép közepe szabad a panelektől. Az üveg-panel telefonon és PC-n is marad.
@@ -26,9 +28,12 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 - Új próbánál tedd vissza a hibát, és nézd meg, hogy tényleg elbukik-e.
 - Új felhős gépen a `build` előtt `npm install` kell. Ha minden próba `404 /` hibával bukik el, nincs `dist` mappa.
 - A próbasor előtt nézd meg, hogy a `build` tényleg lefutott.
-- Legfeljebb három próba fusson egyszerre, a teljes sor kb. 8 perc.
-- A böngésző címenként ment. Címváltásnál a rekordokat át kell vinni, mielőtt a régi oldalt törlöd.
 - Más MI tesztjelentését előbb ellenőrizd a kódban: a 2026-12-27-i jelentésben volt nem létező pálya és téves napszak is (a napfelkelte is narancs).
+
+- Ha egy próba elbukik, futtasd le a régi változaton is (`git worktree`): így derül ki, hogy a játék rossz, vagy a próba.
+- Rövid ideig látszó üzenetet a próba gyűjtse (`MutationObserver`), ne egy pillanatban keresse: lassú gépen addigra eltűnik.
+- A próbák ne függjenek idegen szervertől: a three.js a `node_modules` mappából jön (`lib.cjs`).
+- `IntersectionObserver` nem szól, ha egy ugrásnál az elem átlép a képen. Gomb elrejtéséhez a `scroll` és `resize` eseményt figyeld.
 
 **Sebesség**
 
@@ -53,6 +58,8 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 
 ## Megoldott hibák
 
+Ami szabály lett belőlük, az a `CLAUDE.md` „Traps” részében van, itt nem ismételjük.
+
 | Hiba | Ok | Megoldás |
 | --- | --- | --- |
 | Fekete villanás menet közben | A kép átméretezése kiüríti a vásznat | Csak közvetlenül rajzolás előtt méretez (`resized`, `loop.due`) |
@@ -61,20 +68,14 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 | A Tuning eltakarta a kocsit | Hosszú, görgethető panel telefonon | Alacsony panel, egyszerre egy rész |
 | „Stuck?” tipp álló autónál | Nem nézte, hogy mentél-e már | Csak vezetés után, visszatételkor eltűnik (`coach.js`) |
 | „Go!” sokáig kint maradt lassú gépen | A képkockákat számolta | Valódi óra szerint tűnik el (`hud.js`) |
-| „Windows 19” a készüléktesztben | A böngésző saját számozása | 13 felett Windows 11 (`systemVersion`) |
 | `Easy` alig volt könnyebb | A lemaradó ellenfél gyorsított | `chase: 0.2` |
 | Automata vezető rekordot írt be a cél után | A verseny végén is mért | Cél után nincs rekord (`session.js`) |
 | Fehér vonalkák az autók élein | A fotó mintája domborzatnak számított | A hajlás a sima felületből jön (`photoCar.js`) |
 | Éjjel fehér fátyol az autón | A szegélyfény a sima felületekre is ráterült | Csak az éleken világít |
-| A fényszóró kiégette az elöl menő autót | Nem volt felső határ | A fény 1 alá simul (`carMesh.js`) |
 | Dupla lámpa az autó elején | Három nézet is rárajzolta | Az első vagy a hátsó képről jön |
 | Fekete lett a Colosse 16 hátulja | Nincs kék festés azon a nézeten | Alapérték a vágóban (`cut-carsheet.py`) |
-| Piros felület takarta a pályaválasztót | Böngésző-bővítmény formázta a `slider` nevet | Saját osztálynevek (`tn-...`) |
-| Hibás (NaN) képpontok a lelátón | Bump vékony lépcsőkön | Ott nincs bump |
 | Frissítés után nem indult a játék | Régi és új fájlok keveredtek | Egyetlen `index.html`, ujjlenyomat a képek nevében |
-| A hiányzó kép hiányzó maradt | Az `immutable` a 404-et is eltette | Nincs `immutable` |
 | A domb rálógott az útra | A talaj nem követte a döntött kanyart | `dip` a `heightfield.js` fájlban |
-| Elszállt az árnyaló | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj bele |
 | Negatív képpont a szalagkorláton (vizes út) | A hajszálvékony háromszögön a beégetett fény túlfutott nulla alá | `max(vBaked, 0.0)` (`lighting.js`) |
 | „Loading the 3D engine” képernyőn ragadt | Ha a jsdelivr szerverről egy fájl nem jött meg, a játék nem indult (próbában megismételve) | A three.js az oldalban van, a betűkre nem vár, 15 mp után `Reload` gomb |
 | Telefonon nem látszott a `Start driving` | A gomb az autós panel alatt volt | Rögzített sáv, amíg az igazi gomb nincs képben (`#start-bar`) |

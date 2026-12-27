@@ -10,6 +10,7 @@
 - `start.cjs` checks all of this. The checks take three.js from `node_modules`, and `daily.cjs` no longer depends on how fast a picture is drawn.
 
 ### Changed
+- `TOUGE_NIGHT.md` and `TOUGE_NIGHT_MEMORY.md`: state, open work and lessons of the day; what `CLAUDE.md` already says is no longer repeated.
 - The published page carries three.js itself instead of fetching it from another server, and no longer waits for the fonts.
 - Before the start line a time trial says `Clock starts at the line` instead of `Warm-up`, which also broke the heading into two lines.
 - The strip of keys lists all of them; L shows `Racing line on` or `off`; notes about camera, line and sound stay longer.
