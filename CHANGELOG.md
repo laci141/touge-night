@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-27
+
+### Added
+- Phones and small windows: a bar with `Start driving` and `Settings ↓` stays in view while the real button is scrolled away.
+- Loading page: after 15 seconds without progress it says so and offers `Reload`.
+- Pause page: circuit, time of day, road and car being driven, and a `Mute` button for phones.
+- Help on touch screens names the buttons on the screen instead of keys.
+- `start.cjs` checks all of this.
+
+### Changed
+- The published page carries three.js itself instead of fetching it from another server, and no longer waits for the fonts.
+- Before the start line a time trial says `Clock starts at the line` instead of `Warm-up`, which also broke the heading into two lines.
+- The strip of keys lists all of them; L shows `Racing line on` or `off`; notes about camera, line and sound stay longer.
+- The nitro tip on phones says that you still steer.
+- Narrow phones: four or more choices stand below their name, so they have more room.
+
+### Fixed
+- Esc on the pause page in full screen leaves full screen and no longer resumes the race.
+- Esc closes Tuning.
+- The daily challenge always starts the day that is on its card, also around midnight UTC.
+
 ## 2026-12-26
 
 ### Changed

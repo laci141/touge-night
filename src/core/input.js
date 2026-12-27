@@ -13,6 +13,11 @@ export const KEYS = [
   ['Steer, gas, brake', 'WASD or arrows'], ['Handbrake drift', 'Space'], ['Nitro', 'E or Enter'], ['Reset car', 'R'],
   ['Camera', 'C'], ['Pause', 'Esc or P'], ['Racing line', 'L'], ['Mute', 'M'], ['Full screen', 'F'],
 ];
+/** The same for the buttons on a touch screen. */
+export const TOUCH_KEYS = [
+  ['Steer', 'Left and Right'], ['Drive', 'Gas'], ['Brake, reverse', 'Brake'], ['Handbrake drift', 'Drift'], ['Nitro, with gas', 'Nitro'],
+  ['Back on the road', 'Reset'], ['Change the view', 'Camera'], ['Pause', 'II, at the top'], ['Fold a panel', '\u2013 or +'],
+];
 export const keyFor = (what) => KEYS.find(([name]) => name === what)[1];
 
 export class Input {

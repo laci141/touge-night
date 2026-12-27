@@ -114,6 +114,7 @@ export class Menu {
       });
     }
     this.#wireMore();
+    this.#wireStartBar();
     radios($('opt-tone'), 'tone', Object.entries(TONES).map(([value, [label, rgb]]) => ({ value, content: [], style: ['--c', `rgb(${rgb})`], label })), settings.tone, set('tone'));
     $('opt-seen').value = settings.seen;
     $('opt-seen').addEventListener('input', (e) => { settings.seen = Number(e.target.value); on.change('seen'); });
@@ -132,7 +133,7 @@ export class Menu {
     $('tune-reset').addEventListener('click', () => { settings.tune[settings.car] = { ...STOCK }; on.change('tune'); this.refresh(); });
     $('car-prev').addEventListener('click', step(-1));
     $('car-next').addEventListener('click', step(1));
-    for (const [id, action] of [['start', 'start'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'again'], ['cup-start', 'cup'], ['result-quit', 'quit'], ['invite-start', 'race'], ['invite-quit', 'quit']]) {
+    for (const [id, action] of [['start', 'start'], ['start-now', 'start'], ['pause-mute', 'mute'], ['daily', 'daily'], ['resume', 'resume'], ['restart', 'restart'], ['quit', 'quit'], ['finish', 'finish'], ['again', 'again'], ['cup-start', 'cup'], ['result-quit', 'quit'], ['invite-start', 'race'], ['invite-quit', 'quit']]) {
       $(id).addEventListener('click', () => on[action]());
     }
     this.#wireGhosts();
@@ -140,13 +141,14 @@ export class Menu {
     this.#wireDevice();
     this.#wireCup(set);
     this.showKeys();
+    this.syncRadios();
     this.refresh();
   }
 
   /** The help for the keyboard, or for the controller in use. @param keys as KEYS */
   showKeys(keys = KEYS) {
     $('key-list').replaceChildren(...keys.flatMap(([what, key]) => [el('dt', { textContent: what }), el('dd', {}, el('kbd', { textContent: key }))]));
-    $('hud-keys').replaceChildren(...keys.slice(0, keys === KEYS ? 6 : 7).map(([what, key]) => el('span', {}, el('kbd', { textContent: key }), ` ${what}`)));
+    $('hud-keys').replaceChildren(...keys.map(([what, key]) => el('span', {}, el('kbd', { textContent: key }), ` ${what}`)));
   }
 
   refresh() {
@@ -275,7 +277,7 @@ export class Menu {
   }
 
   #daily() {
-    const today = dailyChallenge();
+    const today = (this.today = dailyChallenge());
     const track = this.getTrack(today.track);
     const spec = getCar(today.car);
     const best = this.dailyLog.best(today.date);
@@ -295,6 +297,24 @@ export class Menu {
     panel.addEventListener('scroll', check, { passive: true });
     const watch = new ResizeObserver(check);
     for (const node of [panel, ...panel.children]) watch.observe(node);
+  }
+
+  /** Phones and small windows: the way to start stays in view while its own button is scrolled away. */
+  #wireStartBar() {
+    const bar = $('start-bar');
+    const check = () => {
+      const { top, bottom, height } = $('start').getBoundingClientRect();
+      bar.hidden = height > 0 && top > -height * 0.4 && bottom < innerHeight + height * 0.4;
+      $('start-more').hidden = top < 0; // already past it
+    };
+    for (const type of ['scroll', 'resize']) addEventListener(type, check, { passive: true });
+    new ResizeObserver(check).observe($('menu'));
+    $('start-more').addEventListener('click', () => $('panel-mode').scrollIntoView({ behavior: 'smooth' }));
+  }
+
+  /** What is being driven, for the pause page: at sunrise and sunset the sky alone does not tell which. */
+  showPlace({ track, timeOfDay, weather, player }) {
+    $('pause-where').textContent = `${track.name} ${HOURS[timeOfDay]}, ${ROADS[weather]}. ${player.spec.name}`;
   }
 
   #wireGhosts() {
@@ -434,6 +454,7 @@ export class Menu {
     for (const [id, key] of TOGGLES) $(id).checked = this.settings[key];
     document.getElementById(`pausequality-${this.settings.quality}`).checked = true;
     $('opt-volume').value = $('pause-volume').value = this.settings.volume;
+    $('pause-mute').textContent = this.settings.muted ? 'Sound on' : 'Mute';
   }
 
   results(session, results) {

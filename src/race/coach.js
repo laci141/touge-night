@@ -14,7 +14,7 @@ const WORDS = {
   },
   touch: {
     gas: 'Hold Gas to drive', brake: 'Brake now', steer: 'Steer with Left and Right. Short taps are enough',
-    drift: 'Hairpin ahead. Turn in, tap Drift, stay on the gas', nitro: 'Clear road. Hold Nitro, it drives by itself', reset: 'Stuck? Tap Reset to get back on the road',
+    drift: 'Hairpin ahead. Turn in, tap Drift, stay on the gas', nitro: 'Clear road. Hold Nitro: it gives gas too, you steer', reset: 'Stuck? Tap Reset to get back on the road',
   },
 };
 

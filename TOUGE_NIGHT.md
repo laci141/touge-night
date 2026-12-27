@@ -1,4 +1,4 @@
-# Touge Night: itt tartunk (2026-12-26, Europe/Bucharest)
+# Touge Night: itt tartunk (2026-12-27, Europe/Bucharest)
 
 **A játék kész, játszható és kint van. Félbehagyott munka nincs.** Négy pálya, tíz autó, 3–9 ellenfél, bajnokság, napi kihívás, érmek, szellemfutam, tuning, kontroller.
 
@@ -6,7 +6,7 @@
 | --- | --- |
 | Játék | https://touge-night.pages.dev |
 | Repó (nyilvános) | https://github.com/laci141/touge-night, ág: `main` |
-| Utolsó játékos commit | `1aac4cd` (2026-12-26). Később: `git log -1 --format=%h -- src assets css index.html` |
+| Utolsó játékos commit | `git log -1 --format=%h -- src assets css index.html` |
 | Feltöltés | A `main` ágra küldött változást a Cloudflare Pages magától kiteszi, 1–4 perc |
 | Tartós memória | `TOUGE_NIGHT_MEMORY.md`: döntések, tanulságok, megoldott hibák |
 | Szabályok Claude-nak | `CLAUDE.md` |
@@ -29,6 +29,7 @@ Olvasd el a CLAUDE.md, a TOUGE_NIGHT.md és a TOUGE_NIGHT_MEMORY.md fájlt, azt�
 
 **Neked kell kipróbálnod** (a felhőben nincs videókártya, hang és igazi telefon), fontossági sorrendben:
 
+- [ ] **A 2026-12-27-i javítások telefonon:** látszik-e a `Start driving` álló és fekvő tartásban, jó-e a súgó és a `Mute`?
 - [ ] **Nehézség:** egy verseny `Easy`, egy `Hard` szinten. Jó-e a különbség? (`STRENGTH`, `BIG_ENGINE` a `src/race/session.js` fájlban)
 - [ ] **Bajnokság végig:** jók-e a pontok, a futamok sorrendje és körülményei? (`POINTS`, `ROUNDS`, `FORM` a `src/race/cup.js` fájlban)
 - [ ] **Rezgés Androidos telefonon:** nem túl erős-e? (`src/core/rumble.js`)
@@ -49,11 +50,21 @@ Olvasd el a CLAUDE.md, a TOUGE_NIGHT.md és a TOUGE_NIGHT_MEMORY.md fájlt, azt�
 - [ ] **Online ranglista:** mások idejei és szellemei. Szerver, adatbázis és csalás elleni védelem kell hozzá. Akkor érdemes, ha már többen játszanak.
 - [ ] **Kormány és nem szabványos kontroller:** oldal a gombok beállításához
 
-## 3. Ami ma (2026-12-26) elkészült
+## 3. Ami ma (2026-12-27) elkészült
 
-| Commit | Mi készült el | Hol a kódban |
+A külső tesztjelentés hibáinak javítása:
+
+| Hiba | Megoldás | Hol a kódban |
 | --- | --- | --- |
-| `1aac4cd` | Pixelhiba javítva: a vizes úton a szalagkorlát pár képpontja negatív lett. Kint van az élő oldalon | egy sor: `max(vBaked, 0.0)` a `src/render/lighting.js` fájlban |
+| Betöltéskor elakadt | A three.js az oldalban van, a betűkre nem vár, 15 mp után `Reload` gomb | `tools/build.mjs`, `index.html` |
+| Telefonon nem látszott a `Start driving` | Rögzített sáv, `Settings ↓` gombbal | `#wireStartBar` a `src/ui/menu.js` fájlban |
+| Esc teljes képernyős szünetben elindította a versenyt | Csak a teljes képernyőből lép ki | `leftFull` a `src/main.js` fájlban |
+| Esc nem zárta a Tuningot, L nem jelzett, hiányos billentyűsáv | Javítva | `src/main.js`, `src/ui/menu.js` |
+| Telefonon billentyűs súgó, nincs némítás | Érintős súgó, `Mute` a szünetben | `TOUCH_KEYS` a `src/core/input.js` fájlban |
+| `Warm-up` érthetetlen, a fejléc két sorba tört | `Clock starts at the line` | `src/ui/hud.js` |
+| „A napi kártya mást ír” | Nem volt hiba: napfelkelte volt, csak az ég narancs. A szünet oldal már kiírja | `showPlace` a `src/ui/menu.js` fájlban |
+
+**A jelentés ötletei, amik nem készültek el:** kormányérzékenység, megerősítés kilépés előtt, fekvő tartás ajánlása, nagyobb szünet gomb, sötét Vanta X1 a garázsban.
 
 **Korábbi napok:** minden változás a `CHANGELOG.md` fájlban van.
 
@@ -72,15 +83,13 @@ Olvasd el a CLAUDE.md, a TOUGE_NIGHT.md és a TOUGE_NIGHT_MEMORY.md fájlt, azt�
 | 600 lóerő felett: Fiamma V8, Vanta X1, Colosse 16, Raiden E4 | −30% | +45% |
 | A többi hat | −20% | +35% |
 
-## 5. A mai nap tanulságai és kis hibái
+## 5. A mai nap tanulságai
 
-- **Új felhős gépen előbb `npm install`.** Nélküle a `build` elbukott (`esbuild` hiányzott), nem lett `dist`, és mind a 20 próba 404-gyel bukott el. Nem a játék volt a hibás.
-- **A hibás képpont nem mindig jön elő.** Az 57,5 mp-es egy futásban látszott, egy másikban nem, ezért a javítás után kétszer is le kell mérni.
+- Más tesztjelentését előbb a kódban ellenőrizd: volt benne nem létező pálya és téves napszak is.
+- A betöltési elakadást nem tudtuk megismételni. Ha újra előjön, az kell, hogy milyen szöveg látszik a betöltő oldalon.
 
 A részletes lista a `TOUGE_NIGHT_MEMORY.md` fájlban van.
 
-## 6. Ellenőrzött állapot (`1aac4cd`)
+## 6. Ellenőrzött állapot
 
-- 106 teszt és a 20 böngészős próbafuttatás jó, a memória nem nő.
-- Az élő oldalon benne van a javítás, betöltés közben nem volt hiányzó fájl (2026-12-26, 10:58).
-- Az üveg-panelhez ma nem nyúltunk, telefonon és asztali gépen is megmaradt.
+- 106 teszt jó. A böngészős próbasor még fut.

@@ -5,7 +5,7 @@ import { AudioEngine } from './audio/audio.js';
 import { describeDevice, inspectDevice, LEVELS, measure, nextLevel, recommend, shortGpu, SMOOTH } from './core/device.js';
 import { FixedLoop } from './core/loop.js';
 import { Controller, padKeys } from './core/gamepad.js';
-import { Input } from './core/input.js';
+import { Input, TOUCH_KEYS } from './core/input.js';
 import { Rumble } from './core/rumble.js';
 import { load, save } from './core/storage.js';
 import { CARS, getCar } from './physics/carSpecs.js';
@@ -146,7 +146,7 @@ class Game {
     this.hud = new Hud();
     this.menu = new Menu(this.settings, this.getTrack, this.records, this.dailyLog, this.cup, {
       change: (key) => this.onSetting(key),
-      start: () => this.startRace(), daily: () => { this.daily = dailyChallenge(); this.startRace(); }, resume: () => this.resume(), restart: () => this.startRace(), again: () => { if (this.cupRace) this.showCup(); else this.startRace(); }, cup: () => this.startCup(), quit: () => this.showMenu(),
+      start: () => this.startRace(), daily: () => { this.daily = this.menu.today; this.startRace(); }, mute: () => this.input.press('mute'), resume: () => this.resume(), restart: () => this.startRace(), again: () => { if (this.cupRace) this.showCup(); else this.startRace(); }, cup: () => this.startCup(), quit: () => this.showMenu(),
       race: () => { if (!this.rival) { this.settings.mode = 'trial'; this.onSetting('mode'); this.menu.syncRadios(); } this.startRace(); },
       finish: () => { this.session.finishTrial(); this.resume(); },
       exportGhost: () => {
@@ -179,10 +179,14 @@ class Game {
 
   #bindInput() {
     const { input } = this;
-    input.on('pause', () => {
+    input.on('pause', (event) => {
+      // Esc belongs to full screen first. Some browsers also send the key to the page, before or after leaving.
+      const leaving = event?.code === 'Escape' && (document.fullscreenElement || performance.now() - (this.leftFull ?? -Infinity) < 400);
+      if (leaving && this.screen === 'paused') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); return; }
       if (!$('ghosts').hidden) $('ghost-close').click();
       else if (!$('device').hidden) $('device-close').click();
       else if (!$('cup').hidden) $('cup-close').click();
+      else if (this.screen === 'menu' && !$('tuning').hidden) $('tune-close').click();
       else if (this.screen === 'race') this.pause();
       else if (this.screen === 'paused') this.resume();
     });
@@ -199,12 +203,14 @@ class Game {
       this.settings.line = !this.settings.line;
       this.menu.syncRadios();
       this.saveSettings();
+      this.hud.message(this.settings.line ? 'Racing line on' : 'Racing line off', 'Stays so in the garage too', '', 1.5);
     });
     input.on('mute', () => {
       this.settings.muted = !this.settings.muted;
       this.audio.setVolume(this.settings.volume / 100, this.settings.muted);
+      this.menu.syncRadios();
       this.saveSettings();
-      if (this.screen === 'race') this.hud.message(this.settings.muted ? 'Sound off' : 'Sound on', '', '', 0.9);
+      if (this.screen === 'race') this.hud.message(this.settings.muted ? 'Sound off' : 'Sound on', '', '', 1.5);
     });
     this.#bindTouch();
     this.#bindPad();
@@ -229,13 +235,18 @@ class Game {
     document.body.classList.toggle('tn-pad', pad.active);
     if (pad.active && !this.phone) document.body.classList.remove('touch');
     this.rumble.pad = pad.active ? pad.pad : null;
-    this.menu.showKeys(names ? padKeys(names) : undefined);
+    this.#showKeys();
     this.hud.resetHint = names && `Press ${names.reset} to reset`;
     if (this.coach) this.coach.pad = names;
     $('pad-note').hidden = !names;
     if (!names) return;
     $('pad-note').textContent = `Controller: ${names.pick} picks, ${names.back} goes back, ${names.cars} change the car.`;
     $('rumble-row').hidden = !(pad.pad.vibrationActuator || pad.pad.hapticActuators?.length) && !(this.phone && navigator.vibrate);
+  }
+
+  /** Help for what is in use: controller, touch screen or keyboard. */
+  #showKeys() {
+    this.menu.showKeys(this.padShown ? padKeys(this.padShown) : document.body.classList.contains('touch') ? TOUCH_KEYS : undefined);
   }
 
   /** Once per refresh of the screen, before the physics. */
@@ -374,6 +385,7 @@ class Game {
     this.input.on('fullscreen', () => toggle());
     document.addEventListener('fullscreenchange', () => {
       for (const button of buttons) button.textContent = name();
+      if (!document.fullscreenElement) this.leftFull = performance.now();
       // The browser keeps Esc for itself in full screen, so leaving it has to pause as Esc would.
       if (!document.fullscreenElement && this.screen === 'race') this.pause();
     });
@@ -513,6 +525,7 @@ class Game {
     this.setScreen('menu');
     this.menu.refresh();
     this.#showCar();
+    scrollTo({ top: 0 });
     $('start').focus({ preventScroll: true });
   }
 
@@ -679,6 +692,8 @@ class Game {
   }
 
   pause() {
+    this.#showKeys();
+    this.menu.showPlace(this.session);
     this.setScreen('paused');
     $('finish').hidden = !(this.session.mode === 'trial' && this.session.lapLog.length);
     $('resume').focus();

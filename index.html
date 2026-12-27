@@ -9,7 +9,8 @@
 <link rel="canonical" href="https://touge-night.pages.dev/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap">
+<!-- "print" keeps a slow font server from holding up the game; the fonts come in when they are there. -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hud.css">
 <script type="importmap">
@@ -108,8 +109,23 @@
     <h1>Touge Night</h1>
     <p id="load-status" role="status">Loading the 3D engine</p>
     <div class="meter"><i id="load-bar"></i></div>
+    <div id="load-help" hidden>
+      <p>This takes longer than usual. If nothing moves, load the page again.</p>
+      <button type="button" class="primary" id="load-again">Reload</button>
+    </div>
   </div>
 </section>
+<script>
+// Works without the game's own code, because that may be what does not arrive.
+(() => {
+  const by = (id) => document.getElementById(id);
+  by('load-again').addEventListener('click', () => location.reload());
+  let clock;
+  const wait = () => { clearTimeout(clock); by('load-help').hidden = true; if (document.body.dataset.screen === 'loading') clock = setTimeout(() => { by('load-help').hidden = document.body.dataset.screen !== 'loading'; }, 15000); };
+  new MutationObserver(wait).observe(by('load-status'), { childList: true, characterData: true, subtree: true });
+  wait();
+})();
+</script>
 
 <main id="menu" hidden>
   <section class="glass" id="panel-mode" aria-label="Race setup">
@@ -199,6 +215,11 @@
       <p id="tune-note">Looks only: lap times stay fair.</p>
     </div>
   </section>
+
+  <div class="glass" id="start-bar" hidden>
+    <button type="button" id="start-more">Settings ↓</button>
+    <button type="button" class="primary" id="start-now">Start driving</button>
+  </div>
 </main>
 
 <div id="hud" hidden>
@@ -237,6 +258,7 @@
 <section class="tn-screen" id="pause" hidden>
   <div class="glass">
     <h2>Paused</h2>
+    <p id="pause-where"></p>
     <button type="button" class="primary" id="resume">Resume</button>
     <button type="button" id="finish" hidden>Finish and see results</button>
     <button type="button" id="restart">Restart</button>
@@ -244,6 +266,7 @@
     <button type="button" class="quiet" data-fullscreen>Full screen</button>
     <fieldset class="segments" id="pause-quality"><legend>Graphics</legend></fieldset>
     <label class="tn-volume">Volume <input type="range" id="pause-volume" min="0" max="100" step="5"></label>
+    <button type="button" id="pause-mute">Mute</button>
     <dl id="key-list"></dl>
   </div>
 </section>

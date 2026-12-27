@@ -1,4 +1,4 @@
-// Builds dist/: one page that carries all of the game's own code and styles, plus the pictures.
+// Builds dist/: one page that carries the engine, all of the game's own code and styles, plus the pictures.
 //
 // A new release reaches Cloudflare's servers one by one, so for a few minutes a player can get files from
 // two releases. With the code inside the page, old and new code never meet. Pictures carry a fingerprint
@@ -14,9 +14,9 @@ const ABOUT = 'Drive mountain and coast roads at night: drift, race rivals or ch
 
 const { outputFiles: [bundle] } = await build({
   entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', target: 'es2022',
-  external: ['three', 'three/addons/*'],
   minifyWhitespace: true, // names stay: shader variants are told apart by function name
   charset: 'utf8', legalComments: 'none',
+  banner: { js: '/* Contains three.js, MIT License, Copyright 2010-2025 three.js authors */' },
 });
 
 rmSync('dist', { recursive: true, force: true });
@@ -40,7 +40,9 @@ const swap = (pattern, text) => {
 // The challenge line that players copy uses the canonical address, so it must name this site.
 swap(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${ADDRESS}">`);
 swap(/<meta name="claude:search" content="[^"]*">/, `<meta name="description" content="${ABOUT}">`);
-page = page.replace(/<link rel="modulepreload" href="src\/[^"]*">\n/g, '');
+// The engine is inside the page as well: a request to another server that hangs would stop the game at its first step.
+page = page.replace(/<link rel="modulepreload" href="[^"]*">\n/g, '');
+swap(/<script type="importmap">[^]*?<\/script>\n<!--[^]*?-->\n/, '');
 for (const sheet of ['css/style.css', 'css/hud.css']) swap(new RegExp(`<link rel="stylesheet" href="${sheet}">`), `<style>\n${readFileSync(sheet, 'utf8')}</style>`);
 swap(/<script type="module" src="src\/main\.js"/, `<script>globalThis.TOUGE_FILES = ${JSON.stringify(files)};</script>\n<script type="module"`);
 const end = page.lastIndexOf('></script>');

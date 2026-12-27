@@ -31,6 +31,7 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 
 - Never put `immutable` caching on `/assets/*` in `_headers`: Cloudflare applies it to missing files too.
 - The build may only remove whitespace. Function names are part of the shader cache keys.
+- The version of three.js stands twice: import map in `index.html` (development) and `package.json` (build, inside the page). Change both.
 - No backticks inside GLSL comments; they end the JavaScript string.
 - Lamps that switch on at night go into the `switches` list with a `night` and a `day` value.
 - A lamp in front of a bright object burns it out: use `halo: false`, and do not bake the lamp's light into that object.
@@ -51,7 +52,7 @@ Browser racing game in three.js 0.180 for keyboard, touch and controllers. Plain
 
 - `npm test` (106 tests, seconds). `npm run build` writes `dist/`.
 - Browser checks are in `tools/check/`; each file starts with its usage. `GROOT=dist` tests the build, pictures land in `CHECK_OUT`.
-- Before a push: `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `desktop.cjs garage`, `race` and `auto`, `hands.cjs sizes`, `fingers` and `desktop`, `pad.cjs desktop` and `phone`, `cup.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
+- Before a push: `start.cjs load`, `phone` and `desktop`, `play.cjs keys`, `race`, `ghost` and `rest`, `daily.cjs`, `challenge.cjs`, `tuning.cjs`, `device.cjs`, `desktop.cjs garage`, `race` and `auto`, `hands.cjs sizes`, `fingers` and `desktop`, `pad.cjs desktop` and `phone`, `cup.cjs`, `phone.cjs 390x664 844x340`, `leak.cjs`, `nan.cjs`. Run at most three together and split them over several commands: the full set takes more than ten minutes.
 - After changes to cars or driving: `sim.mjs <circuit>` races all ten cars without a browser; `tour.cjs <circuit>` takes 12 pictures round a lap.
 - Look at pictures as well (`view.cjs`, `race.cjs`, `car.cjs`): day and night, dry and rain. Most faults were only visible there.
 - Frame times from a cloud machine have no graphics card behind them. Use `cost.cjs` only to compare two versions.

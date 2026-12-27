@@ -99,7 +99,7 @@ export class Hud {
   }
 
   camera(mode) {
-    this.message(`${CAMERA_LABELS[mode]} camera`, '', '', 0.9);
+    this.message(`${CAMERA_LABELS[mode]} camera`, '', '', 1.5);
   }
 
   /** Frames per second over the last half second. With ?debug in the address also the resolution the game settled on and the milliseconds its code takes per picture. */
@@ -154,7 +154,9 @@ export class Hud {
     if (phase !== 'countdown') $('hud-lights').style.opacity = 0;
     document.body.toggleAttribute('data-lights', phase === 'countdown');
 
-    const lapLabel = player.lap === 0 ? (mode === 'race' ? 'Grid' : 'Warm-up')
+    // Until the start line there is no lap yet; in a time trial the line below the clock explains it.
+    const waiting = player.lap === 0 && mode === 'trial';
+    const lapLabel = player.lap === 0 ? (mode === 'race' ? 'Grid' : '')
       : Number.isFinite(session.laps) ? `Lap ${Math.min(player.lap, session.laps)}/${session.laps}` : `Lap ${player.lap}`;
     this.#text('hud-lap', lapLabel);
     this.#text('hud-place', mode === 'race' ? `P${player.place}` : mode === 'checkpoint' ? `Gate ${session.gatesPassed}` : session.rival ? 'Duel' : session.daily ? 'Daily' : 'Time trial');
@@ -168,7 +170,10 @@ export class Hud {
       const show = trial && Number.isFinite(session.delta);
       const whose = session.ghost?.imported ? 'imported ghost' : 'your ghost';
       const hint = !trial ? '' : session.target ? `${session.target.label} ${formatTime(session.target.time).slice(0, -2)}` : session.ghost ? `Racing ${whose}` : 'First full lap sets your ghost';
-      if (session.rival) {
+      if (waiting) {
+        this.#text('hud-delta', 'Clock starts at the line');
+        this.#className('hud-delta', 'wait');
+      } else if (session.rival) {
         const goal = `Beat ${formatTime(session.ghost.lapTime)}`;
         this.#text('hud-delta', show ? `${goal}  ${formatDelta(session.delta, 2)}` : goal);
         this.#className('hud-delta', show ? (session.delta > 0 ? 'goal up' : 'goal down') : 'goal');
