@@ -23,6 +23,11 @@ exports.open = async (viewport = { width: 1280, height: 720 }, options = {}) => 
     console.log(`[${m.type()}]`, m.text().slice(0, 700));
   });
   p.on('pageerror', (e) => console.log('[pageerror]', e.stack || e.message));
+  // three.js from node_modules: a hiccup of its server must not fail a check.
+  await ctx.route('https://cdn.jsdelivr.net/npm/three@0.180.0/**', (r) => {
+    const file = path.join(__dirname, '../../node_modules/three', new URL(r.request().url()).pathname.split('three@0.180.0')[1]);
+    return fs.existsSync(file) ? r.fulfill({ body: fs.readFileSync(file), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }) : r.fallback();
+  });
   await ctx.route('http://game.test/**', (r) => {
     const { pathname } = new URL(r.request().url());
     const file = path.join(ROOT, pathname === '/' ? 'index.html' : pathname);

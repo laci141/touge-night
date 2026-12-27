@@ -272,7 +272,7 @@ textarea { width: 100%; resize: vertical; font: 13px/1.4 ui-monospace, Consolas,
   #panel-car { grid-area: 2 / 1 / 3 / 3; width: 100%; }
   #panel-mode { grid-area: 3 / 1; max-height: none; }
   #panel-world { grid-area: 3 / 2; max-height: none; }
-  #menu > #start-bar { position: fixed; z-index: 4; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(480px, calc(100% - 16px)); display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 8px; border-radius: 18px; overflow: visible; --tint: rgba(12, 15, 19, .9) !important; }
+  #menu > #start-bar { position: fixed; z-index: 4; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(480px, calc(100% - 16px)); display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 8px; border-radius: 18px; overflow: visible; --tint: rgba(12, 15, 19, .97) !important; }
   #start-bar:has(#start-more[hidden]) { grid-template-columns: 1fr !important; }
   #start-bar button { min-height: 50px; } #start-more { font-size: 15px; padding: 0 14px; }
   #menu { padding-bottom: 84px; }

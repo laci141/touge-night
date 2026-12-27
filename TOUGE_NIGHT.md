@@ -86,10 +86,11 @@ A külső tesztjelentés hibáinak javítása:
 ## 5. A mai nap tanulságai
 
 - Más tesztjelentését előbb a kódban ellenőrizd: volt benne nem létező pálya és téves napszak is.
-- A betöltési elakadást nem tudtuk megismételni. Ha újra előjön, az kell, hogy milyen szöveg látszik a betöltő oldalon.
+- A betöltési elakadás próbában előjött, amikor a jsdelivr egy fájlt nem adott ki. Ha mégis újra látod, az kell, milyen szöveg van a betöltő oldalon.
 
 A részletes lista a `TOUGE_NIGHT_MEMORY.md` fájlban van.
 
 ## 6. Ellenőrzött állapot
 
-- 106 teszt jó. A böngészős próbasor még fut.
+- 106 teszt és a teljes böngészős próbasor jó, a memória nem nő.
+- Az üveg-panel telefonon és asztali gépen is megmaradt, az új sáv is üveg.

@@ -7,7 +7,7 @@
 - Loading page: after 15 seconds without progress it says so and offers `Reload`.
 - Pause page: circuit, time of day, road and car being driven, and a `Mute` button for phones.
 - Help on touch screens names the buttons on the screen instead of keys.
-- `start.cjs` checks all of this.
+- `start.cjs` checks all of this. The checks take three.js from `node_modules`, and `daily.cjs` no longer depends on how fast a picture is drawn.
 
 ### Changed
 - The published page carries three.js itself instead of fetching it from another server, and no longer waits for the fonts.

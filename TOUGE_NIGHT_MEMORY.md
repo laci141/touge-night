@@ -76,6 +76,6 @@ Tartós tudás: döntések, tanulságok, megoldott hibák. A napi állapot és a
 | A domb rálógott az útra | A talaj nem követte a döntött kanyart | `dip` a `heightfield.js` fájlban |
 | Elszállt az árnyaló | Fordított aposztróf a GLSL megjegyzésben | Ilyet ne írj bele |
 | Negatív képpont a szalagkorláton (vizes út) | A hajszálvékony háromszögön a beégetett fény túlfutott nulla alá | `max(vBaked, 0.0)` (`lighting.js`) |
-| „Loading the 3D engine” képernyőn ragadt (egyszer látott hiba, az ok nem bizonyított) | A játék első lépése két idegen szerverre várt (jsdelivr, Google Fonts) | A three.js az oldalban van, a betűkre nem vár, 15 mp után `Reload` gomb |
+| „Loading the 3D engine” képernyőn ragadt | Ha a jsdelivr szerverről egy fájl nem jött meg, a játék nem indult (próbában megismételve) | A three.js az oldalban van, a betűkre nem vár, 15 mp után `Reload` gomb |
 | Telefonon nem látszott a `Start driving` | A gomb az autós panel alatt volt | Rögzített sáv, amíg az igazi gomb nincs képben (`#start-bar`) |
 | Esc teljes képernyős szünetben elindította a versenyt | A böngésző a lapnak is elküldheti az Esc-et | Előbb a teljes képernyőből lép ki (`leftFull`, `main.js`) |
